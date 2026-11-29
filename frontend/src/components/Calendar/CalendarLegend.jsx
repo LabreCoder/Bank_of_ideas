@@ -1,27 +1,31 @@
-const MONTH_LEGEND_ITEMS = [
-  { label: "1 idea", className: "bg-accent-200" },
-  { label: "2 ideas", className: "bg-accent-500" },
-  { label: "3 or more", className: "bg-accent-800" },
-];
+import { StageGlyph } from "../ui";
+import { STAGES } from "../../utils/stage";
 
-const WEEK_DAY_LEGEND_ITEMS = [
-  { label: "Planning count", className: "bg-accent-200" },
-  { label: "Checklist progress", className: "bg-accent-500" },
-  { label: "Open details", className: "bg-accent-800" },
-];
+// Plannings só passam por estes estágios (Draft é ideia sem planning).
+const LEGEND_STAGES = ["shaping", "progress", "shipped", "archived"];
+
+const VIEW_HINT = {
+  month: "Glyphs and counts show plannings with items due that day",
+  week: "Each day lists plannings and their checklist items due",
+  day: "Plannings with checklist items due on this day",
+};
 
 export default function CalendarLegend({ view = "month" }) {
-  const legendItems = view === "month" ? MONTH_LEGEND_ITEMS : WEEK_DAY_LEGEND_ITEMS;
-
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ui-text-muted">
-      <span className="font-medium text-ui-text-secondary">Legend:</span>
-      {legendItems.map((item) => (
-        <div key={item.label} className="flex items-center gap-1.5">
-          <span className={`w-3 h-3 rounded-sm ${item.className}`} />
-          <span>{item.label}</span>
-        </div>
-      ))}
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ui-text-muted">
+      <span className="font-medium text-ui-text-secondary">Legend</span>
+      <ul className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {LEGEND_STAGES.map((stage) => (
+          <li
+            key={stage}
+            className={`flex items-center gap-1 ${stage === "progress" || stage === "shipped" ? "text-ui-accent" : "text-ui-text-secondary"}`}
+          >
+            <StageGlyph stage={stage} className="h-3 w-3" />
+            <span>{STAGES[stage].label}</span>
+          </li>
+        ))}
+      </ul>
+      <span>{VIEW_HINT[view] || VIEW_HINT.month}</span>
     </div>
   );
 }

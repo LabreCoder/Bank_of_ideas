@@ -1,7 +1,7 @@
 import { formatShortDate } from "../../utils/dateFormat";
 import { useState, useId } from "react";
 import { PLANNING_STATUS_OPTIONS } from "../../utils/planningStatus";
-import { Badge, Button, Card, Input, Label, Select, Textarea } from "../ui";
+import { Badge, Button, Input, Label, Select, Textarea } from "../ui";
 
 function ChecklistEmptyIcon() {
   return (
@@ -80,25 +80,24 @@ export default function PlanningFormPanel({
   };
 
   return (
-    <div>
-      <Button variant="muted" size="inline" onClick={onClose} className="mb-2">
-        ← {backLabel}
-      </Button>
-
-      <div className="flex items-start justify-between mb-1">
-        <h1 className="text-3xl font-bold text-ui-text-primary">New planning</h1>
+    <div className="animate-fade-in pb-10">
+      <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-x-2 text-sm text-ui-text-muted">
         <Button variant="muted" size="inline" onClick={onClose}>
-          Cancel
+          ← {backLabel}
         </Button>
-      </div>
-      <p className="text-ui-text-muted mb-6">Choose an idea and define the next steps.</p>
+        <span aria-hidden="true">/</span>
+        <span className="text-ui-text-secondary" aria-current="page">New planning</span>
+      </nav>
+
+      <h1 className="text-xl font-semibold text-ui-text-primary">New planning</h1>
+      <p className="mb-6 mt-1 text-ui-text-muted">Choose an idea and define the next steps.</p>
 
       <form onSubmit={handleSubmit}>
-        <Card padding={6}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="panel">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 md:p-6">
             {/* ---- Planning ---- */}
             <div>
-              <h3 className="text-lg font-semibold text-ui-text-primary mb-4">Planning</h3>
+              <h2 className="text-sm font-semibold text-ui-text-primary mb-4">Planning</h2>
 
               <div className="flex flex-col gap-4">
                 <div>
@@ -133,8 +132,8 @@ export default function PlanningFormPanel({
             </div>
 
             {/* ---- Schedule ---- */}
-            <div className="border-t border-ui-border/60 pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8">
-              <h3 className="text-lg font-semibold text-ui-text-primary mb-4">Schedule</h3>
+            <div className="border-t border-ui-border/60 pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+              <h2 className="text-sm font-semibold text-ui-text-primary mb-4">Schedule</h2>
 
               <div className="flex flex-col gap-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -173,12 +172,10 @@ export default function PlanningFormPanel({
             </div>
           </div>
 
-          <hr className="border-ui-border/60 my-6" />
-
           {/* ---- Initial checklist (full width) ---- */}
-          <div>
+          <div className="border-t border-ui-border p-4 md:p-6">
             <div className="flex items-center gap-2 mb-3">
-              <h3 className="text-lg font-semibold text-ui-text-primary">Initial checklist</h3>
+              <h2 className="text-sm font-semibold text-ui-text-primary">Initial checklist</h2>
               <Badge toneClass="border-ui-border text-ui-text-muted">
                 optional
               </Badge>
@@ -257,20 +254,21 @@ export default function PlanningFormPanel({
             )}
           </div>
 
-          {error && <p className="text-sm text-status-red-fg mt-6">{error}</p>}
-
-          <div className="flex items-center justify-between pt-6 mt-6 border-t border-ui-border/60">
-            <p className="text-xs text-ui-text-muted">Start with an idea. The rest can take shape later.</p>
-            <div className="flex gap-2">
-              <Button variant="ghost" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={saving}>
-                {saving ? "Saving..." : "+ Create planning"}
-              </Button>
+          <div className="border-t border-ui-border p-4 md:p-6">
+            {error && <p role="alert" className="text-sm text-status-red-fg mb-4">{error}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-ui-text-muted">Start with an idea. The rest can take shape later.</p>
+              <div className="flex gap-2">
+                <Button variant="ghost" onClick={onClose}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Saving..." : "+ Create planning"}
+                </Button>
+              </div>
             </div>
           </div>
-        </Card>
+        </div>
       </form>
     </div>
   );

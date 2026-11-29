@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ideasApi } from "../services/ideas";
 import { categoriesApi } from "../services/categories";
 import { ownersApi } from "../services/owners";
@@ -9,17 +9,30 @@ import IdeaFormPanel from "../components/Ideas/IdeaFormPanel";
 import IdeaDetailPanel from "../components/Ideas/IdeaDetailPanel";
 import IdeaFilterBar from "../components/Filters/IdeaFilterBar";
 import NotFoundMessage from "../components/Default/NotFoundMessage";
-import { Button } from "../components/ui";
+import { Button, StageGlyph } from "../components/ui";
+import { buildCategoryColorMap, getCategoryColor } from "../utils/categoryColors";
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
 import { useGoBack } from "../hooks/useGoBack";
 import { matchesIdeaFilters } from "../utils/ideaFilters";
+import { STAGES, STAGE_ORDER, ideaStage, planningStatusByIdea } from "../utils/stage";
 
-const EXECUTION_STATUS_OPTIONS = ["Free", "In Planning"];
+// Filtros vindos da URL (ex.: Settings -> "Show the N ideas"): ?category=<id>&owner=<id>.
+// Nesse caso também mostra as inativas, para achar todas as ideias a reatribuir.
+function filtersFromParams(params) {
+  const start = {};
+  const category = params.get("category");
+  const owner = params.get("owner");
+  if (category && /^\d+$/.test(category)) start.categoryId = category;
+  if (owner && /^\d+$/.test(owner)) start.ownerId = owner;
+  if (start.categoryId || start.ownerId) start.active = "";
+  return start;
+}
 
 // D02: lista (/ideas), criação (/ideas/new) e detalhe (/ideas/:id) vêm da URL.
 export default function Ideas() {
   const { ideaId: ideaParam } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { goBack, hasInternalHistory } = useGoBack("/ideas");
 
   const isCreate = ideaParam === "new";
@@ -58,7 +71,16 @@ export default function Ideas() {
 
   // Filtros Locais (padrão: só ideias ativas)
   const [activeTab, setActiveTab] = useState("All");
-  const { filters, updateFilter, resetFilters, activeCount } = useIdeaFilters();
+  const { filters, setFilters, updateFilter, resetFilters, activeCount } = useIdeaFilters(
+    {},
+    filtersFromParams(searchParams)
+  );
+  // Se a URL mudar com a página já aberta, aplica os novos filtros.
+  const paramsKey = searchParams.toString();
+  useEffect(() => {
+    const start = filtersFromParams(searchParams);
+    if (Object.keys(start).length) setFilters((prev) => ({ ...prev, ...start }));
+  }, [paramsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadAll = async () => {
     setLoading(true);
@@ -93,34 +115,39 @@ export default function Ideas() {
     return map;
   }, [plannings]);
 
-  // Contadores para as Tabs (respeitam os demais filtros, exceto a própria aba)
-  const tabCounts = useMemo(() => {
-    const base = ideas.filter((idea) => matchesIdeaFilters(idea, filters));
-    const counts = { All: base.length };
-    for (const status of EXECUTION_STATUS_OPTIONS) {
-      counts[status] = base.filter((idea) => idea.execution_status === status).length;
-    }
-    return counts;
-  }, [ideas, filters]);
+  // Estágio de cada ideia, derivado do status do planning.
+  const statusByIdea = useMemo(() => planningStatusByIdea(plannings), [plannings]);
+  const stageOf = (idea) => ideaStage(idea, statusByIdea.get(idea.id));
+  // Prazo do planning de cada ideia e cor estável da categoria (rodapé do card).
+  const planningByIdea = useMemo(() => new Map(plannings.map((p) => [p.idea_id ?? p.idea?.id, p])), [plannings]);
+  const categoryColors = useMemo(() => buildCategoryColorMap(categories), [categories]);
 
-  const tabs = useMemo(
-    () => [
-      { value: "All", label: "All", count: tabCounts.All },
-      ...EXECUTION_STATUS_OPTIONS.map((status) => ({
-        value: status,
-        label: status,
-        count: tabCounts[status],
-      })),
-    ],
-    [tabCounts]
-  );
+  // Contadores das abas de estágio (respeitam os demais filtros, exceto a própria aba)
+  const tabs = useMemo(() => {
+    const base = ideas.filter((idea) => matchesIdeaFilters(idea, filters));
+    const counts = Object.fromEntries(STAGE_ORDER.map((s) => [s, 0]));
+    for (const idea of base) counts[ideaStage(idea, statusByIdea.get(idea.id))] += 1;
+    return [
+      { value: "All", label: "All", count: base.length },
+      ...STAGE_ORDER.map((stage) => ({ value: stage, label: STAGES[stage].label, count: counts[stage], icon: <StageGlyph stage={stage} /> })),
+    ];
+  }, [ideas, filters, statusByIdea]);
 
   const filteredIdeas = useMemo(() => {
     return ideas.filter((idea) => {
-      if (activeTab !== "All" && idea.execution_status !== activeTab) return false;
+      if (activeTab !== "All" && ideaStage(idea, statusByIdea.get(idea.id)) !== activeTab) return false;
       return matchesIdeaFilters(idea, filters);
     });
-  }, [ideas, activeTab, filters]);
+  }, [ideas, activeTab, filters, statusByIdea]);
+
+  // Subtítulo vivo (só ideias ativas; rascunhos = aguardando um plano)
+  const summary = useMemo(() => {
+    const active = ideas.filter((i) => i.is_active);
+    const stages = active.map((i) => ideaStage(i, statusByIdea.get(i.id)));
+    const inProgress = stages.filter((s) => s === "progress").length;
+    const drafts = stages.filter((s) => s === "draft").length;
+    return `${active.length} ${active.length === 1 ? "idea" : "ideas"} · ${inProgress} in progress · ${drafts} waiting for a plan`;
+  }, [ideas, statusByIdea]);
 
   const handleCreate = async (payload) => {
     const created = await ideasApi.create(payload);
@@ -137,13 +164,11 @@ export default function Ideas() {
     try {
       const updated = await ideasApi.toggleActive(idea.id);
       handleIdeaUpdated(updated);
+      return updated;
     } catch (err) {
       setError(err.message || "It was not possible to update the idea status.");
+      return null;
     }
-  };
-
-  const handlePlanningUpdated = (updatedPlanning) => {
-    setPlannings((prev) => prev.map((p) => (p.id === updatedPlanning.id ? updatedPlanning : p)));
   };
 
   // ----------------------------------------------------
@@ -166,48 +191,38 @@ export default function Ideas() {
     );
   }
 
-  if (detailId) {
-    if (!viewingIdea) {
-      return (
-        <div className="py-20 text-center text-ui-text-muted">{error || "Loading idea..."}</div>
-      );
-    }
-    return (
+  // Etapa 2 (como no protótipo): o detalhe abre como gaveta lateral sobre a
+  // lista, mantendo a URL /ideas/:id. Fechar volta para a lista.
+  // Fechar sempre fica em Ideas (mantém filtros da URL, ex.: ?category=).
+  const closeDetail = () => navigate(`/ideas${window.location.search}`);
+  const drawer =
+    detailId && viewingIdea ? (
       <IdeaDetailPanel
         key={viewingIdea.id}
         idea={viewingIdea}
         planning={planningByIdeaId.get(viewingIdea.id) || null}
         planningsLoaded={!loading}
+        stage={stageOf(viewingIdea)}
+        showInactive={filters.active !== "true"}
         categories={categories}
         owners={owners}
-        backLabel={hasInternalHistory ? "Back" : "Ideas"}
-        onClose={goBack}
+        onClose={closeDetail}
         onUpdated={handleIdeaUpdated}
         onToggleActive={handleToggleActive}
-        onPlanningUpdated={handlePlanningUpdated}
       />
-    );
-  }
+    ) : null;
 
   // Visualização Padrão: Lista de Ideias
   return (
     <div className="animate-fade-in pb-10">
       {/* Cabeçalho */}
-      <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
-        <header className="min-w-0 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="min-w-0">
-            <h2 className="mt-3 text-4xl font-semibold tracking-tight text-ui-text-primary md:text-5xl">
-              Ideas
-            </h2>
-            <p className="mt-3 text-lg text-ui-text-secondary italic">
-              A place for every idea. Room for what comes next.
-            </p>
-          </div>
-        </header>
-        <Button onClick={() => navigate("/ideas/new")} className="shrink-0">
-          + New Idea
-        </Button>
-      </div>
+      {/* "+ New idea" fica no topo do app (Topbar), como no protótipo. */}
+      <header className="mb-5 min-w-0">
+        <h2 className="text-xl font-semibold text-ui-text-primary">Ideas</h2>
+        <p className="num mt-1 text-sm text-ui-text-secondary" aria-live="polite">
+          {loading ? "Loading ideas..." : summary}
+        </p>
+      </header>
 
 
       <IdeaFilterBar
@@ -232,16 +247,24 @@ export default function Ideas() {
       ) : filteredIdeas.length === 0 ? (
         <div className="text-center text-ui-text-muted py-20">No ideas found with the current filters.</div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredIdeas.map((idea) => (
             <IdeaCard
               key={idea.id}
               idea={idea}
+              stage={stageOf(idea)}
+              planningStatus={statusByIdea.get(idea.id)}
+              dueDate={planningByIdea.get(idea.id)?.due_date}
+              categoryColor={idea.category ? getCategoryColor(categoryColors, idea.category.id) : null}
               onOpen={(i) => navigate(`/ideas/${i.id}`)}
             />
           ))}
         </div>
       )}
+      {detailId && !viewingIdea && (
+        <p role="status" className="mt-4 text-sm text-ui-text-muted">{error || "Loading idea..."}</p>
+      )}
+      {drawer}
     </div>
   );
 }

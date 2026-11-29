@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import Topbar from "../components/Topbar.jsx";
 import AmbientAudio from "../components/AmbientAudio.jsx";
+import MobileTabBar from "../components/MobileTabBar.jsx";
 
 // This layout wraps every page. <Outlet /> is where React Router
 // renders whichever page component matches the current URL
@@ -25,10 +26,11 @@ export default function MainLayout() {
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-full max-w-[1700px] min-w-0 px-4 py-6 focus:outline-none sm:px-6 lg:px-8 lg:py-8"
+        className="mx-auto w-full max-w-[1700px] min-w-0 px-4 pb-24 pt-6 focus:outline-none sm:px-6 md:pb-8 lg:px-8 lg:pt-8"
       >
         <Outlet />
       </main>
+      <MobileTabBar />
       <AmbientAudio />
     </div>
   );

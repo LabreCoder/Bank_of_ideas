@@ -1,12 +1,24 @@
-import { formatShortDate } from "../../utils/dateFormat";
 import { useState, useEffect, useRef, useId } from "react";
+import { Link } from "react-router-dom";
+import { formatShortDate, formatMediumDate } from "../../utils/dateFormat";
 import { planningApi } from "../../services/planning";
 import { checklistApi } from "../../services/checklist";
 import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
-import { PLANNING_STATUS_OPTIONS, PLANNING_STATUS_STYLES } from "../../utils/planningStatus";
-import ProgressBar from "../Default/ProgressBar";
+import { PLANNING_STATUS_OPTIONS } from "../../utils/planningStatus";
+import { stageFromPlanningStatus } from "../../utils/stage";
 import ConfirmDialog from "../Default/ConfirmDialog";
-import { Badge, Button, Card, IconButton, Input, Label, Select, Textarea } from "../ui";
+import {
+  Button,
+  IconButton,
+  Input,
+  InactiveTag,
+  Label,
+  Select,
+  StageChip,
+  StageMeter,
+  Textarea,
+} from "../ui";
+import { checklistProgress, daysLate, lateLabel, nextUndoneItem } from "./planningHelpers";
 
 function PencilIcon() {
   return (
@@ -35,6 +47,7 @@ const isTempId = (id) => typeof id === "string";
 // datas, detalhes) dependem do botão Save.
 export default function PlanningDetailPanel({
   planning,
+  cycles = [],
   backLabel = "Planning",
   onClose,
   onUpdated,
@@ -229,140 +242,102 @@ export default function PlanningDetailPanel({
     }
   };
 
-  const total = checklistItems.length;
-  const done = checklistItems.filter((i) => i.is_done).length;
-  const statusClass =
-    PLANNING_STATUS_STYLES[status] || "bg-ui-surface-2 text-ui-text-secondary border-ui-border";
+
+  const { done, total } = checklistProgress(checklistItems);
+  const next = nextUndoneItem(checklistItems);
+  const nextLate = next ? daysLate(next.due_date) : 0;
+  // O estágio mostrado segue o status já salvo (o select só muda no Save).
+  const stage = stageFromPlanningStatus(planning.status);
+  const idea = planning.idea;
+  const inactive = idea?.is_active === false;
+  const planningCycles = cycles.filter((c) => (c.plannings || []).some((p) => p.id === planning.id));
+  const linkClass = "font-medium text-ui-accent-strong underline-offset-2 hover:underline";
 
   return (
-    <div>
-      <Button variant="muted" size="inline" onClick={handleClose} className="mb-2">
-        ← {backLabel}
-      </Button>
-
-      <div className="flex items-start justify-between gap-4 mb-1">
-        <h1 className="min-w-0 text-3xl font-bold text-ui-text-primary [overflow-wrap:anywhere]">{planning.idea.name}</h1>
-        <Button variant="muted" size="inline" onClick={handleClose} className="shrink-0">
-          Close
+    <div className="animate-fade-in pb-10">
+      <nav aria-label="Breadcrumb" className="mb-3 flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-ui-text-muted">
+        <Button variant="muted" size="inline" onClick={onClose}>
+          ← {backLabel}
         </Button>
-      </div>
-      <p className="text-ui-text-muted mb-6">Manage the plan, dates and checklist in one place.</p>
+        <span aria-hidden="true">/</span>
+        <span className="min-w-0 text-ui-text-secondary [overflow-wrap:anywhere]" aria-current="page">
+          {idea.name}
+        </span>
+      </nav>
 
-      <Card padding={6}>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* ---- Planning ---- */}
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-ui-text-primary">Planning</h3>
-              <Badge toneClass={statusClass}>{status}</Badge>
-            </div>
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold text-ui-text-primary [overflow-wrap:anywhere]">
+            {idea.name}
+          </h1>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ui-text-muted">
+            <span>{idea.category?.name || "No category"}</span>
+            <span aria-hidden="true">·</span>
+            <span>{idea.owner?.name || "No owner"}</span>
+            {inactive && <InactiveTag />}
+            <Link to={`/ideas/${idea.id}`} className={linkClass}>
+              View idea
+            </Link>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <StageChip stage={stage} status={planning.status} />
+          <StageMeter stage={stage} />
+        </div>
+      </header>
 
-            <div className="flex flex-col gap-4">
-              <div>
-                <Label htmlFor={`${fieldId}-status`}>Status</Label>
-                <Select id={`${fieldId}-status`}
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                >
-                  {PLANNING_STATUS_OPTIONS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <Label htmlFor={`${fieldId}-start`}>Start</Label>
-                  <Input id={`${fieldId}-start`}
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor={`${fieldId}-due`}>Due</Label>
-                  <Input id={`${fieldId}-due`}
-                    type="date"
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <Label htmlFor={`${fieldId}-details`}>Details</Label>
-                <Textarea id={`${fieldId}-details`}
-                  value={details}
-                  onChange={(e) => setDetails(e.target.value)}
-                  rows={6}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* ---- Checklist ---- */}
-          <div className="border-t border-ui-border/60 pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-lg font-semibold text-ui-text-primary">Checklist</h3>
-              <span className="text-xs text-ui-text-muted">Saved automatically</span>
-            </div>
-
-            {total > 0 && (
-              <div className="mb-4">
-                <ProgressBar current={done} total={total} />
-              </div>
-            )}
-
-            <div className="flex flex-wrap gap-2 mb-2 items-end">
-              <div className="flex-1 min-w-[12rem]">
-                <Label size="sm" htmlFor={`${fieldId}-description`}>Description</Label>
-                <Input id={`${fieldId}-description`}
-                  type="text"
-                  value={newItem.description}
-                  onChange={(e) => setNewItem((prev) => ({ ...prev, description: e.target.value }))}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleAddItem();
-                    }
-                  }}
-                  placeholder="New item..."
-                />
-              </div>
-              <div>
-                <Label size="sm" htmlFor={`${fieldId}-due-2`}>Due</Label>
-                <Input id={`${fieldId}-due-2`}
-                  type="date"
-                  value={newItem.due_date}
-                  onChange={(e) => setNewItem((prev) => ({ ...prev, due_date: e.target.value }))}
-                  fullWidth={false}
-                />
-              </div>
-              <Button variant="secondary" onClick={handleAddItem} className="shrink-0">
-                Add
-              </Button>
-            </div>
-
-            {checklistItems.length === 0 ? (
-              <p className="text-xs text-ui-text-muted">No items yet.</p>
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {checklistItems.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-center gap-2 text-sm bg-ui-surface-2 rounded-md px-3 py-1.5"
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* ---- Checklist ---- */}
+        <section className="panel" aria-labelledby={`${fieldId}-checklist-title`}>
+          <h2 id={`${fieldId}-checklist-title`} className="panel-title">
+            Checklist
+            <small className="num">{total > 0 ? `${done}/${total} done` : "No items yet"}</small>
+          </h2>
+          <div className="flex flex-col gap-4 p-4">
+            <div className="rounded-md border border-ui-border bg-ui-surface-2 p-3">
+              <p className="text-xs font-medium uppercase tracking-wide text-ui-text-muted">Next step</p>
+              {next ? (
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-ui-text-primary [overflow-wrap:anywhere]">
+                      {next.description}
+                    </p>
+                    <p className={`num text-xs ${nextLate > 0 ? "font-medium text-status-red-fg" : "text-ui-text-muted"}`}>
+                      {next.due_date
+                        ? nextLate > 0
+                          ? `Due ${formatShortDate(next.due_date)} · ${lateLabel(nextLate)}`
+                          : `Due ${formatShortDate(next.due_date)}`
+                        : "No due date"}
+                    </p>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleToggleItem(next.id)}
+                    disabled={isTempId(next.id)}
+                    className="shrink-0"
                   >
+                    Mark done
+                  </Button>
+                </div>
+              ) : (
+                <p className="mt-1 text-sm text-ui-text-secondary">
+                  {total > 0 ? "All steps are done." : "Nothing to do yet. Add the first step below."}
+                </p>
+              )}
+            </div>
+
+            {checklistItems.length > 0 && (
+              <ul className="flex flex-col divide-y divide-ui-border rounded-md border border-ui-border">
+                {checklistItems.map((item) => (
+                  <li key={item.id} className="flex items-center gap-2 px-3 py-2 text-sm">
                     {editingItemId === item.id ? (
-                      <div className="flex flex-wrap items-center gap-2 w-full">
+                      <div className="flex w-full flex-wrap items-center gap-2">
                         <Input
                           type="text"
                           value={editItem.description}
                           aria-label="Item description"
-                          onChange={(e) =>
-                            setEditItem((prev) => ({ ...prev, description: e.target.value }))
-                          }
+                          onChange={(e) => setEditItem((prev) => ({ ...prev, description: e.target.value }))}
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
                               e.preventDefault();
@@ -374,15 +349,13 @@ export default function PlanningDetailPanel({
                           autoFocus
                           size="sm"
                           fullWidth={false}
-                          className="flex-1 min-w-[10rem]"
+                          className="min-w-[10rem] flex-1"
                         />
                         <Input
                           type="date"
                           value={editItem.due_date}
                           aria-label="Item due date"
-                          onChange={(e) =>
-                            setEditItem((prev) => ({ ...prev, due_date: e.target.value }))
-                          }
+                          onChange={(e) => setEditItem((prev) => ({ ...prev, due_date: e.target.value }))}
                           size="sm"
                           fullWidth={false}
                         />
@@ -408,13 +381,21 @@ export default function PlanningDetailPanel({
                           disabled={isTempId(item.id)}
                           className="accent-accent-600"
                         />
-                        <span className={`flex-1 min-w-0 break-words ${item.is_done ? "line-through text-ui-text-muted" : ""}`}>
+                        <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${item.is_done ? "text-ui-text-muted line-through" : ""}`}>
                           {item.description}
                         </span>
                         {item.due_date && (
-                          <span className="text-xs text-ui-text-muted">{formatShortDate(item.due_date)}</span>
+                          <span
+                            className={`num shrink-0 text-xs ${
+                              !item.is_done && daysLate(item.due_date) > 0
+                                ? "font-medium text-status-red-fg"
+                                : "text-ui-text-muted"
+                            }`}
+                          >
+                            {formatShortDate(item.due_date)}
+                          </span>
                         )}
-                        <div className="flex gap-1 shrink-0">
+                        <div className="flex shrink-0 gap-1">
                           <IconButton
                             label={`Edit ${item.description}`}
                             tone="accent"
@@ -438,57 +419,159 @@ export default function PlanningDetailPanel({
                 ))}
               </ul>
             )}
+
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-[12rem] flex-1">
+                <Label size="sm" htmlFor={`${fieldId}-description`}>New item</Label>
+                <Input
+                  id={`${fieldId}-description`}
+                  type="text"
+                  value={newItem.description}
+                  onChange={(e) => setNewItem((prev) => ({ ...prev, description: e.target.value }))}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddItem();
+                    }
+                  }}
+                  placeholder="New item..."
+                />
+              </div>
+              <div>
+                <Label size="sm" htmlFor={`${fieldId}-due-2`}>Due (optional)</Label>
+                <Input
+                  id={`${fieldId}-due-2`}
+                  type="date"
+                  value={newItem.due_date}
+                  onChange={(e) => setNewItem((prev) => ({ ...prev, due_date: e.target.value }))}
+                  fullWidth={false}
+                />
+              </div>
+              <Button variant="secondary" onClick={handleAddItem} className="shrink-0">
+                Add
+              </Button>
+            </div>
+            <p className="text-xs text-ui-text-muted">Checklist changes save instantly.</p>
           </div>
-        </div>
+        </section>
 
-        {error && (
-          <p role="alert" className="text-sm text-status-red-fg mt-6">
-            {error}
-          </p>
-        )}
-        {savedSuccess && !dirty && (
-          <p role="status" className="text-sm text-status-emerald-fg mt-6">
-            Changes saved successfully!
-          </p>
-        )}
-
-        <div className="flex justify-between items-center pt-6 mt-6 border-t border-ui-border/60">
-          <Button
-            variant="danger-text"
-            size="inline"
-            onClick={() => setPendingDelete({ type: "planning" })}
-            disabled={saving}
-          >
-            Delete planning
-          </Button>
-          <div className="flex items-center gap-3">
+        {/* ---- Plan ---- */}
+        <section className="panel" aria-labelledby={`${fieldId}-plan-title`}>
+          <h2 id={`${fieldId}-plan-title`} className="panel-title">
+            Plan
             {dirty && (
-              <span role="status" className="text-xs font-medium text-status-amber-fg">
+              <small role="status" className="font-medium text-status-amber-fg">
                 Unsaved changes
-              </span>
+              </small>
             )}
-            <Button onClick={handleSave} disabled={saving || !dirty}>
-              {saving ? "Saving..." : "Save"}
-            </Button>
-          </div>
-        </div>
-      </Card>
+          </h2>
+          <div className="flex flex-col gap-4 p-4">
+            <div>
+              <Label htmlFor={`${fieldId}-status`}>Status</Label>
+              <Select id={`${fieldId}-status`} value={status} onChange={(e) => setStatus(e.target.value)}>
+                {PLANNING_STATUS_OPTIONS.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </Select>
+            </div>
 
-      <ConfirmDialog
-        open={pendingDelete?.type === "planning"}
-        title="Delete this planning?"
-        message={
-          <>
-            The planning for <strong>{planning.idea.name}</strong> and its checklist will be
-            deleted. The idea will become free again and the planning will leave any cycle it
-            belongs to. This cannot be undone.
-          </>
-        }
-        confirmLabel="Delete planning"
-        busy={saving}
-        onConfirm={confirmPendingDelete}
-        onCancel={() => setPendingDelete(null)}
-      />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor={`${fieldId}-start`}>Start</Label>
+                <Input id={`${fieldId}-start`} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor={`${fieldId}-due`}>Due</Label>
+                <Input id={`${fieldId}-due`} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor={`${fieldId}-details`}>Details</Label>
+              <Textarea id={`${fieldId}-details`} value={details} onChange={(e) => setDetails(e.target.value)} rows={6} />
+            </div>
+
+            {error && (
+              <p role="alert" className="text-sm text-status-red-fg">
+                {error}
+              </p>
+            )}
+            {savedSuccess && !dirty && (
+              <p role="status" className="text-sm text-status-emerald-fg">
+                Changes saved successfully!
+              </p>
+            )}
+
+            <div className="flex items-center justify-end gap-3">
+              <Button onClick={handleSave} disabled={saving || !dirty}>
+                {saving ? "Saving..." : "Save"}
+              </Button>
+            </div>
+
+            <div className="border-t border-ui-border pt-4">
+              <h3 className="text-sm font-semibold text-ui-text-primary">Cycles</h3>
+              {planningCycles.length > 0 ? (
+                <ul className="mt-2 flex flex-col gap-1 text-sm">
+                  {planningCycles.map((c) => (
+                    <li key={c.id}>
+                      <Link to={`/cycle/${c.id}`} className={`${linkClass} [overflow-wrap:anywhere]`}>
+                        {c.name}
+                      </Link>
+                      <span className="num ml-2 text-xs text-ui-text-muted">
+                        {formatMediumDate(c.start_date)}
+                        {c.due_date ? ` – ${formatMediumDate(c.due_date)}` : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-ui-text-secondary">
+                  Not in a cycle.{" "}
+                  <Link to="/cycle" className={linkClass}>
+                    Go to Cycles
+                  </Link>
+                </p>
+              )}
+            </div>
+
+            <p className="text-xs text-ui-text-muted">
+              Each planning belongs to one idea and can't be moved to another. To plan a different
+              idea, create a new planning from it.
+            </p>
+
+            <div className="border-t border-ui-border pt-4">
+              {pendingDelete?.type === "planning" ? (
+                <div role="alertdialog" aria-label="Confirm planning deletion" className="rounded-md border border-status-red-border bg-status-red-bg p-3">
+                  <p className="text-sm text-status-red-fg">
+                    Delete the planning for <strong>{idea.name}</strong>? Its checklist goes with it.
+                    It also leaves any cycle it belongs to. The idea stays and returns to Draft. This cannot be undone.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button variant="danger" size="sm" onClick={handleDeletePlanning} disabled={saving}>
+                      {saving ? "Deleting..." : "Delete planning"}
+                    </Button>
+                    <Button variant="muted" size="sm" onClick={() => setPendingDelete(null)} disabled={saving}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  variant="danger-text"
+                  size="inline"
+                  onClick={() => setPendingDelete({ type: "planning" })}
+                  disabled={saving}
+                >
+                  Delete planning
+                </Button>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+
       <ConfirmDialog
         open={pendingDelete?.type === "item"}
         title="Remove checklist item?"

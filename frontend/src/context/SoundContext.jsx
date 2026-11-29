@@ -8,6 +8,18 @@ export const AMBIENT_SOUNDS = [
 
 const STORAGE_KEY = "content-planner-ambient-sound";
 const DEFAULT_SOUND = "none";
+const VOLUME_KEY = "content-planner-ambient-volume";
+const DEFAULT_VOLUME = 0.4;
+
+// Volume salvo entre 0 e 1; valor inválido ou storage indisponível cai no padrão.
+function readStoredVolume() {
+  try {
+    const v = Number(localStorage.getItem(VOLUME_KEY));
+    return localStorage.getItem(VOLUME_KEY) !== null && v >= 0 && v <= 1 ? v : DEFAULT_VOLUME;
+  } catch {
+    return DEFAULT_VOLUME;
+  }
+}
 
 const isValidSound = (id) => AMBIENT_SOUNDS.some((s) => s.id === id);
 
@@ -30,6 +42,17 @@ export function SoundProvider({ children }) {
   // seja "none" — autoplay ao carregar a página é bloqueado pela maioria
   // dos navegadores de qualquer forma, então nem vale tentar.
   const [playing, setPlaying] = useState(false);
+  const [volume, setVolumeState] = useState(readStoredVolume);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(VOLUME_KEY, String(volume));
+    } catch {
+      // storage indisponível: vale só para esta sessão
+    }
+  }, [volume]);
+
+  const setVolume = (v) => setVolumeState(Math.min(1, Math.max(0, Number(v) || 0)));
 
   useEffect(() => {
     try {
@@ -46,7 +69,7 @@ export function SoundProvider({ children }) {
   const togglePlaying = () => setPlaying((p) => !p);
 
   return (
-    <SoundContext.Provider value={{ sound, setSound, playing, setPlaying, togglePlaying }}>
+    <SoundContext.Provider value={{ sound, setSound, playing, setPlaying, togglePlaying, volume, setVolume }}>
       {children}
     </SoundContext.Provider>
   );

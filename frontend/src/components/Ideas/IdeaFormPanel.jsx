@@ -54,7 +54,7 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
       {/* Header */}
       <div className="flex justify-between items-start mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-ui-text-primary">New idea</h1>
+          <h1 className="text-xl font-semibold text-ui-text-primary">New idea</h1>
           <p className="text-ui-text-muted mt-1">Capture an idea and give it a place to grow.</p>
         </div>
         <Button variant="text" size="inline" onClick={onClose}>
@@ -68,7 +68,7 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
           
           {/* Left Column: Idea Details */}
           <div className="flex flex-col gap-6">
-            <h2 className="text-lg font-semibold text-ui-text-primary">Idea</h2>
+            <h2 className="text-[15px] font-semibold text-ui-text-primary">Idea</h2>
             
             <div>
               <Label htmlFor={`${fieldId}-name`}>Name</Label>
@@ -106,7 +106,7 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
 
           {/* Right Column: Organization */}
           <div className="flex flex-col gap-6">
-            <h2 className="text-lg font-semibold text-ui-text-primary">Organization</h2>
+            <h2 className="text-[15px] font-semibold text-ui-text-primary">Organization</h2>
             
             <div>
               <Label htmlFor={`${fieldId}-category`}>Category</Label>

@@ -3,6 +3,10 @@ export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
+      // Etapa 2: fonte única (Inter, servida pelo próprio app via @fontsource).
+      fontFamily: {
+        sans: ['"Inter Variable"', "Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+      },
       colors: {
         // Cada degrau lê de uma variável CSS (definida em theme-variables.css)
         // em vez de um hex fixo. Isso é o que permite trocar o tema em

@@ -1,22 +1,13 @@
 import { CYCLE_FILTER_ALL, CYCLE_FILTER_NONE } from "../../utils/dashboardMetrics";
-import { formatMediumDate } from "../../utils/dateFormat";
-import { Button, Select } from "../ui";
+import { Select } from "../ui";
 
-export default function DashboardHeader({ cycles, cycleFilter, onCycleFilterChange, onNewIdea }) {
-  const dateLabel = formatMediumDate(new Date());
-
+export default function DashboardHeader({ cycles, cycleFilter, onCycleFilterChange, onNewIdea, subtitle }) {
   return (
-    <header className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+    <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ui-text-muted">
-          Your idea observatory / {dateLabel}
-        </p>
-        <h2 className="mt-3 text-4xl font-semibold tracking-tight text-ui-text-primary md:text-5xl">
-          Big ideas. Real momentum.
-        </h2>
-        <p className="mt-3 text-sm text-ui-text-secondary">
-          A clear view of what&apos;s taking shape and what needs your next move.
-        </p>
+        <h2 className="text-xl font-semibold text-ui-text-primary">Dashboard</h2>
+        {/* Subtítulo vivo: data, ideias ativas e entregas da semana. */}
+        <p className="num mt-1 text-sm text-ui-text-secondary">{subtitle}</p>
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-3">
@@ -25,7 +16,7 @@ export default function DashboardHeader({ cycles, cycleFilter, onCycleFilterChan
           onChange={(e) => onCycleFilterChange(e.target.value)}
           aria-label="Filter dashboard by cycle"
           fullWidth={false}
-          className="max-w-[14rem]"
+          className="max-w-full sm:max-w-[14rem]"
         >
           <option value={CYCLE_FILTER_ALL}>All cycles</option>
           <option value={CYCLE_FILTER_NONE}>No cycle</option>
@@ -35,10 +26,7 @@ export default function DashboardHeader({ cycles, cycleFilter, onCycleFilterChan
             </option>
           ))}
         </Select>
-
-        <Button onClick={onNewIdea}>
-          <span className="text-lg leading-none">+</span> New idea
-        </Button>
+        {/* "+ New idea" agora fica no topo do app (Topbar). */}
       </div>
     </header>
   );

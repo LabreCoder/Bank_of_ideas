@@ -1,52 +1,79 @@
 import { isSameMonth, isToday, localDateToKey, WEEKDAY_LABELS } from "../../utils/calendar";
 import { formatLongDate } from "../../utils/dateFormat";
+import { StageGlyph } from "../ui";
+import PlanningChip, { planningStage } from "./PlanningChip";
 
-function intensityClass(count) {
-  if (count >= 3) return "bg-accent-800 text-white";
-  if (count === 2) return "bg-accent-500 text-white";
-  if (count === 1) return "bg-accent-200 text-accent-700";
-  return "";
-}
+const MAX_CHIPS = 2;
 
 export default function CalendarMonthView({ weeks, anchorDate, dueMap, onDayClick }) {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
   return (
-    <>
-      <div className="grid grid-cols-7 gap-1 mb-1">
+    <div role="group" aria-label="Month calendar">
+      <div className="grid grid-cols-7 border-b border-ui-border" aria-hidden="true">
         {WEEKDAY_LABELS.map((label) => (
-          <div key={label} className="text-xs font-medium text-ui-text-muted text-center py-1">
-            {label}
+          <div key={label} className="py-1 text-center text-[11px] font-medium text-ui-text-muted">
+            <span className="md:hidden">{label.slice(0, 1)}</span>
+            <span className="hidden md:inline">{label}</span>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 border-l border-ui-border">
         {weeks.flat().map((date) => {
           const key = localDateToKey(date);
           const dayPlannings = dueMap.get(key) || [];
+          const count = dayPlannings.length;
           const inCurrentMonth = isSameMonth(date, anchorDate.getFullYear(), anchorDate.getMonth());
           const today = isToday(date);
+          const past = date < todayStart;
 
           return (
             <button
               key={key}
               type="button"
-              onClick={() => dayPlannings.length > 0 && onDayClick(key, dayPlannings)}
-              disabled={dayPlannings.length === 0}
-              aria-label={`${formatLongDate(date)}, ${dayPlannings.length} planning(s)`}
-              className={`h-14 md:h-16 rounded-md p-1 md:p-1.5 flex flex-col items-start justify-between text-left transition-colors
-                ${inCurrentMonth ? "text-ui-text-secondary" : "text-ui-text-muted/70"}
-                ${today ? "ring-2 ring-accent-600" : ""}
-                ${dayPlannings.length > 0 ? "cursor-pointer hover:opacity-80" : "cursor-default"}
-                ${intensityClass(dayPlannings.length)}`}
+              onClick={() => count > 0 && onDayClick(key, dayPlannings)}
+              disabled={count === 0}
+              aria-label={`${formatLongDate(date)}, ${count} planning(s)`}
+              aria-current={today ? "date" : undefined}
+              className={`relative flex h-12 min-w-0 flex-col items-stretch gap-0.5 overflow-hidden border-b border-r border-ui-border p-1 text-left transition-colors md:h-24 md:p-1.5
+                ${today ? "ring-2 ring-inset ring-ui-accent" : ""}
+                ${inCurrentMonth ? "" : "bg-ui-surface-2/60"}
+                ${past || !inCurrentMonth ? "opacity-60" : ""}
+                ${count > 0 ? "cursor-pointer hover:bg-ui-surface-2" : "cursor-default"}`}
             >
-              <span className="text-xs font-medium">{date.getDate()}</span>
-              {dayPlannings.length > 0 && (
-                <span className="text-[10px] font-semibold self-end">{dayPlannings.length}</span>
+              <span
+                className={`num text-[11px] ${today ? "font-semibold text-ui-accent" : inCurrentMonth ? "text-ui-text-secondary" : "text-ui-text-muted"}`}
+              >
+                {date.getDate()}
+              </span>
+
+              {count > 0 && (
+                <>
+                  {/* Telas pequenas: só glifos por estágio, para caber em 320px */}
+                  <span className="flex items-center gap-0.5 text-ui-text-secondary md:hidden" aria-hidden="true">
+                    {dayPlannings.slice(0, 2).map((planning) => (
+                      <StageGlyph key={planning.id} stage={planningStage(planning)} className="h-2.5 w-2.5" />
+                    ))}
+                    {count > 2 && <span className="num text-[10px]">+{count - 2}</span>}
+                  </span>
+
+                  {/* md+: chips com glifo do estágio + nome */}
+                  <span className="hidden min-w-0 flex-col gap-0.5 md:flex" aria-hidden="true">
+                    {dayPlannings.slice(0, MAX_CHIPS).map((planning) => (
+                      <PlanningChip key={planning.id} planning={planning} />
+                    ))}
+                    {count > MAX_CHIPS && (
+                      <span className="num text-[10px] text-ui-text-muted">+{count - MAX_CHIPS} more</span>
+                    )}
+                  </span>
+                </>
               )}
             </button>
           );
         })}
       </div>
-    </>
+    </div>
   );
 }

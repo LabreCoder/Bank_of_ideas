@@ -1,59 +1,83 @@
-import { useEffect, useRef, useState, useId } from "react";
-import { Badge, Button, ButtonLink, Card, Input, Label, Select, Textarea } from "../ui";
+import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Button, ButtonLink, InactiveTag, Input, Label, Select, StageChip, StageMeter, Textarea } from "../ui";
+import { ideasApi } from "../../services/ideas";
+import { useDialogFocus } from "../../hooks/useDialogFocus";
+import { formatShortDate, toLocalDate } from "../../utils/dateFormat";
 
 export const IDEA_DESCRIPTION_MAX = 200; // VARCHAR(200) no banco
 export const IDEA_NAME_MAX = 200; // VARCHAR(200) no banco (migração Alembic 0002)
-
-// D07: ideia sem planning ganha uma ação direta, em vez de só um aviso.
-function NoPlanningState({ idea, loaded }) {
-  if (!loaded) return <p className="text-sm text-ui-text-muted mt-2">Loading planning…</p>;
-  return (
-    <div className="mt-2 rounded-lg border border-dashed border-ui-border p-6 text-center">
-      <h2 className="text-lg font-semibold text-ui-text-primary">Planning</h2>
-      <p className="mt-1 text-sm text-ui-text-muted">This idea does not have a planning yet.</p>
-      {idea.is_active ? (
-        <ButtonLink to={`/planning/new?ideaId=${idea.id}`} className="mt-4">
-          + Create planning
-        </ButtonLink>
-      ) : (
-        <p className="mt-3 text-xs text-ui-text-muted">Activate the idea to create a planning for it.</p>
-      )}
-    </div>
-  );
-}
 
 const SAVE_STATE_LABELS = {
   saving: { text: "Saving…", className: "text-ui-text-muted" },
   saved: { text: "Saved", className: "text-status-emerald-fg" },
   error: { text: "Not saved", className: "text-status-red-fg" },
 };
-import { ideasApi } from "../../services/ideas";
-import { checklistApi } from "../../services/checklist";
-import { PLANNING_STATUS_STYLES } from "../../utils/planningStatus";
 
-import { IDEA_STATUS_STYLES, STATUS_FALLBACK_STYLE } from "../../utils/ideaStatus";
+// Linha do tempo da ideia (como no protótipo): criada → planning → produção → prazo/entrega.
+function Timeline({ idea, planning, stage }) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const steps = [
+    { label: "Idea created", date: idea.created_at },
+    { label: "Planning created", date: planning?.created_at },
+    { label: "Production started", date: planning?.start_date },
+    { label: stage === "shipped" ? "Shipped" : "Due", date: planning?.due_date },
+  ];
+  return (
+    <ol className="space-y-2.5">
+      {steps.map((s) => {
+        const d = s.date ? toLocalDate(s.date) : null;
+        const future = !d || d > today || (s.label === "Due" && stage !== "shipped");
+        return (
+          <li key={s.label} className="flex items-center gap-3 text-sm">
+            <span
+              aria-hidden="true"
+              className={`h-2.5 w-2.5 shrink-0 rounded-full border-2 ${future ? "border-ui-text-muted" : "border-ui-accent bg-ui-accent"}`}
+            />
+            <span className="min-w-0 flex-1 text-ui-text-secondary">
+              {s.label}
+              {!d && <span className="ml-1 text-xs text-ui-text-muted">· not set yet</span>}
+            </span>
+            <span className="num text-xs text-ui-text-muted">{d ? formatShortDate(s.date) : "—"}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
+/**
+ * Detalhe da ideia como gaveta lateral sobre a lista (Etapa 2, como no protótipo).
+ * Modo leitura (acompanhar) com "Edit" para editar; a edição salva sozinha, com
+ * a mesma validação de antes, e "Undo changes" desfaz o que mudou desde que abriu.
+ * O checklist aparece resumido, com link para editar no Planning.
+ */
 export default function IdeaDetail({
   idea,
   planning,
   categories,
   owners,
-  backLabel = "Ideas",
   onClose,
   onUpdated,
   onToggleActive,
   planningsLoaded = true,
-  onPlanningUpdated,
+  stage = "draft",
+  showInactive = false,
 }) {
-  const fieldId = useId(); // D10: liga <label htmlFor> aos campos
+  const fieldId = useId();
+  const dialogRef = useRef(null);
+  const closeRef = useRef(null);
+  const { trapTab } = useDialogFocus(dialogRef, { initialFocusRef: closeRef });
+
+  const [editing, setEditing] = useState(false);
+  const [snapshot, setSnapshot] = useState(null);
   const [name, setName] = useState(idea.name);
   const [description, setDescription] = useState(idea.description || "");
   const [categoryId, setCategoryId] = useState(idea.category?.id ?? "");
   const [ownerId, setOwnerId] = useState(idea.owner.id);
-  const [newItem, setNewItem] = useState("");
-  const [newItemDue, setNewItemDue] = useState("");
   const [error, setError] = useState(null);
-  // D06: feedback do autosave — "idle" | "saving" | "saved" | "error".
+  const [notice, setNotice] = useState(null);
   const [saveState, setSaveState] = useState("idle");
   const savedTimer = useRef(null);
   const pendingSaves = useRef(0);
@@ -66,6 +90,16 @@ export default function IdeaDetail({
   }, [idea]);
 
   useEffect(() => () => clearTimeout(savedTimer.current), []);
+
+  // Esc fecha a gaveta.
+  const onKeyDown = (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      onClose();
+      return;
+    }
+    trapTab(e);
+  };
 
   // Salva um campo; em erro, `revert` devolve o campo ao valor gravado.
   const saveField = async (patch, revert) => {
@@ -89,13 +123,9 @@ export default function IdeaDetail({
     }
   };
 
-  const statusClass = IDEA_STATUS_STYLES[idea.execution_status] || STATUS_FALLBACK_STYLE;
-
   const handleNameBlur = () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      // Nome não pode ficar vazio: volta ao valor salvo em vez de deixar o
-      // campo em branco na tela sem gravar nada.
       setName(idea.name);
       setError("The name can't be empty — the previous name was restored.");
       return;
@@ -113,234 +143,188 @@ export default function IdeaDetail({
 
   const handleCategoryChange = (value) => {
     setCategoryId(value);
-    saveField({ category_id: value ? Number(value) : null }, () =>
-      setCategoryId(idea.category?.id ?? "")
-    );
+    saveField({ category_id: value ? Number(value) : null }, () => setCategoryId(idea.category?.id ?? ""));
   };
 
   const handleOwnerChange = (value) => {
     setOwnerId(value);
     saveField({ owner_id: Number(value) }, () => setOwnerId(idea.owner.id));
   };
-  
-  const handleAddItem = async () => {
-    if (!newItem.trim() || !planning) return;
-    setError(null);
-    try {
-      // D07: mesmo formulário do detalhe do planning (descrição + data opcional).
-      const updated = await checklistApi.addChecklistItem(planning.id, {
-        description: newItem.trim(),
-        due_date: newItemDue || null,
-      });
-      onPlanningUpdated(updated);
-      setNewItem("");
-      setNewItemDue("");
-    } catch (err) {
-      setError(err.message || "It was not possible to add the item.");
+
+  const startEdit = () => {
+    setSnapshot({
+      name: idea.name,
+      description: idea.description || null,
+      category_id: idea.category?.id ?? null,
+      owner_id: idea.owner.id,
+    });
+    setNotice(null);
+    setEditing(true);
+  };
+
+  // Desfaz tudo o que mudou desde que a edição começou (grava os valores antigos).
+  const undoChanges = () => {
+    if (!snapshot) return;
+    saveField(snapshot);
+  };
+
+  const handleToggle = async () => {
+    const wasActive = idea.is_active;
+    setNotice(null);
+    const updated = await onToggleActive(idea);
+    if (!updated) return;
+    if (wasActive && !showInactive) {
+      setNotice('Deactivated. It is now hidden from Ideas and the Dashboard — turn on "Show inactive" to find it again.');
+    } else {
+      setNotice(wasActive ? "Deactivated." : "Activated.");
     }
   };
 
-  const handleToggleItem = async (itemId) => {
-    if (!planning) return;
-    setError(null);
-    try {
-      const updated = await checklistApi.toggleChecklistItem(planning.id, itemId);
-      onPlanningUpdated(updated);
-    } catch (err) {
-      setError(err.message || "It was not possible to update the item.");
-    }
-  };
-
-  const completedCount = planning?.checklist_items.filter(i => i.is_done).length || 0;
-  const totalCount = planning?.checklist_items.length || 0;
+  const items = planning?.checklist_items || [];
+  const done = items.filter((i) => i.is_done).length;
+  const next = items.find((i) => !i.is_done);
 
   return (
-    <div className="animate-fade-in w-full pb-10">
-      {/* Top Navigation */}
-      <div className="flex items-center gap-2 text-sm text-ui-text-muted mb-6">
-        <Button variant="muted" size="inline" onClick={onClose}>
-          &larr; {backLabel}
-        </Button>
-        <span>/</span>
-        <span className="min-w-0 text-ui-text-primary [overflow-wrap:anywhere]">{idea.name}</span>
-      </div>
-
-      {/* Header */}
-      <div className="flex justify-between items-start gap-4 mb-6">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-bold text-ui-text-primary [overflow-wrap:anywhere]">{idea.name}</h1>
-          <p className="text-ui-text-muted mt-1">Idea details and planning, together in one place.</p>
+    <div className="fixed inset-0 z-40 flex justify-end bg-black/40" onClick={onClose}>
+      <aside
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${fieldId}-title`}
+        onKeyDown={onKeyDown}
+        onClick={(e) => e.stopPropagation()}
+        className="flex h-full w-full max-w-[440px] flex-col gap-5 overflow-y-auto border-l border-ui-border bg-ui-surface p-5 shadow-2xl"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h2 id={`${fieldId}-title`} className="min-w-0 text-lg font-semibold leading-snug text-ui-text-primary [overflow-wrap:anywhere]">
+            {editing ? "Edit idea" : idea.name}
+          </h2>
+          <Button ref={closeRef} variant="secondary" size="sm" onClick={onClose} className="shrink-0">
+            Close
+          </Button>
         </div>
-        <Button variant="text" size="inline" onClick={onClose} className="shrink-0">
-          <span aria-hidden="true">✕</span> Close
-        </Button>
-      </div>
 
-      {/* Main Container */}
-      <Card padding={8} radius="xl" className="flex flex-col md:flex-row gap-12">
-        
-        {/* Left Column: Idea Details */}
-        <div className="flex-1 flex flex-col">
-          <div className="flex justify-between items-center mb-6">
-            <div className="flex items-baseline gap-3">
-              <h2 className="text-lg font-semibold text-ui-text-primary">Idea</h2>
-              {/* aria-live: leitores de tela anunciam "Saving…/Saved" */}
-              <span
-                role="status"
-                aria-live="polite"
-                className={`text-xs ${SAVE_STATE_LABELS[saveState]?.className ?? ""}`}
-              >
-                {SAVE_STATE_LABELS[saveState]?.text ?? ""}
-              </span>
-            </div>
-            <Badge toneClass={statusClass}>{idea.execution_status}</Badge>
-          </div>
-          <p className="text-xs text-ui-text-muted -mt-4 mb-4">Changes are saved automatically.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <StageChip stage={stage} status={planning?.status} />
+          <StageMeter stage={stage} />
+          {!idea.is_active && <InactiveTag />}
+        </div>
 
-          {error && (
-            <p role="alert" className="text-sm text-status-red-fg mb-4">
-              {error}
-            </p>
-          )}
+        {error && (
+          <p role="alert" className="text-sm text-status-red-fg">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="text-sm text-ui-text-secondary">
+            {notice}
+          </p>
+        )}
 
-          <div className="flex flex-col gap-4 flex-grow">
+        {editing ? (
+          <div className="flex flex-col gap-3.5">
             <div>
               <Label htmlFor={`${fieldId}-name`}>Name</Label>
-              <Input id={`${fieldId}-name`}
+              <Input
+                id={`${fieldId}-name`}
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onBlur={handleNameBlur}
                 maxLength={IDEA_NAME_MAX}
+                required
+                autoFocus
               />
             </div>
             <div>
-              <div className="flex items-baseline justify-between mb-1">
+              <div className="mb-1 flex items-baseline justify-between">
                 <Label flush htmlFor={`${fieldId}-description`}>Description</Label>
-                <span
-                  className={`text-xs tabular-nums ${
-                    description.length >= IDEA_DESCRIPTION_MAX ? "text-status-amber-fg" : "text-ui-text-muted"
-                  }`}
-                >
+                <span className={`num text-xs ${description.length >= IDEA_DESCRIPTION_MAX ? "text-status-amber-fg" : "text-ui-text-muted"}`}>
                   {description.length}/{IDEA_DESCRIPTION_MAX}
                 </span>
               </div>
-              <Textarea id={`${fieldId}-description`}
+              <Textarea
+                id={`${fieldId}-description`}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 onBlur={handleDescriptionBlur}
                 maxLength={IDEA_DESCRIPTION_MAX}
-                rows={8}
+                rows={4}
                 className="resize-none"
               />
             </div>
-            <div>
-              <Label htmlFor={`${fieldId}-category`}>Category</Label>
-              <Select id={`${fieldId}-category`}
-                value={categoryId}
-                onChange={(e) => handleCategoryChange(e.target.value)}
-              >
-                <option value="">No category</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor={`${fieldId}-owner`}>Owner</Label>
-              <Select id={`${fieldId}-owner`}
-                value={ownerId}
-                onChange={(e) => handleOwnerChange(e.target.value)}
-              >
-                {owners.map((o) => (
-                  <option key={o.id} value={o.id}>{o.name}</option>
-                ))}
-              </Select>
-            </div>
-          </div>
-
-          <div className="mt-8 pt-4">
-            <button
-              type="button"
-              onClick={() => onToggleActive(idea)}
-              className={`text-sm font-medium hover:underline ${
-                idea.is_active ? "text-status-red-fg" : "text-status-emerald-fg"
-              }`}
-            >
-              {idea.is_active ? "Deactivate" : "Activate"}
-            </button>
-          </div>
-        </div>
-
-        {/* Vertical Divider (Desktop) */}
-        <div className="hidden md:block w-px bg-ui-surface-2 -my-8"></div>
-
-        {/* Right Column: Planning */}
-        <div className="flex-1 flex flex-col">
-          {!planning ? (
-            <NoPlanningState idea={idea} loaded={planningsLoaded} />
-          ) : (
-            <>
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-lg font-semibold text-ui-text-primary">Planning</h2>
-                <Badge toneClass={PLANNING_STATUS_STYLES[planning.status]}>{planning.status}</Badge>
-              </div>
-
-              <div className="mb-6">
-                <p className="text-xs font-medium text-ui-text-muted uppercase tracking-wide mb-2">Planning Description</p>
-                <p className="text-sm text-ui-text-secondary whitespace-pre-wrap">{planning.details || "--"}</p>
-              </div>
-
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-semibold text-ui-text-primary">Checklist</h3>
-                  <span className="text-xs font-medium text-ui-text-muted">{completedCount}/{totalCount}</span>
-                </div>
-
-                <div className="flex flex-wrap gap-2 mb-4">
-                  <Input
-                    type="text"
-                    value={newItem}
-                    onChange={(e) => setNewItem(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleAddItem()}
-                    placeholder="New item..."
-                    aria-label="New checklist item"
-                    fullWidth={false}
-                    className="flex-1 min-w-[12rem]"
-                  />
-                  <Input
-                    type="date"
-                    value={newItemDue}
-                    onChange={(e) => setNewItemDue(e.target.value)}
-                    aria-label="Due date (optional)"
-                    fullWidth={false}
-                  />
-                  <Button variant="secondary" onClick={handleAddItem}>
-                    Add
-                  </Button>
-                </div>
-
-                <ul className="flex flex-col gap-2">
-                  {planning.checklist_items.map((item) => (
-                    <li key={item.id} className="flex items-center gap-3 text-sm border border-ui-border/60 rounded-md px-4 py-3">
-                      <input
-                        type="checkbox"
-                        checked={item.is_done}
-                        onChange={() => handleToggleItem(item.id)}
-                        aria-label={`Mark "${item.description}" as done`}
-                        className="w-4 h-4 rounded border-ui-border text-accent-600 focus:ring-accent-600"
-                      />
-                      <span className={`flex-1 ${item.is_done ? "line-through text-ui-text-muted" : "text-ui-text-secondary"}`}>
-                        {item.description}
-                      </span>
-                    </li>
+                <Label htmlFor={`${fieldId}-category`}>Category</Label>
+                <Select id={`${fieldId}-category`} value={categoryId} onChange={(e) => handleCategoryChange(e.target.value)}>
+                  <option value="">No category</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
-                </ul>
+                </Select>
               </div>
-            </>
-          )}
-        </div>
-      </Card>
+              <div>
+                <Label htmlFor={`${fieldId}-owner`}>Owner</Label>
+                <Select id={`${fieldId}-owner`} value={ownerId} onChange={(e) => handleOwnerChange(e.target.value)}>
+                  {owners.map((o) => (
+                    <option key={o.id} value={o.id}>{o.name}</option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={() => setEditing(false)}>Done</Button>
+              <Button variant="secondary" size="sm" onClick={undoChanges}>Undo changes</Button>
+              {/* aria-live: leitores de tela anunciam "Saving…/Saved" */}
+              <span role="status" aria-live="polite" className={`text-xs ${SAVE_STATE_LABELS[saveState]?.className ?? "text-ui-text-muted"}`}>
+                {SAVE_STATE_LABELS[saveState]?.text ?? "Changes save automatically"}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <p className={`text-sm ${idea.description ? "text-ui-text-secondary" : "italic text-ui-text-muted"} [overflow-wrap:anywhere]`}>
+              {idea.description || "No description yet."}
+            </p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ui-text-muted">
+              <span>{idea.category ? idea.category.name : "No category"}</span>
+              <span>Owner: {idea.owner.name}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" size="sm" onClick={startEdit}>Edit</Button>
+              <Button variant="secondary" size="sm" onClick={handleToggle}>
+                {idea.is_active ? "Deactivate" : "Activate"}
+              </Button>
+              {planning ? (
+                <ButtonLink variant="secondary" size="sm" to={`/planning/${planning.id}`}>Open planning →</ButtonLink>
+              ) : !planningsLoaded ? null : idea.is_active ? (
+                <ButtonLink variant="secondary" size="sm" to={`/planning/new?ideaId=${idea.id}`}>+ Create planning</ButtonLink>
+              ) : null}
+            </div>
+            <p className="text-xs text-ui-text-muted">
+              Ideas can't be deleted. Deactivate hides them from lists and the Dashboard.
+              {!planning && !idea.is_active && planningsLoaded && " Activate the idea to create a planning for it."}
+            </p>
+          </div>
+        )}
+
+        {planning && (
+          <section aria-labelledby={`${fieldId}-checklist`}>
+            <h3 id={`${fieldId}-checklist`} className="mb-1.5 text-[15px] font-semibold text-ui-text-primary">
+              Checklist <span className="num text-sm font-normal text-ui-text-muted">{done}/{items.length}</span>
+            </h3>
+            {next && <p className="mb-1.5 text-[13px] text-ui-text-secondary">Next: {next.description}</p>}
+            <Link to={`/planning/${planning.id}`} className="text-[13px] font-medium text-ui-accent hover:underline">
+              Edit checklist in Planning →
+            </Link>
+          </section>
+        )}
+
+        <section aria-labelledby={`${fieldId}-timeline`}>
+          <h3 id={`${fieldId}-timeline`} className="mb-2.5 text-[15px] font-semibold text-ui-text-primary">Timeline</h3>
+          <Timeline idea={idea} planning={planning} stage={stage} />
+        </section>
+      </aside>
     </div>
   );
 }

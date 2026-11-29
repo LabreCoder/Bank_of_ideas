@@ -1,42 +1,77 @@
-import ProgressBar from "../Default/ProgressBar";
+import { Link } from "react-router-dom";
 import { formatMediumDate } from "../../utils/dateFormat";
-import { Badge } from "../ui";
+import { stageFromPlanningStatus } from "../../utils/stage";
+import { InactiveTag, StageChip, StageMeter, stageCardClass } from "../ui";
+import { checklistProgress, isPlanningLate, nextUndoneItem } from "./planningHelpers";
 
-import { PLANNING_STATUS_STYLES, STATUS_FALLBACK_STYLE } from "../../utils/planningStatus";
-
-export default function PlanningCard({ planning, checklist, onOpen }) {
-  const statusClass =
-    PLANNING_STATUS_STYLES[planning.status] || STATUS_FALLBACK_STYLE;
-  const total = checklist.length;
-  const done = checklist.filter((i) => i.is_done).length;
+// Cartão da lista: borda/preenchimento mostram o estágio de maturidade.
+export default function PlanningCard({ planning }) {
+  const items = planning.checklist_items || [];
+  const stage = stageFromPlanningStatus(planning.status);
+  const inactive = planning.idea?.is_active === false;
+  const { done, total } = checklistProgress(items);
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  const next = nextUndoneItem(items);
+  const late = isPlanningLate(planning);
 
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(planning)}
-      className="min-w-0 text-left bg-ui-surface rounded-lg border border-ui-border p-4 flex flex-col justify-between gap-3 hover:border-accent-300 transition-colors"
+    <Link
+      to={`/planning/${planning.id}`}
+      data-stage={stage}
+      className={`${stageCardClass(stage, { inactive })} flex flex-col gap-3 p-4 text-left`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="min-w-0 font-medium text-ui-text-primary leading-snug [overflow-wrap:anywhere]">{planning.idea.name}</h3>
-        <Badge toneClass={statusClass} className="shrink-0">
-          {planning.status}
-        </Badge>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <StageChip stage={stage} status={planning.status} />
+        <StageMeter stage={stage} />
       </div>
 
-      {total > 0 && (
-        <div className="mt-1">
-          <ProgressBar label="Checklist" current={done} total={total} />
-        </div>
-      )}
+      <h3 className="min-w-0 font-medium leading-snug text-ui-text-primary [overflow-wrap:anywhere]">
+        {planning.idea.name}
+        {inactive && <InactiveTag className="ml-2 align-middle" />}
+      </h3>
 
-      <div className="pt-3 border-t border-ui-border/60 flex justify-between text-xs text-ui-text-muted">
+      <dl className="grid grid-cols-2 gap-2 text-xs">
         <div>
-          <span>Start: {formatMediumDate(planning.start_date)}</span>
+          <dt className="text-ui-text-muted">Start</dt>
+          <dd className="num text-ui-text-secondary">
+            {planning.start_date ? formatMediumDate(planning.start_date) : "Not set"}
+          </dd>
         </div>
         <div>
-          <span>End: {formatMediumDate(planning.due_date)}</span>
+          <dt className="text-ui-text-muted">Due</dt>
+          <dd className={`num ${late ? "font-medium text-status-red-fg" : "text-ui-text-secondary"}`}>
+            {planning.due_date ? formatMediumDate(planning.due_date) : "Not set"}
+            {late && " (late)"}
+          </dd>
         </div>
+      </dl>
+
+      <div>
+        <div className="mb-1 flex justify-between text-xs text-ui-text-muted">
+          <span>Checklist</span>
+          <span className="num">{total > 0 ? `${done}/${total}` : "No items"}</span>
+        </div>
+        <div
+          className="h-1.5 overflow-hidden rounded-full bg-ui-surface-2"
+          role="progressbar"
+          aria-label="Checklist progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+        >
+          <div className="h-full bg-accent-600" style={{ width: `${pct}%` }} />
+        </div>
+        {next && (
+          <p className="mt-2 text-xs text-ui-text-secondary [overflow-wrap:anywhere]">
+            <span className="text-ui-text-muted">Next:</span> {next.description}
+          </p>
+        )}
       </div>
-    </button>
+
+      <div className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-ui-border pt-3 text-xs text-ui-text-muted">
+        <span>{planning.idea.category?.name || "No category"}</span>
+        <span>{planning.idea.owner?.name || "No owner"}</span>
+      </div>
+    </Link>
   );
 }

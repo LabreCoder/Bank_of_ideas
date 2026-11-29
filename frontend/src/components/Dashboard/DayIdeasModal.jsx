@@ -1,8 +1,8 @@
 import { useId } from "react";
 import DetailModal from "../Default/DetailModal";
-import { PLANNING_STATUS_STYLES } from "../../utils/planningStatus";
 import { formatLongDate } from "../../utils/dateFormat";
-import { Badge, Button } from "../ui";
+import { stageFromPlanningStatus } from "../../utils/stage";
+import { Button, StageChip, stageCardClass } from "../ui";
 
 const formatDateLabel = formatLongDate;
 
@@ -21,112 +21,85 @@ function checklistItemsForDate(checklistItems = [], dateKey) {
   return checklistItems.filter((item) => item.due_date === dateKey);
 }
 
-function MonthPlanningCard({ planning, dateKey, onOpenPlanning }) {
-  const { total, done } = checklistSummary(planning.checklist_items || []);
-
-  return (
-    <li className="bg-ui-surface-2 rounded-md p-3 border border-ui-border">
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <span className="text-sm font-medium text-ui-text-primary">{planning.idea?.name || "Untitled"}</span>
-        <Badge toneClass={PLANNING_STATUS_STYLES[planning.status]} className="shrink-0">
-          {planning.status}
-        </Badge>
-      </div>
-
-      <div className="text-base text-ui-text-secondary mb-3">
-        <p>
-          Checklist progress: <span className="font-semibold">{done}/{total}</span>
-        </p>
-        <p className="mt-0.5">Due date: {formatDateLabel(dateKey)}</p>
-      </div>
-
-      <Button variant="secondary" size="xs" onClick={() => onOpenPlanning?.(planning.id)}>
-        Open in Planning
-      </Button>
-    </li>
-  );
-}
-
-function WeekPlanningCard({ planning, dateKey, onOpenPlanning }) {
-  const dueItems = checklistItemsForDate(planning.checklist_items, dateKey);
-  const { total, done } = checklistSummary(planning.checklist_items || []);
-
-  return (
-    <li className="bg-ui-surface-2 rounded-md p-3 border border-ui-border">
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <span className="text-sm font-medium text-ui-text-primary">{planning.idea?.name || "Untitled"}</span>
-        <Badge toneClass={PLANNING_STATUS_STYLES[planning.status]} className="shrink-0">
-          {planning.status}
-        </Badge>
-      </div>
-
-      <div className="text-base text-ui-text-secondary mb-2">
-        <p>
-          Full checklist progress: <span className="font-semibold">{done}/{total}</span>
-        </p>
-        <p className="mt-0.5">
-          Items due on this day: <span className="font-semibold">{dueItems.length}</span>
-        </p>
-      </div>
-
-      {dueItems.length > 0 ? (
-        <ul className="space-y-1 mb-3">
-          {dueItems.map((item) => (
-            <li key={item.id} className="text-xs text-ui-text-secondary bg-ui-surface rounded border border-ui-border px-2 py-1">
-              <span className={item.is_done ? "line-through text-ui-text-muted" : ""}>{item.description}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-xs text-ui-text-muted mb-3">No checklist items due on this day.</p>
-      )}
-
-      <Button variant="secondary" size="xs" onClick={() => onOpenPlanning?.(planning.id)}>
-        Open in Planning
-      </Button>
-    </li>
-  );
-}
-
-function DayPlanningCard({ planning, dateKey, onOpenPlanning }) {
+// Um único cartão cobre as três visões (month/week/day); `variant` decide
+// quais linhas de detalhe aparecem, como antes.
+function PlanningCard({ planning, dateKey, variant, onOpenPlanning }) {
   const allItems = planning.checklist_items || [];
-  const dueTodayItems = checklistItemsForDate(allItems, dateKey);
+  const dueItems = checklistItemsForDate(allItems, dateKey);
   const { total, done } = checklistSummary(allItems);
   const pct = progressPercent(done, total);
+  const stage = stageFromPlanningStatus(planning.status);
 
   return (
-    <li className="bg-ui-surface-2 rounded-md p-3 border border-ui-border min-w-0">
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <span className="text-lg font-medium text-ui-text-primary truncate">{planning.idea?.name || "Untitled"}</span>
-        <Badge toneClass={PLANNING_STATUS_STYLES[planning.status]} className="shrink-0">
-          {planning.status}
-        </Badge>
+    <li className={`${stageCardClass(stage, { interactive: false })} min-w-0 p-3`} data-stage={stage}>
+      <div className="mb-2 flex items-start justify-between gap-3">
+        <span className={`min-w-0 text-sm font-medium text-ui-text-primary ${variant === "day" ? "truncate" : ""}`}>
+          {planning.idea?.name || "Untitled"}
+        </span>
+        <StageChip stage={stage} status={planning.status} className="shrink-0" />
       </div>
 
-      <div className="mb-2">
-        <div className="flex items-center justify-between text-base text-ui-text-secondary mb-1">
-          <span>Checklist progress</span>
-          <span className="font-semibold">{done}/{total}</span>
+      {variant === "month" && (
+        <div className="mb-3 text-[13px] text-ui-text-secondary">
+          <p>
+            Checklist progress: <span className="num font-semibold">{done}/{total}</span>
+          </p>
+          <p className="mt-0.5">
+            Due date: <span className="num">{formatDateLabel(dateKey)}</span>
+          </p>
         </div>
-        <div className="h-2 rounded-full bg-ui-border overflow-hidden">
-          <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
-
-      <p className="text-xs font-semibold text-ui-text-secondary mb-1">Items due on this day</p>
-      {dueTodayItems.length > 0 ? (
-        <ul className="space-y-1 mb-3">
-          {dueTodayItems.map((item) => (
-            <li key={item.id} className="text-xs text-ui-text-secondary bg-ui-surface rounded border border-ui-border px-2 py-1">
-              <span className={item.is_done ? "line-through text-ui-text-muted" : ""}>{item.description}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-xs text-ui-text-muted mb-3">No checklist items due on this day.</p>
       )}
 
-      <Button variant="secondary" size="xs" onClick={() => onOpenPlanning?.(planning.id)}>
+      {variant === "week" && (
+        <div className="mb-2 text-[13px] text-ui-text-secondary">
+          <p>
+            Full checklist progress: <span className="num font-semibold">{done}/{total}</span>
+          </p>
+          <p className="mt-0.5">
+            Items due on this day: <span className="num font-semibold">{dueItems.length}</span>
+          </p>
+        </div>
+      )}
+
+      {variant === "day" && (
+        <div className="mb-2">
+          <div className="mb-1 flex items-center justify-between text-[13px] text-ui-text-secondary">
+            <span>Checklist progress</span>
+            <span className="num font-semibold">{done}/{total}</span>
+          </div>
+          <div
+            className="h-1.5 overflow-hidden rounded-full bg-ui-border"
+            role="progressbar"
+            aria-label="Checklist progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+          >
+            <div className="h-full bg-ui-accent" style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+      )}
+
+      {variant !== "month" && (
+        <>
+          {variant === "day" && (
+            <p className="mb-1 text-[11px] font-semibold text-ui-text-muted">Items due on this day</p>
+          )}
+          {dueItems.length > 0 ? (
+            <ul className="mb-3 space-y-1">
+              {dueItems.map((item) => (
+                <li key={item.id} className="rounded border border-ui-border bg-ui-surface px-2 py-1 text-xs text-ui-text-secondary">
+                  <span className={item.is_done ? "text-ui-text-muted line-through" : ""}>{item.description}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mb-3 text-xs text-ui-text-muted">No checklist items due on this day.</p>
+          )}
+        </>
+      )}
+
+      <Button variant="ghost" size="xs" className="border border-ui-border" onClick={() => onOpenPlanning?.(planning.id)}>
         Open in Planning
       </Button>
     </li>
@@ -152,13 +125,13 @@ export default function DayIdeasModal({ dateKey, plannings, view, onOpenPlanning
   const renderByView = () => {
     if (view === "week") {
       if (!weekPlannings.length) {
-        return <p className="text-sm text-ui-text-muted">No planning has checklist items due on this day.</p>;
+        return <p className="text-[13px] text-ui-text-muted">No planning has checklist items due on this day.</p>;
       }
 
       return (
         <ul className="flex flex-col gap-3">
           {weekPlannings.map((planning) => (
-            <WeekPlanningCard
+            <PlanningCard variant="week"
               key={planning.id}
               planning={planning}
               dateKey={dateKey}
@@ -171,13 +144,13 @@ export default function DayIdeasModal({ dateKey, plannings, view, onOpenPlanning
 
     if (view === "day") {
       if (!dayPlannings.length) {
-        return <p className="text-sm text-ui-text-muted">No planning has checklist items due on this day.</p>;
+        return <p className="text-[13px] text-ui-text-muted">No planning has checklist items due on this day.</p>;
       }
 
       return (
         <ul className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {dayPlannings.map((planning) => (
-            <DayPlanningCard
+            <PlanningCard variant="day"
               key={planning.id}
               planning={planning}
               dateKey={dateKey}
@@ -189,13 +162,13 @@ export default function DayIdeasModal({ dateKey, plannings, view, onOpenPlanning
     }
 
     if (!monthPlannings.length) {
-      return <p className="text-sm text-ui-text-muted">No plannings for this day.</p>;
+      return <p className="text-[13px] text-ui-text-muted">No plannings for this day.</p>;
     }
 
     return (
       <ul className="flex flex-col gap-3">
         {monthPlannings.map((planning) => (
-          <MonthPlanningCard
+          <PlanningCard variant="month"
             key={planning.id}
             planning={planning}
             dateKey={dateKey}
@@ -210,10 +183,10 @@ export default function DayIdeasModal({ dateKey, plannings, view, onOpenPlanning
     <DetailModal onClose={onClose} size="xl" labelledBy={titleId}>
         <div className="flex items-start justify-between mb-4">
           <div>
-            <p className="text-xs uppercase tracking-wide text-ui-text-muted mb-1">{viewTitle}</p>
-            <h3 id={titleId} className="text-lg font-semibold capitalize">{formatDateLabel(dateKey)}</h3>
+            <p className="text-[11px] uppercase tracking-wide text-ui-text-muted mb-0.5">{viewTitle}</p>
+            <h3 id={titleId} className="text-[15px] font-semibold capitalize">{formatDateLabel(dateKey)}</h3>
           </div>
-          <Button variant="muted" size="inline" onClick={onClose}>
+          <Button variant="ghost" size="xs" className="border border-ui-border" onClick={onClose}>
             Close
           </Button>
         </div>

@@ -36,7 +36,7 @@ export default function CycleFilterPopover({ filters, onChange, onClose, anchorR
       ref={panelRef}
       role="dialog"
       aria-label="Cycle filters"
-      className="absolute right-0 top-full z-20 mt-2 w-[min(92vw,22rem)] space-y-4 shadow-lg"
+      className="absolute right-0 top-full z-20 mt-2 w-[min(92vw,22rem)] space-y-4 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:top-20 max-sm:mt-0 max-sm:w-auto"
     >
       <div>
         <label htmlFor="cycle-filter-deadline" className={LABEL_CLASS}>

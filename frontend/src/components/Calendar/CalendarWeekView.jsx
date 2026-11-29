@@ -1,20 +1,24 @@
-import { localDateToKey, WEEKDAY_LABELS } from "../../utils/calendar";
+import { isToday, localDateToKey, WEEKDAY_LABELS } from "../../utils/calendar";
+import { formatLongDate } from "../../utils/dateFormat";
 import { getChecklistProgress, getDayPlanningEntries } from "./calendarViewUtils";
+import PlanningChip from "./PlanningChip";
 
 export default function CalendarWeekView({ weekDates, plannings, onDayClick }) {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-7 gap-2">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7" role="group" aria-label="Week calendar">
       {weekDates.map((date) => {
         const key = localDateToKey(date);
         const dayPlannings = getDayPlanningEntries(plannings, key);
+        const today = isToday(date);
+        const past = date < todayStart;
 
         const totals = dayPlannings.reduce(
           (acc, planning) => {
             const progress = getChecklistProgress(planning.checklist_items || []);
-            return {
-              total: acc.total + progress.total,
-              done: acc.done + progress.done,
-            };
+            return { total: acc.total + progress.total, done: acc.done + progress.done };
           },
           { total: 0, done: 0 }
         );
@@ -24,39 +28,42 @@ export default function CalendarWeekView({ weekDates, plannings, onDayClick }) {
             key={key}
             type="button"
             onClick={() => onDayClick(key, dayPlannings)}
-            className="w-full min-w-0 border border-ui-border rounded-md p-3 text-left bg-ui-surface-2 hover:bg-ui-surface-2 transition-colors justify-between flex flex-col"
+            aria-label={`${formatLongDate(date)}, ${dayPlannings.length} planning(s), checklist ${totals.done} of ${totals.total}`}
+            aria-current={today ? "date" : undefined}
+            className={`flex min-h-24 w-full min-w-0 flex-col gap-2 rounded-md border bg-ui-surface p-2 text-left transition-colors hover:bg-ui-surface-2
+              ${today ? "border-ui-accent ring-1 ring-ui-accent" : "border-ui-border"}
+              ${past ? "opacity-70" : ""}`}
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-semibold text-ui-text-secondary">{WEEKDAY_LABELS[date.getDay()]}</span>
-              <span className="text-xs text-ui-text-muted">{date.getDate()}</span>
-            </div>
-            <div className="text-xs text-ui-text-secondary space-y-1 mb-auto">
-              <p>
-                <span className="font-semibold">Plannings:</span> {dayPlannings.length}
-              </p>
-              <p>
-                <span className="font-semibold">Checklist:</span> {totals.done}/{totals.total}
-              </p>
-            </div>
+            <span className="flex items-baseline justify-between">
+              <span className={`text-[13px] font-semibold ${today ? "text-ui-accent" : "text-ui-text-secondary"}`}>
+                {WEEKDAY_LABELS[date.getDay()]}
+              </span>
+              <span className="num text-[11px] text-ui-text-muted">{date.getDate()}</span>
+            </span>
+
+            <span className="num text-[11px] text-ui-text-muted">
+              {dayPlannings.length} planning(s) · checklist {totals.done}/{totals.total}
+            </span>
 
             {dayPlannings.length > 0 && (
-              <div className="flex w-full min-w-0 flex-col mt-2 space-y-3 border-t border-ui-border pt-4">
-                {dayPlannings.slice(0, 2).map((planning) => (
-                  <div key={planning.id} className="w-full min-w-0 rounded border border-ui-border bg-ui-surface p-2 mt-auto">
-                    <p className="text-[11px] font-semibold text-ui-text-secondary truncate">{planning.idea?.name}</p>
-                    <ul className="mt-1 space-y-0.5">
-                      {planning.dayChecklistItems.slice(0, 2).map((item) => (
-                        <li key={item.id} className="text-[10px] text-ui-text-muted truncate">
-                          {item.description}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+              <span className="flex min-w-0 flex-col gap-1 border-t border-ui-border pt-2">
+                {dayPlannings.slice(0, 3).map((planning) => (
+                  <span key={planning.id} className="flex min-w-0 flex-col gap-0.5">
+                    <PlanningChip planning={planning} />
+                    {planning.dayChecklistItems.slice(0, 2).map((item) => (
+                      <span
+                        key={item.id}
+                        className={`truncate pl-1 text-[11px] ${item.is_done ? "text-ui-text-muted line-through" : "text-ui-text-secondary"}`}
+                      >
+                        {item.description}
+                      </span>
+                    ))}
+                  </span>
                 ))}
-                {dayPlannings.length > 2 && (
-                  <p className="text-[10px] text-ui-text-muted">+{dayPlannings.length - 2} more planning(s)</p>
+                {dayPlannings.length > 3 && (
+                  <span className="num text-[11px] text-ui-text-muted">+{dayPlannings.length - 3} more</span>
                 )}
-              </div>
+              </span>
             )}
           </button>
         );

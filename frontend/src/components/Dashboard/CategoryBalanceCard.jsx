@@ -1,40 +1,106 @@
 import { getCategoryColor } from "../../utils/categoryColors";
+import { STAGES } from "../../utils/stage";
+
+// Limite por categoria pra a linha não crescer sem fim; o resto vira "+N".
+const MAX_TILES = 40;
+
+// Um quadradinho por ideia. O estágio aparece pela forma do preenchimento
+// (tracejado, contorno, meio preenchido, cheio com ✓), não só pela cor.
+function Tile({ item, color }) {
+  const base = {
+    width: 22,
+    height: 22,
+    borderRadius: 4,
+    display: "grid",
+    placeItems: "center",
+    fontSize: 12,
+    lineHeight: 1,
+    color: "#1f2937",
+  };
+  const styleByStage = {
+    draft: { border: `1.5px dashed ${color}` },
+    shaping: { border: `1.5px solid ${color}` },
+    progress: { border: `1.5px solid ${color}`, backgroundColor: `color-mix(in srgb, ${color} 35%, transparent)` },
+    shipped: { backgroundColor: color },
+  };
+  return (
+    <span
+      title={`${item.name} — ${STAGES[item.stage].label}`}
+      style={{ ...base, ...(styleByStage[item.stage] ?? styleByStage.shaping) }}
+      aria-hidden="true"
+    >
+      {item.stage === "shipped" ? "✓" : ""}
+    </span>
+  );
+}
 
 export default function CategoryBalanceCard({ rows, colorMap }) {
   return (
-    <section className="h-full rounded-2xl border border-ui-border bg-ui-surface p-6">
-      <p className="font-mono text-sm uppercase tracking-[0.14em] text-ui-text-muted">
-        02 / Where your energy goes
-      </p>
-      <h3 className="mt-3 text-xl font-medium text-ui-text-primary">A balanced bank?</h3>
+    <section className="panel" aria-labelledby="energy-title">
+      <h3 id="energy-title" className="panel-title">
+        Where your energy goes <small>one square per idea</small>
+      </h3>
 
       {rows.length === 0 ? (
-        <p className="mt-6 text-lg text-ui-text-muted">No ideas to show yet.</p>
+        <p className="p-4 text-sm text-ui-text-muted">No ideas to show yet.</p>
       ) : (
-        <ul className="mt-6 space-y-5">
-          {rows.map((row) => {
-            const color = getCategoryColor(colorMap, row.id);
-            return (
-              <li key={row.id ?? "none"}>
-                <div className="flex items-center justify-between gap-3 text-lg">
-                  <span className="flex min-w-0 items-center gap-2 text-ui-text-primary">
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+        <>
+          <ul className="grid gap-3 p-4">
+            {rows.map((row) => {
+              const color = getCategoryColor(colorMap, row.id);
+              const shown = row.items.slice(0, MAX_TILES);
+              const hidden = row.items.length - shown.length;
+              return (
+                <li key={row.id ?? "none"} className="grid gap-1.5">
+                  <span className="flex min-w-0 items-center gap-2 text-sm text-ui-text-primary">
+                    <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
                     <span className="truncate">{row.name}</span>
+                    <span className="num shrink-0 text-xs text-ui-text-muted">
+                      {row.count} &middot; {Math.round(row.pct)}%
+                    </span>
                   </span>
-                  <span className="shrink-0 font-mono text-base text-ui-text-muted">
-                    {row.count} / {row.pct.toFixed(1)}%
+                  <span className="flex flex-wrap gap-[5px]">
+                    {shown.map((item) => (
+                      <Tile key={item.id} item={item} color={color} />
+                    ))}
+                    {hidden > 0 && <span className="num self-center text-xs text-ui-text-muted">+{hidden}</span>}
                   </span>
-                </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ui-surface-2">
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: `${row.pct}%`, backgroundColor: color }}
-                  />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+          <p
+            className="flex flex-wrap gap-x-3 gap-y-1 border-t border-ui-border px-4 py-2 text-xs text-ui-text-muted"
+            aria-hidden="true"
+          >
+            <span>Dashed: draft</span>
+            <span>Outline: shaping</span>
+            <span>Half-filled: in progress</span>
+            <span>Solid &#10003;: shipped</span>
+          </p>
+
+          {/* Mesma informação em tabela, para leitores de tela. */}
+          {/* Tabela não respeita width:1px; o wrapper sr-only é que a tira do layout. */}
+          <div className="sr-only">
+          <table>
+            <caption>Ideas by category and stage</caption>
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Ideas (stage)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id ?? "none"}>
+                  <th scope="row">{row.name}</th>
+                  <td>{row.items.map((item) => `${item.name} (${STAGES[item.stage].label})`).join("; ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          </div>
+        </>
       )}
     </section>
   );

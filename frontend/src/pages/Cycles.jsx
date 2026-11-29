@@ -1,12 +1,14 @@
 import { useState, useEffect, useMemo } from "react";
+import { Link, useParams } from "react-router-dom";
 import { cycleApi } from "../services/cycle";
 import { planningApi } from "../services/planning";
-import CycleTimelineCard from "../components/Cycle/CycleTimelineCard";
+import CycleRow from "../components/Cycle/CycleRow";
 import CycleFormModal from "../components/Cycle/CycleFormModal";
-import CycleDetailModal from "../components/Cycle/CycleDetailModal";
+import CycleDetailPage from "../components/Cycle/CycleDetailPage";
 import CycleFilterBar from "../components/Cycle/Filters/CycleFilterBar";
 import { useCycleFilters } from "../hooks/useCycleFilters";
 import { applyCycleFilters } from "../utils/cycleFilters";
+import { cycleSubtitle } from "../utils/cycleStatus";
 import { Button } from "../components/ui";
 
 export default function Cycles() {
@@ -16,7 +18,8 @@ export default function Cycles() {
   const [error, setError] = useState(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedCycle, setSelectedCycle] = useState(null);
+  // /cycle/:cycleId abre o detalhe do ciclo (tela de trabalho, não modal).
+  const { cycleId } = useParams();
 
   const { filters, updateFilter, resetFilters } = useCycleFilters();
 
@@ -84,12 +87,35 @@ export default function Cycles() {
 
   const handleDeleted = (deletedId) => {
     setCycles((prev) => prev.filter((c) => c.id !== deletedId));
-    setSelectedCycle(null);
   };
 
-  const renderTimelineSection = (title, sectionCycles, emptyMessage) => (
+  if (cycleId) {
+    const current = cycles.find((c) => String(c.id) === cycleId);
+    if (loading) return <p className="text-sm text-ui-text-muted">Loading cycle...</p>;
+    if (!current) {
+      return (
+        <div className="rounded-lg border border-dashed border-ui-border bg-ui-surface-2 py-12 text-center">
+          <p className="mb-3 text-sm text-ui-text-muted">{error || "This cycle was not found."}</p>
+          <Link to="/cycle" className="text-sm text-ui-accent hover:text-ui-accent-strong">
+            ← Back to cycles
+          </Link>
+        </div>
+      );
+    }
+    return (
+      <CycleDetailPage
+        cycle={current}
+        availablePlannings={plannings}
+        planningCycleNames={planningCycleNames}
+        onUpdated={handleUpdated}
+        onDeleted={handleDeleted}
+      />
+    );
+  }
+
+  const renderSection = (title, sectionCycles, emptyMessage) => (
     <div className="mb-8">
-      <div className="flex items-center justify-between border-b border-ui-border pb-2 mb-4">
+      <div className="mb-1 flex items-center justify-between">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-ui-text-muted">
           {title}
         </h3>
@@ -103,12 +129,9 @@ export default function Cycles() {
           <p className="text-sm text-ui-text-muted">{emptyMessage}</p>
         </div>
       ) : (
-        <div className="relative pl-6 border-l-2 border-ui-border">
+        <div className="flex flex-col gap-3">
           {sectionCycles.map((cycle) => (
-            <div key={cycle.id} className="relative mb-4 last:mb-0">
-              <span className="absolute -left-[29px] top-2 w-3 h-3 rounded-full bg-accent-600 ring-4 ring-ui-page" />
-              <CycleTimelineCard cycle={cycle} onClick={setSelectedCycle} />
-            </div>
+            <CycleRow key={cycle.id} cycle={cycle} />
           ))}
         </div>
       )}
@@ -117,22 +140,18 @@ export default function Cycles() {
 
   return (
     <div>
-      <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
-        <header className="min-w-0 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="min-w-0">
-            <h2 className="mt-3 text-4xl font-semibold tracking-tight text-ui-text-primary md:text-5xl">
-              Cycles
-            </h2>
-            <p className="mt-3 text-lg text-ui-text-secondary italic">
-              Overview of all cycles. Track progress and upcoming deadlines.
-            </p>
-          </div>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <header className="min-w-0">
+          <h2 className="text-xl font-semibold text-ui-text-primary">
+            Cycles
+          </h2>
+          <p className="num mt-1 text-sm text-ui-text-secondary" aria-live="polite">
+            {loading ? "Loading cycles..." : cycleSubtitle(cycles)}
+          </p>
         </header>
-        <div className="mb-4 flex justify-end">
-          <Button onClick={() => setIsCreateOpen(true)} className="shrink-0">
-            + New Cycle
-          </Button>
-        </div>
+        <Button onClick={() => setIsCreateOpen(true)} className="shrink-0">
+          + New Cycle
+        </Button>
       </div>
 
       {error && (
@@ -149,7 +168,6 @@ export default function Cycles() {
         </div>
       ) : (
         <>
-
           <CycleFilterBar
             cycles={cycles}
             filters={filters}
@@ -168,12 +186,11 @@ export default function Cycles() {
             </div>
           ) : (
             <>
-              {renderTimelineSection("On Course", activeCycles, "No cycles currently in progress.")}
+              {renderSection("On Course", activeCycles, "No cycles currently in progress.")}
 
-              {/* "Previous" section disappears entirely when there are no finished cycles
-                  yet — it doesn't make sense to show an empty header. */}
-              {finishedCycles.length > 0 &&
-                renderTimelineSection("Previous", finishedCycles, "")}
+              {/* A seção "Previous" some quando não há ciclos finalizados:
+                  não faz sentido mostrar um cabeçalho vazio. */}
+              {finishedCycles.length > 0 && renderSection("Previous", finishedCycles, "")}
             </>
           )}
         </>
@@ -183,17 +200,6 @@ export default function Cycles() {
         <CycleFormModal
           onClose={() => setIsCreateOpen(false)}
           onCreated={handleCreated}
-        />
-      )}
-
-      {selectedCycle && (
-        <CycleDetailModal
-          cycle={selectedCycle}
-          availablePlannings={plannings}
-          planningCycleNames={planningCycleNames}
-          onClose={() => setSelectedCycle(null)}
-          onUpdated={handleUpdated}
-          onDeleted={handleDeleted}
         />
       )}
     </div>

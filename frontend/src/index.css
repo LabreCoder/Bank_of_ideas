@@ -79,4 +79,204 @@
   .tablist-scroll > [role="tab"]:focus-visible {
     outline-offset: -2px;
   }
+  /* O painel logo abaixo das abas não repete a linha: a das abas já separa. */
+  .tablist-scroll + .panel {
+    border-top: 0;
+  }
+  /* Celular: nada rola para o lado. Abas e filtros quebram linha. */
+  @media (max-width: 767px) {
+    .tablist-scroll {
+      flex-wrap: wrap;
+      overflow: visible;
+    }
+  }
+
+  /* ---------- Etapa 2: escala de maturidade ----------
+     Uso: <div className={stageCardClass(stage)} data-stage={stage}>.
+     A cor vem do destaque escolhido (data-theme), em qualquer um dos 10 temas. */
+  .stage-card {
+    position: relative;
+    min-width: 0;
+    border: 1px solid rgb(var(--color-ui-border));
+    background: rgb(var(--color-ui-surface));
+    border-radius: 0.5rem;
+    transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+  }
+  .stage-card[data-stage="draft"] {
+    border-style: dashed;
+    border-color: rgb(var(--color-ui-text-muted) / 0.6);
+  }
+  .stage-card[data-stage="progress"] {
+    border-color: rgb(var(--color-ui-accent));
+    background: color-mix(in srgb, rgb(var(--color-ui-accent)) 7%, rgb(var(--color-ui-surface)));
+  }
+  .stage-card[data-stage="shipped"] {
+    border-color: rgb(var(--color-ui-accent));
+    background: color-mix(in srgb, rgb(var(--color-ui-accent)) 16%, rgb(var(--color-ui-surface)));
+  }
+  .stage-card[data-stage="archived"],
+  .stage-card.is-inactive {
+    opacity: 0.55;
+  }
+  .stage-card-interactive {
+    cursor: pointer;
+  }
+  .stage-card-interactive:hover {
+    box-shadow: 0 1px 0 rgb(var(--color-ui-border)), 0 4px 14px -6px rgb(0 0 0 / 0.25);
+  }
+
+  .stage-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: rgb(var(--color-ui-text-secondary));
+    white-space: nowrap;
+  }
+  .stage-chip[data-stage="progress"],
+  .stage-chip[data-stage="shipped"] {
+    color: rgb(var(--color-ui-accent));
+  }
+
+  .stage-meter {
+    display: inline-flex;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .stage-meter i {
+    width: 12px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgb(var(--color-ui-text-muted) / 0.25);
+  }
+  .stage-meter i.on {
+    background: rgb(var(--color-ui-accent));
+  }
+
+  /* Painel em estilo de divisórias (base da variação Híbrida, como no
+     protótipo): sem caixa, só uma linha em cima e um título pequeno. O
+     conteúdo encosta na mesma margem do título (o padding lateral que os
+     componentes colocam é zerado aqui, de propósito). */
+  .panel {
+    border-top: 1px solid rgb(var(--color-ui-border));
+    min-width: 0;
+  }
+  .panel > :not(.panel-title) {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .panel > .panel-title + * {
+    padding-top: 0;
+  }
+  .panel-title {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    padding: 1rem 0 0.75rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: rgb(var(--color-ui-text-primary));
+  }
+  .panel-title small {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: rgb(var(--color-ui-text-muted));
+  }
+
+  /* Topo sempre escuro, também no modo claro (destoa do conteúdo de propósito).
+     Redeclara só as variáveis de superfície/texto: a cor de destaque continua a
+     do tema escolhido. Tudo dentro do topo (menu, painel de som) herda o escuro. */
+  .topbar-dark {
+    --color-ui-page: 17 17 19;
+    --color-ui-surface: 22 22 25;
+    --color-ui-surface-2: 32 32 36;
+    --color-ui-border: 48 48 54;
+    --color-ui-text-primary: 237 237 239;
+    --color-ui-text-secondary: 170 170 178;
+    --color-ui-text-muted: 132 132 141;
+    --color-ui-input: 26 26 30;
+    --color-ui-accent: var(--color-accent-400);
+    --color-ui-accent-strong: var(--color-accent-300);
+    --color-ui-accent-soft: var(--color-accent-900);
+    color-scheme: dark;
+  }
+
+  /* Separação por linhas (sem blocos nem sombras). No modo claro a linha entre
+     faixas é um pouco mais marcada; no escuro continua a de sempre. A cor forte
+     vale só onde a página usa .rule-sections (Dashboard). */
+  [data-mode="light"] .rule-sections .panel,
+  [data-mode="light"] .section-rule {
+    border-top-color: rgb(var(--color-ui-text-muted) / 0.45);
+  }
+  .section-rule {
+    border-top: 1px solid rgb(var(--color-ui-border));
+    padding-top: 1.5rem;
+  }
+  /* Duas colunas lado a lado: uma linha vertical entre elas, sem caixa. */
+  @media (min-width: 1024px) {
+    .rule-sections .rule-cols {
+      column-gap: 0;
+    }
+    .rule-sections .rule-cols > .panel:first-child {
+      padding-right: 2rem;
+    }
+    .rule-sections .rule-cols > .panel:last-child {
+      padding-left: 2rem;
+    }
+    [data-mode="light"] .rule-sections .rule-cols > .panel:last-child {
+      border-left: 1px solid rgb(var(--color-ui-text-muted) / 0.45);
+    }
+  }
+
+  /* Interruptor claro/escuro de arrastar (ThemeModeSwitch). --p: 0 claro, 1 escuro. */
+  .mode-switch {
+    --p: 0;
+    position: relative;
+    width: 60px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    border: 1px solid rgb(var(--color-ui-border));
+    padding: 0;
+    cursor: grab;
+    touch-action: none;
+    background: color-mix(in srgb, #1e293b calc(var(--p) * 100%), #bae6fd);
+    transition: background 0.2s;
+  }
+  .mode-switch:active {
+    cursor: grabbing;
+  }
+  .mode-switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: calc(2px + var(--p) * 30px);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, #0f172a calc(var(--p) * 100%), #fff);
+    color: color-mix(in srgb, #e2e8f0 calc(var(--p) * 100%), #f59e0b);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+    transition: left 0.2s ease, background 0.2s, color 0.2s;
+  }
+  .mode-switch.dragging,
+  .mode-switch.dragging .mode-switch-thumb {
+    transition: none;
+  }
+  .mode-switch-rays {
+    opacity: calc(1 - var(--p));
+    transform-origin: 12px 12px;
+    transform: rotate(calc(var(--p) * 90deg));
+  }
+  .mode-switch-cut {
+    transform: translateX(calc((1 - var(--p)) * 14px));
+  }
+
+  /* Números alinhados (datas, contagens). */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
 }

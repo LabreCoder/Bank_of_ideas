@@ -1,9 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ConfirmDialog from "../Default/ConfirmDialog";
+import InUseNotice from "./InUseNotice";
+import CategoryColorPicker from "./CategoryColorPicker";
 import { categoriesApi } from "../../services/categories";
-import { Button, Card, IconButton, Input, Textarea } from "../ui";
+import { buildCategoryColorMap, getCategoryColor } from "../../utils/categoryColors";
+import { Button, IconButton, Input, Label } from "../ui";
 
-const EMPTY_DRAFT = { name: "", description: "" };
+const EMPTY_DRAFT = { name: "", description: "", color: null };
+const DESCRIPTION_MAX = 200;
 
 function PencilIcon() {
   return (
@@ -28,12 +32,17 @@ export default function CategoriesPanel() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Categoria que a API recusou remover (409): mostra o aviso com o atalho.
+  const [blocked, setBlocked] = useState(null);
 
   const [newDraft, setNewDraft] = useState(EMPTY_DRAFT);
   const [saving, setSaving] = useState(false);
 
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState(EMPTY_DRAFT);
+
+  // Cor escolhida pelo usuário, ou a automática (posição na lista completa), igual ao Dashboard.
+  const colorMap = useMemo(() => buildCategoryColorMap(categories), [categories]);
 
   const loadCategories = async () => {
     setLoading(true);
@@ -60,6 +69,7 @@ export default function CategoriesPanel() {
       const created = await categoriesApi.create({
         name: newDraft.name.trim(),
         description: newDraft.description.trim() || null,
+        color: newDraft.color,
       });
       setCategories((prev) => [created, ...prev]);
       setNewDraft(EMPTY_DRAFT);
@@ -72,7 +82,7 @@ export default function CategoriesPanel() {
 
   const startEditing = (category) => {
     setEditingId(category.id);
-    setEditDraft({ name: category.name, description: category.description || "" });
+    setEditDraft({ name: category.name, description: category.description || "", color: category.color || null });
   };
 
   const cancelEditing = () => {
@@ -87,6 +97,7 @@ export default function CategoriesPanel() {
       const updated = await categoriesApi.update(id, {
         name: editDraft.name.trim(),
         description: editDraft.description.trim() || null,
+        color: editDraft.color,
       });
       setCategories((prev) => prev.map((c) => (c.id === id ? updated : c)));
       cancelEditing();
@@ -98,38 +109,39 @@ export default function CategoriesPanel() {
   // D03: exclusão só depois de confirmar no ConfirmDialog.
   const [pendingDelete, setPendingDelete] = useState(null);
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (category) => {
     setError(null);
+    setBlocked(null);
     try {
-      await categoriesApi.delete(id);
-      setCategories((prev) => prev.filter((c) => c.id !== id));
+      await categoriesApi.delete(category.id);
+      setCategories((prev) => prev.filter((c) => c.id !== category.id));
     } catch (err) {
-      // Ex: 409 se alguma ideia ainda referencia essa categoria.
-      setError(err.message || "It was not possible to remove the category.");
+      // 409: alguma ideia ainda usa essa categoria.
+      if (err.status === 409) setBlocked({ id: category.id, name: category.name });
+      else setError(err.message || "It was not possible to remove the category.");
     }
   };
 
   return (
-    <Card>
-      <h3 className="text-lg font-semibold mb-2">Categories</h3>
-      <p className="text-ui-text-muted text-sm mb-4">
-        Manage your content categories. You can add, edit, or remove categories as needed.
-      </p>
+    <section className="panel" aria-labelledby="settings-categories-title">
+      <h3 id="settings-categories-title" className="panel-title">
+        Categories <small className="num">{categories.length}</small>
+      </h3>
 
-      {/* Formulário de criação */}
-      <div className="border border-dashed border-ui-border rounded-lg p-3 mb-4 flex flex-col gap-2">
-        <div className="grid sm:grid-cols-1 gap-2">
+      <div className="p-4">
+        {/* Formulário de criação */}
+        <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-center">
           <Input
             type="text"
             value={newDraft.name}
             onChange={(e) => setNewDraft((d) => ({ ...d, name: e.target.value }))}
             placeholder="Category name..."
             aria-label="Category name"
-            fullWidth={false}
           />
           <Input
             type="text"
             value={newDraft.description}
+            maxLength={DESCRIPTION_MAX}
             onChange={(e) => setNewDraft((d) => ({ ...d, description: e.target.value }))}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -139,96 +151,121 @@ export default function CategoriesPanel() {
             }}
             placeholder="Description (optional)..."
             aria-label="Category description"
-            fullWidth={false}
-            className="h-[100px]"
           />
+          <Button variant="primary" size="md" onClick={handleAdd} disabled={saving || !newDraft.name.trim()}>
+            {saving ? "Adding..." : "+ Add category"}
+          </Button>
         </div>
-        <Button
-          variant="primary"
-          size="md"
-          onClick={handleAdd}
-          disabled={saving || !newDraft.name.trim()}
-          className="self-start"
-        >
-          {saving ? "Adding..." : "+ Add category"}
-        </Button>
+        <div className="mt-3">
+          <CategoryColorPicker label="Color for the new category" value={newDraft.color} onChange={(color) => setNewDraft((d) => ({ ...d, color }))} />
+        </div>
+        <p className="mt-2 text-xs text-ui-text-muted">Description: up to {DESCRIPTION_MAX} characters. "Automatic" picks a color for you.</p>
+
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-status-red-fg">
+            {error}
+          </p>
+        )}
+
+        <div className="mt-3">
+          {blocked && <InUseNotice kind="category" id={blocked.id} name={blocked.name} onDismiss={() => setBlocked(null)} />}
+        </div>
+
+        {loading ? (
+          <p className="text-sm text-ui-text-muted">Loading categories...</p>
+        ) : categories.length === 0 ? (
+          <p className="text-sm text-ui-text-muted">No categories yet.</p>
+        ) : (
+          <ul className="divide-y divide-ui-border">
+            {categories.map((c) => (
+              <li key={c.id} className="py-2.5">
+                {editingId === c.id ? (
+                  <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-start">
+                    <div>
+                      <Label htmlFor={`cat-name-${c.id}`} size="sm">
+                        Name
+                      </Label>
+                      <Input
+                        id={`cat-name-${c.id}`}
+                        type="text"
+                        value={editDraft.name}
+                        onChange={(e) => setEditDraft((d) => ({ ...d, name: e.target.value }))}
+                        autoFocus
+                        size="sm"
+                        className="font-medium"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor={`cat-desc-${c.id}`} size="sm">
+                        Description
+                      </Label>
+                      <Input
+                        id={`cat-desc-${c.id}`}
+                        type="text"
+                        value={editDraft.description}
+                        maxLength={DESCRIPTION_MAX}
+                        onChange={(e) => setEditDraft((d) => ({ ...d, description: e.target.value }))}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") cancelEditing();
+                        }}
+                        placeholder="Description..."
+                        size="sm"
+                      />
+                    </div>
+                    <div className="flex gap-2 md:mt-5">
+                      <Button variant="muted" size="xs" onClick={cancelEditing}>
+                        Cancel
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="xs"
+                        onClick={() => handleSaveEdit(c.id)}
+                        disabled={!editDraft.name.trim()}
+                      >
+                        Save
+                      </Button>
+                    </div>
+                    <div className="md:col-span-3">
+                      <CategoryColorPicker
+                        label="Color"
+                        value={editDraft.color}
+                        autoColor={getCategoryColor(colorMap, c.id)}
+                        onChange={(color) => setEditDraft((d) => ({ ...d, color }))}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: getCategoryColor(colorMap, c.id) }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-sm font-medium text-ui-text-primary">{c.name}</p>
+                      <p
+                        className={`break-words text-xs ${
+                          c.description ? "text-ui-text-muted" : "italic text-ui-text-muted/70"
+                        }`}
+                      >
+                        {c.description || "No description"}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 gap-1">
+                      <IconButton label={`Edit ${c.name}`} tone="accent" size="md" onClick={() => startEditing(c)}>
+                        <PencilIcon />
+                      </IconButton>
+                      <IconButton label={`Remove ${c.name}`} tone="danger" size="md" onClick={() => setPendingDelete(c)}>
+                        <TrashIcon />
+                      </IconButton>
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-
-      {error && <p className="text-sm text-status-red-fg mb-3">{error}</p>}
-
-      {loading ? (
-        <p className="text-sm text-ui-text-muted">Loading categories...</p>
-      ) : categories.length === 0 ? (
-        <p className="text-sm text-ui-text-muted">No categories yet.</p>
-      ) : (
-        <div className="grid sm:grid-cols-4 gap-3">
-          {categories.map((c) => (
-            <div key={c.id} className="border border-ui-border rounded-lg p-3">
-              {editingId === c.id ? (
-                <div className="flex flex-col gap-2">
-                  <Input
-                    type="text"
-                    value={editDraft.name}
-                    aria-label="Name"
-                    onChange={(e) => setEditDraft((d) => ({ ...d, name: e.target.value }))}
-                    autoFocus
-                    size="sm"
-                    fullWidth={false}
-                    className="font-medium"
-                  />
-                  <Textarea
-                    value={editDraft.description}
-                    onChange={(e) => setEditDraft((d) => ({ ...d, description: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape") cancelEditing();
-                    }}
-                    rows={2}
-                    placeholder="Description..."
-                    aria-label="Category description"
-                    size="sm"
-                    fullWidth={false}
-                    className="text-ui-text-secondary"
-                  />
-                  <div className="flex gap-2 justify-end">
-                    <Button variant="muted" size="xs" onClick={cancelEditing}>
-                      Cancel
-                    </Button>
-                    <Button
-                      variant="primary"
-                      size="xs"
-                      onClick={() => handleSaveEdit(c.id)}
-                      disabled={!editDraft.name.trim()}
-                    >
-                      Save
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-medium text-ui-text-primary text-sm">{c.name}</p>
-                    <p
-                      className={`text-sm mt-0.5 ${
-                        c.description ? "text-ui-text-muted" : "text-ui-text-muted/70 italic"
-                      }`}
-                    >
-                      {c.description || "No description"}
-                    </p>
-                  </div>
-                  <div className="flex gap-1 shrink-0">
-                    <IconButton label={`Edit ${c.name}`} tone="accent" size="md" onClick={() => startEditing(c)}>
-                      <PencilIcon />
-                    </IconButton>
-                    <IconButton label={`Remove ${c.name}`} tone="danger" size="md" onClick={() => setPendingDelete(c)}>
-                      <TrashIcon />
-                    </IconButton>
-                  </div>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
@@ -241,12 +278,12 @@ export default function CategoriesPanel() {
         }
         confirmLabel="Delete category"
         onConfirm={() => {
-          const id = pendingDelete.id;
+          const category = pendingDelete;
           setPendingDelete(null);
-          handleDelete(id);
+          handleDelete(category);
         }}
         onCancel={() => setPendingDelete(null)}
       />
-    </Card>
+    </section>
   );
 }

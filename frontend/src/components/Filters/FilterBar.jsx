@@ -1,12 +1,12 @@
 import ActiveChips from "./ActiveChips";
-import { FILTER_FIELD_CLASS } from "./filterStyles";
+import { FILTER_FIELD_CLASS, FILTER_PILL_CLASS, FILTER_PILL_OFF, FILTER_PILL_ON } from "./filterStyles";
 
 function SearchIcon() {
   return (
     <svg
-      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ui-text-muted"
-      width="16"
-      height="16"
+      className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ui-text-muted"
+      width="14"
+      height="14"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -22,12 +22,12 @@ function SearchIcon() {
 }
 
 /**
- * Card de filtros padrão (Ideas, Planning, Cycles): abas no topo, linha de
- * busca + controles no meio e chips dos filtros ativos com "Clear filters"
- * no rodapé.
+ * Filtros padrão (Ideas, Planning, Cycles) — Etapa 2, como no protótipo:
+ * sem caixa em volta; pílulas compactas (que quebram linha, nunca rolam para
+ * o lado) e uma linha de busca + controles em texto pequeno.
  *
  * Props:
- * - tabs: { items: [{ value, label, count }], active, onChange(value) }
+ * - tabs: { items: [{ value, label, count, icon? }], active, onChange(value), label? }
  * - search: { value, onChange(value), placeholder, label }
  * - children: controles extras da página (selects, toggle, popover...)
  * - chips: [{ key, label, onRemove }] dos filtros ativos
@@ -46,39 +46,31 @@ export default function FilterBar({
   const showFooter = chips.length > 0 || showClear;
 
   return (
-    <div className="mb-6 rounded-lg border border-ui-border bg-ui-surface shadow-sm">
+    <div className="mb-5 space-y-3">
       {tabs && (
-        <div role="tablist" className="tablist-scroll flex gap-1 px-2 mt-2 mb-2">
+        <div role="group" aria-label={tabs.label || "Filter"} className="flex flex-wrap gap-1.5">
           {tabs.items.map((tab) => {
             const isActive = tabs.active === tab.value;
             return (
               <button
                 key={tab.value}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
+                aria-pressed={isActive}
                 onClick={() => tabs.onChange(tab.value)}
-                className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-lg font-medium transition-colors ${
-                  isActive
-                    ? "border-accent-600 text-ui-accent-strong"
-                    : "border-transparent text-ui-text-muted hover:text-ui-text-primary"
-                }`}
+                className={`${FILTER_PILL_CLASS} ${isActive ? FILTER_PILL_ON : FILTER_PILL_OFF}`}
               >
+                {tab.icon}
                 {tab.label}
-                {tab.count !== undefined && (
-                  <span className="rounded-full bg-ui-surface-2 px-2 py-0.5 text-sm font-semibold text-ui-text-secondary">
-                    {tab.count}
-                  </span>
-                )}
+                {tab.count !== undefined && <span className="num text-ui-text-muted">{tab.count}</span>}
               </button>
             );
           })}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 p-3">
+      <div className="flex flex-wrap items-center gap-2">
         {search && (
-          <div className="relative min-w-[200px] flex-1">
+          <div className="relative min-w-[180px] flex-1 sm:max-w-sm">
             <SearchIcon />
             <input
               type="search"
@@ -86,7 +78,7 @@ export default function FilterBar({
               placeholder={search.placeholder}
               value={search.value}
               onChange={(e) => search.onChange(e.target.value)}
-              className={`w-full pl-9 ${FILTER_FIELD_CLASS}`}
+              className={`w-full pl-8 ${FILTER_FIELD_CLASS}`}
             />
           </div>
         )}
@@ -94,13 +86,13 @@ export default function FilterBar({
       </div>
 
       {showFooter && (
-        <div className="flex items-center justify-between gap-3 border-t border-ui-border px-3 py-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <ActiveChips chips={chips} />
           {showClear && (
             <button
               type="button"
               onClick={onClear}
-              className="shrink-0 text-lg font-medium text-ui-text-muted transition-colors hover:text-ui-text-primary"
+              className="shrink-0 text-sm font-medium text-ui-text-muted transition-colors hover:text-ui-text-primary"
             >
               Clear filters
             </button>

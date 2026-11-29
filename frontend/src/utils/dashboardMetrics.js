@@ -7,6 +7,7 @@
 // próximos dias, calendário e tabela de projetos usam o mesmo conjunto.
 import { addDays, dateKeyToLocalDate, localDateToKey, startOfDay } from "./calendar.js";
 import { formatShortDate } from "./dateFormat.js";
+import { stageFromPlanningStatus } from "./stage.js";
 
 export const CYCLE_FILTER_ALL = "all";
 export const CYCLE_FILTER_NONE = "none";
@@ -15,20 +16,14 @@ const TERMINAL_STATUSES = new Set(["Completed", "Cancelled"]);
 
 export const UPCOMING_DAYS = 7;
 
+// Estágios da escala de maturidade (Etapa 2), na ordem do funil.
+// As chaves são as mesmas de utils/stage.js.
 export const FUNNEL_STAGES = [
-  { key: "captured", label: "Captured", hint: "Room to explore" },
-  { key: "shaping", label: "Taking shape", hint: "Research & planning" },
-  { key: "execution", label: "In execution", hint: "Turning plans into work" },
+  { key: "draft", label: "Draft", hint: "Waiting for a plan" },
+  { key: "shaping", label: "Shaping", hint: "Planned, not started" },
+  { key: "progress", label: "In progress", hint: "Being produced" },
   { key: "shipped", label: "Shipped", hint: "Out in the world" },
 ];
-
-const STATUS_TO_STAGE = {
-  "Not Started": "shaping",
-  "Under Review": "shaping",
-  "Started": "execution",
-  "In Development": "execution",
-  "Completed": "shipped",
-};
 
 export function pad2(value) {
   return String(value).padStart(2, "0");
@@ -86,8 +81,9 @@ export function buildFunnel(ideas, plannings) {
   for (const idea of ideas) {
     if (!idea.is_active) continue;
     const planning = planningByIdeaId.get(idea.id);
-    const stageKey = planning ? STATUS_TO_STAGE[planning.status] : "captured";
-    if (stageKey) buckets[stageKey].push(idea);
+    // Cancelado vira "archived" e fica fora do funil.
+    const stageKey = planning ? stageFromPlanningStatus(planning.status) : "draft";
+    if (buckets[stageKey]) buckets[stageKey].push(idea);
   }
 
   const total = FUNNEL_STAGES.reduce((sum, stage) => sum + buckets[stage.key].length, 0);
@@ -139,7 +135,7 @@ export function buildKpis(funnel, plannings, categoryRows, upcomingDays) {
   const doneItems = checklistItems.filter((item) => item.is_done).length;
   const totalItems = checklistItems.length;
 
-  const executionCount = funnel.stages.find((s) => s.key === "execution")?.count ?? 0;
+  const executionCount = funnel.stages.find((s) => s.key === "progress")?.count ?? 0;
   const upcomingCount = upcomingDays.reduce((sum, day) => sum + day.plannings.length, 0);
 
   return {
@@ -202,4 +198,86 @@ export function buildProjectRows(plannings, ideaById) {
         pct: items.length ? Math.round((done / items.length) * 100) : 0,
       };
     });
+}
+
+// ---------------------------------------------------------------------------
+// Ideias por categoria e estágio ("Where your energy goes")
+// ---------------------------------------------------------------------------
+// Cada linha traz as ideias da categoria com o estágio de cada uma, na ordem
+// do funil (Draft primeiro), pra desenhar um quadradinho por ideia.
+export function buildCategoryStages(ideas, plannings, categories) {
+  const funnel = buildFunnel(ideas, plannings);
+  const stageByIdea = new Map();
+  for (const stage of funnel.stages) {
+    for (const idea of stage.ideas) stageByIdea.set(idea.id, stage.key);
+  }
+  const order = FUNNEL_STAGES.map((s) => s.key);
+  return buildCategoryBalance(ideas, categories).map((row) => {
+    const items = ideas
+      .filter((idea) => idea.is_active && (idea.category?.id ?? null) === row.id && stageByIdea.has(idea.id))
+      .map((idea) => ({ id: idea.id, name: idea.name, stage: stageByIdea.get(idea.id) }))
+      .sort((a, b) => order.indexOf(a.stage) - order.indexOf(b.stage));
+    return { ...row, items };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Próximas entregas ("Next deliveries")
+// ---------------------------------------------------------------------------
+// Plannings em Shaping ou In progress com prazo, do mais próximo ao mais
+// distante (atrasados primeiro, com `daysLate`).
+export function buildNextDeliveries(plannings, today = new Date()) {
+  const todayStart = startOfDay(today);
+  return plannings
+    .filter((p) => p.due_date && ["shaping", "progress"].includes(stageFromPlanningStatus(p.status)))
+    .map((planning) => {
+      const diff = Math.round((dateKeyToLocalDate(planning.due_date) - todayStart) / 86400000);
+      return { planning, stage: stageFromPlanningStatus(planning.status), daysLate: diff < 0 ? -diff : 0 };
+    })
+    .sort((a, b) => a.planning.due_date.localeCompare(b.planning.due_date));
+}
+
+// ---------------------------------------------------------------------------
+// Intensidade de entregas (próximas semanas) e semana vazia
+// ---------------------------------------------------------------------------
+// A grade começa no domingo, igual ao calendário do app.
+export function buildIntensityWeeks(plannings, today = new Date(), weeks = 5) {
+  const todayStart = startOfDay(today);
+  const todayKey = localDateToKey(todayStart);
+  const countByKey = new Map();
+  for (const p of plannings) {
+    if (!p.due_date || !isOpenPlanning(p)) continue;
+    countByKey.set(p.due_date, (countByKey.get(p.due_date) ?? 0) + 1);
+  }
+  const first = addDays(todayStart, -todayStart.getDay());
+  return Array.from({ length: weeks }, (_, w) => {
+    const start = addDays(first, w * 7);
+    const days = Array.from({ length: 7 }, (_, k) => {
+      const date = addDays(start, k);
+      const key = localDateToKey(date);
+      const count = countByKey.get(key) ?? 0;
+      return { date, key, count, level: Math.min(count, 3), isToday: key === todayKey, isPast: key < todayKey };
+    });
+    return { start, days, total: days.reduce((sum, d) => sum + d.count, 0) };
+  });
+}
+
+// Primeira semana futura (a partir da próxima) sem nada planejado.
+export function findEmptyWeek(weeks) {
+  return weeks.slice(1).find((week) => week.total === 0) ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Subtítulo vivo do cabeçalho: "Saturday, Nov 28 · 8 active ideas · 2 due this week"
+// ---------------------------------------------------------------------------
+export function buildSubtitle(activeCount, plannings, today = new Date()) {
+  const todayStart = startOfDay(today);
+  const startKey = localDateToKey(todayStart);
+  const endKey = localDateToKey(addDays(todayStart, 6));
+  const dueThisWeek = plannings.filter(
+    (p) => isOpenPlanning(p) && p.due_date && p.due_date >= startKey && p.due_date <= endKey
+  ).length;
+  const day = todayStart.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  const ideas = `${activeCount} active ${activeCount === 1 ? "idea" : "ideas"}`;
+  return [day, ideas, `${dueThisWeek} due this week`].join(" \u00b7 ");
 }
