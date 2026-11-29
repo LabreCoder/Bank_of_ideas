@@ -2,7 +2,7 @@
 
 > Arquivo de passagem entre sessões do Claude Code (VS Code ⇄ Claude Desktop).
 > **Quem assumir: leia este arquivo inteiro e `docs/redesign/PLANO_REDESIGN.md` antes de qualquer ação.**
-> Última atualização: 2026-11-24 — sessão do Claude Desktop.
+> Última atualização: 2026-11-28 — sessão do VS Code (Etapa 2, fase de protótipo).
 
 ---
 
@@ -22,11 +22,11 @@
 ## 2. Onde as coisas estão (estado em 2026-11-24)
 
 - **Pasta:** `C:\Users\jlabre\OneDrive - Grupo Biosys + Kovalent\Documentos\Claude Code\Bank_of_ideas` — é o **único** clone nesta máquina. Trabalhe nela.
-- **Branch:** `design/v2` (local, sem upstream — de propósito, para um `git push` acidental não ir ao `main`). **Nada publicado no GitHub.**
+- **Branch:** `design/v2`, publicada em 2026-11-24 como `origin/design/v2` (upstream configurado; `git push` sem argumentos vai para `origin/design/v2`, nunca para `main`). Remoto em `65f6a5b`. Nenhum PR aberto.
 - **Commits locais em `design/v2`** sobre `81a19cc` (= `origin/main`, ponto de retorno se for preciso desfazer tudo):
   1. `3db6593` — Redesign etapa 1: componentes base, acessibilidade e responsividade do frontend (53 arquivos, só `frontend/`).
   2. commit seguinte (`git log -1`) — docs do redesign (este HANDOFF, PLANO e scripts da auditoria).
-- Working tree esperado: **limpo** (`git status --short` vazio; `shots/`, `node_modules/`, `results.json`, `extras.json` e `package-lock.json` da auditoria são ignorados). **Se não bater, pare e avise o usuário.**
+- Working tree esperado: limpo, exceto este HANDOFF.md modificado (atualização pós-push, não commitada) (`git status --short`; `shots/`, `node_modules/`, `results.json`, `extras.json` e `package-lock.json` da auditoria são ignorados). **Se não bater, pare e avise o usuário.**
 - Outras branches: `main`/`handoff-001` (iguais ao GitHub), `design/ux-refresh` (redesign UX01 **rejeitado** pelo usuário — só "caixa de peças", nunca publicar).
 - **Histórico no GitHub foi reescrito em 2026-11-23** (e-mails corporativos e trailers do Claude removidos). Backup do estado anterior: `C:\Users\jlabre\Backups\Bank_of_ideas-antes-reescrita-2026-11-22.bundle`. Não é preciso mexer nisso.
 
@@ -69,7 +69,7 @@ docker run --rm --network bank_of_ideas_default -v "${a}:/work" -w /work -e BASE
 **Pendência opcional (decisão do usuário, muda visual também no desktop):** no `PlanningCard`, rodapé "Start/End" e barra de checklist não ocupam a largura do card (o botão tem `align-items: flex-start`); no celular fica "…2026End: …" colado, e "Checklist2/3" sem espaço. Problema antigo, não corrigido.
 
 ### 4.2 Commitar a Etapa 1 — ✅ FEITO em 2026-11-24 (a pedido do usuário)
-Feito em 2 commits locais (ver seção 2): como componentes base, acessibilidade e responsividade estão misturados nos mesmos arquivos, foram juntados num commit só de `frontend/`, e os docs num segundo. **Push ainda não feito** — só se o usuário pedir: `git push -u origin design/v2` (nunca para `main`). Como desfazer, se o usuário pedir: `git reset --soft 81a19cc` volta tudo a "não commitado" sem perder arquivos.
+Feito em 2 commits locais (ver seção 2): como componentes base, acessibilidade e responsividade estão misturados nos mesmos arquivos, foram juntados num commit só de `frontend/`, e os docs num segundo. **Push feito** a pedido do usuário: `origin/design/v2` = `65f6a5b`. Como a branch já está publicada, desfazer agora exige reescrever o remoto (`reset` + `push --force`) — só com pedido explícito; prefira `git revert`. Merge em `main` / PR: só se o usuário pedir.
 
 Texto original do plano, para referência:
 Sugestão de divisão (2–3 commits pequenos, mensagens em português no padrão do repo):
@@ -80,6 +80,74 @@ Antes de cada um: `git config --show-origin user.email` (não pode ser `@biosys.
 
 ### 4.3 Etapa 2 (nova direção visual) — **não começar** sem o usuário abrir explicitamente
 Plano em `PLANO_REDESIGN.md` (referências → 3 direções com protótipo → tokens → aplicação por página). Pendências que mudam o visual e ficaram para essa etapa: alvos de toque de 44px e animação `fade-in`.
+
+#### Banco de ideias de design (sugestões do Claude Desktop, 2026-11-24 — **em análise pelo usuário, nada aprovado**)
+Esboços foram mostrados ao usuário no chat; aqui fica a descrição para retomar.
+1. **Ideias que amadurecem** — o card muda conforme o estágio: contorno tracejado (Captured) → borda sólida (Taking shape) → fundo suave na cor do tema (In execution) → preenchido com ✓ (Shipped). Status legível sem ler o badge.
+2. **Linha do tempo da ideia** — no detalhe, um traço horizontal com marcos: criada → entrou em planning → ganhou ciclo → entrega (marco futuro vazado).
+3. **Ideias esquecidas** — bloco no Dashboard com ideias paradas há X dias ("parada há 41 dias") e ações rápidas "retomar" / "arquivar".
+4. **Captura em um gesto** — atalho global (`N` ou Ctrl/Cmd+K) abre um campo só de título + Enter; categoria, dono e descrição depois.
+5. **Mosaico de energia** — "Where your energy goes" vira um mosaico de quadradinhos (1 por ideia, cor da categoria), reaproveitando a linguagem do funil de blocos — candidato a identidade visual do produto.
+6. **Calendário de intensidade** — dias do mês com tom mais forte conforme o nº de entregas (estilo gráfico de contribuições do GitHub), usando a escala `accent-*` do tema.
+7. **Modo foco** — ao abrir um planning, esconder o resto e destacar o próximo passo do checklist (marcar feito / pular), com a lista completa ao lado.
+8. **Constelação de ideias** — ideias relacionadas ligadas por linhas (mesma categoria/tema), com a ideia atual no centro. Exige campo de relação no backend.
+9. **Revisão semanal** — card de sexta: "3 entregues · 2 avançaram · 1 parada" + "Qual ideia merece a próxima semana?" com escolha rápida.
+10. **Anel do ciclo no topo** — anel de progresso do ciclo ativo na topbar ("Q4 Sprint · 65% · 6 dias"), sempre visível.
+11. **Vazio que convida** — estados vazios com sugestões clicáveis ("+ série de vídeos", "+ post de bastidores") em vez de "No ideas yet".
+
+Recomendação do Claude: 1, 4 e 5 têm o maior impacto com menor esforço; 8 é o único que precisa de backend.
+
+#### Proposta consolidada para a Etapa 2 (sessão do VS Code, 2026-11-24) — **em análise pelo usuário**
+Ver **`docs/redesign/ETAPA2_PROPOSTA.md`**. Resumo: as ideias acima viram aplicações de uma tese única — a **escala de maturidade** (Rascunho → Em forma → Em execução → Entregue, derivada dos status atuais, sem backend), comunicada por forma + rótulo, não só cor. Entram na Etapa 2: #1, #2 (parcial), #5, #6, #10, #11 + novo componente `StageIndicator`. Vão para uma Etapa 3: #3 e #9 (o banco não tem `updated_at`/histórico), #4 (`owner_id` é obrigatório), #7 e #8. Primeiro passo proposto: protótipo estático (2.0) em 3 variações visuais, sem tocar no código do app. **Não implementar nada antes da decisão do usuário (§5 da proposta).**
+
+**2026-11-28 (VS Code):** usuário aprovou a tese da escala de maturidade e pediu o protótipo antes de escolher. A decisão sobre as 5 ideias de funcionalidade (Etapa 3) ficou **adiada** para depois de testar. Feito:
+- Protótipo 2.0: `docs/redesign/prototype/etapa2-prototipo.html` (Dashboard + Ideas; variações A/B/C; tema cyan/blue/orange; claro/escuro; desktop/celular). Publicado como artifact privado: https://claude.ai/artifact/CZUidwZEu556s2CA4s1cAi. **Aguardando o usuário escolher a variação.**
+- Agente `.claude/agents/responsive-auditor.md` (modelo Haiku, só leitura, relatório curto): use-o após cada passo da Etapa 2.
+- Feedback do usuário: preferiu a **B** no geral (Dashboard), mas a lista em linhas da B ficou fraca em Ideas; a **A** foi melhor nos cards. → Protótipo v2 ganhou a variação **Híbrida (B+A)** (padrão: tokens/painéis da B + cards da A) e as telas **Planning, Cycles e Settings**. Planning já corrige o rodapé de datas do `PlanningCard` e mostra o "próximo passo" do checklist. **Aguardando confirmação da Híbrida.**
+- Protótipo v3 (usuário aprovou a Híbrida, com ajustes): corrigido o vazamento do indicador de estágio em cards com status longo; **detalhe da Ideia** ganhou Edit (nome, descrição, categoria, owner, com autosave), Activate/Deactivate e link para o planning; **detalhe do Planning** virou tela de trabalho própria mantendo TODAS as funções atuais (status, datas, detalhes com Save + aviso de alterações não salvas; checklist marcar/editar/excluir/adicionar; excluir planning com confirmação).
+- **Regra do usuário (vale para tudo):** todo dado que o usuário escreve precisa poder ser visto, editado e excluído depois, salvo travas intencionais explicadas na interface. Agente `.claude/agents/coherence-auditor.md` (Sonnet, só leitura) criado para checar isso — rode antes de aprovar telas. Primeira auditoria (app atual), 4 achados para decidir na implementação:
+  1. Ideia não tem exclusão (só desativar) e a interface não explica — decidir: DELETE (bloqueado se houver planning) ou texto explicando. **(decisão do usuário pendente)**
+  2. Checklist pela tela da Ideia só adiciona/marca → protótipo já leva ao Planning ("Edit checklist in Planning").
+  3. A ideia de um planning não pode ser trocada → protótipo já explica no detalhe do Planning.
+  4. Excluir categoria/owner em uso retorna 409 → garantir mensagem orientando a reatribuir.
+- Protótipo v4/v5 (pedidos do usuário: "como fica por dentro do cycle", barra embaixo no celular, deslizar entre módulos):
+  - **Detalhe do Cycle** virou tela de trabalho própria, com todas as funções atuais:
+    - Editar nome, início, fim e descrição com Save, aviso de alterações não salvas e checagem de conflito de datas (como o 409).
+    - Vincular planning: "Confirm & apply date" quando ele não tem prazo (como o 422 `requires_confirmation`) e aviso quando o prazo cai fora do ciclo. Desvincular.
+    - Abrir um planning, ou "Open all in Planning" (lista filtrada pelo ciclo).
+    - Excluir com confirmação; os plannings ficam.
+    - Ideia nova: **régua do ciclo** (período, hoje e o prazo de cada planning, em vermelho se fora do período) e plannings agrupados por estágio.
+  - **Celular:** navegação numa barra embaixo (abaixo de 700px de largura); no topo ficam o logo, o anel do ciclo e "+ New idea".
+  - **Deslizar** para os lados troca de módulo (ordem da barra). Não dispara em campos, em áreas que rolam na horizontal nem nas telas de detalhe; a pinça de zoom continua funcionando. Na implementação real: ignorar o gesto que começa perto das bordas (é o "voltar" do iOS/Android).
+- Segunda auditoria de coerência (no protótipo v5): nada some em relação ao app. Encontrou 6 lacunas de desenho, todas corrigidas no **v6**:
+  - Settings: adicionar, editar e remover categoria e owner; a descrição da categoria voltou. Remover um item em uso mostra quantas ideias o usam e "Show the N ideas", que abre Ideas filtrada para reatribuir uma a uma. Tamanho do texto e som funcionam.
+  - Ideas: "Show inactive" (como no app, inativas ficam escondidas por padrão) e marca "Inactive" no card e na linha. O Dashboard ignora inativas.
+  - Edição da ideia: nome vazio não é salvo ("Not saved…") e há "Undo changes".
+  - Planning: cada ciclo listado é link direto para o ciclo. O anel do topo abre o ciclo em andamento e some se não houver nenhum.
+  - Ciclo: a lista para vincular só oferece plannings não concluídos e não cancelados (como o app). Ciclo sem data de fim não quebra mais as telas.
+  - Regras para levar à implementação: a cor da categoria é automática (não é campo do usuário); "Overdue" é regra nova, só de frontend (ciclo terminado com planning não entregue).
+  - Verificação: sintaxe e 71 casos de render/clique rodados com o runtime Node do VS Code (`ELECTRON_RUN_AS_NODE=1`; o Docker estava desligado). O `responsive-auditor` não roda no protótipo, só mede o app em Docker.
+- **Pendências do usuário antes de implementar:**
+  1. Exclusão de ideia (achado 1).
+  2. Nomes dos estágios na interface (Draft / Shaping / In progress / Shipped / Archived, em inglês como o resto do app?).
+  3. Aprovação final da Híbrida e das telas de trabalho.
+  4. Carregar `seeds.sql` no banco local vazio?
+- Depois da aprovação: passos 2.1 a 2.5 da proposta, com páginas divididas entre agentes em paralelo e os dois auditores após cada passo.
+- **2026-11-28 — decisões finais do usuário:** ideia continua **sem exclusão** (só Deactivate, com frase explicando); Híbrida + telas de trabalho **aprovadas para implementar**; "Show inactive" mantém o **mesmo interruptor do app atual**; claro/escuro vira um **interruptor de arrastar** (o sol vira lua); as 10 cores de destaque continuam; **no celular nada rola para o lado** (inclusive as fileiras de filtro, que quebram linha); subtítulos das páginas ficam como resumo ao vivo, em teste. Deslizar entre módulos fica para depois (a barra de baixo é o caminho principal).
+- **Implementação iniciada (2026-11-28, VS Code), não commitada:**
+  - Base (feita pela sessão principal): `utils/stage.js` (+ teste), `components/ui/Stage.jsx` (StageChip, StageMeter, StageGlyph, stageCardClass, InactiveTag), classes `.stage-card`/`.panel`/`.num`/`.mode-switch` em `index.css`, `.tablist-scroll` quebra linha abaixo de 768px, fonte Inter servida pelo app (`@fontsource-variable/inter`, `package-lock.json` atualizado), `Topbar.jsx` novo (sem menu hambúrguer), `MobileTabBar.jsx`, `ThemeModeSwitch.jsx`, `ActiveCycleBadge.jsx`, rota `cycle/:cycleId?`, ícones em `navigationItems.js`.
+  - Páginas divididas entre 4 agentes em paralelo (Ideas; Planning; Cycles; Dashboard + Settings), cada um com arquivos exclusivos.
+  - Banco local estava vazio: `database/seeds.sql` carregado para visualização.
+  - Agentes concluídos: Ideas, Planning (tela de trabalho), Cycles (`/cycle/:id` substitui o modal; removidos CycleDetailModal/View/EditView/TimelineCard e `utils/cyclePlanningGroup.js`), Dashboard + Settings (novos `IntensityCard`, `EmptyWeekCard`, `InUseNotice`).
+  - Verificação: build ok, testes 16/16. `coherence-auditor`: nenhuma regressão de CRUD. `responsive-auditor`: 42 rolagens na 1ª rodada → corrigidas (tabela sr-only do Dashboard, topo largo em 1024–1280 e em 320 "Extra large", linha do card/painel da ideia, popover de filtro de ciclo saindo da tela) → **0 de 180**, sem erros de JS. `audit.js` atualizado para as rotas novas; o `extras.js` ainda procura o menu hambúrguer antigo (removido de propósito).
+  - Usuário apontou que o app ficou visualmente diferente do protótipo. Comparação por capturas (protótipo variação h × app, 1280px) e ajustes centrais para alinhar: tokens `ui-*` em cinza neutro (antes azul-marinho) nos dois modos; `.panel` virou divisória (linha em cima, sem caixa, título pequeno); títulos de página em `text-xl`; `FilterBar` sem caixa, com pílulas compactas (ícone de estágio + contagem) e campos em `text-sm`; card da ideia com ponto da categoria, prazo e iniciais do responsável; grade de 4 colunas em telas largas; topo com nome em caixa normal, item ativo neutro e "+ New idea" no topo (saiu de Ideas e do Dashboard); Dashboard na ordem do protótipo (faixa de KPIs removida, tabela de projetos e calendário completo no fim, calendário recolhido). Auditoria: 0 de 180, sem erros de JS; testes 16/16.
+  - Pedidos seguintes do usuário, feitos: (1) Ideas segue o protótipo — o detalhe abre como **gaveta lateral** sobre a lista (`IdeaDetailPanel.jsx` reescrito; URL `/ideas/:id` mantida; leitura + "Edit" com autosave e validação de antes + "Undo changes"; Activate/Deactivate; abrir/criar planning; resumo do checklist com "Edit checklist in Planning"; linha do tempo; Esc/foco preso). (2) **Som no topo** (`SoundToggle.jsx`): painel com Play/Pause, escolha da faixa e volume (volume salvo no `SoundContext`, aplicado em `AmbientAudio`). (3) **Calendário completo** reestilizado sem perder funções (agente; `Calendar/*`, `DayIdeasModal`, novo `Calendar/PlanningChip.jsx`). Auditoria 0/180, sem erros de JS; testes 16/16.
+  - Usuário aprovou o resultado ("ficou incrível"). Ajuste do **modo claro** (estava claro demais, sem separação e ofuscante): fundo "papel" `240 240 236`, cards `250 250 248`, linhas `206 206 201`, textos secundário/muted mais escuros (`68 68 76` / `96 96 104`) em `theme-variables.css`.
+  - Aba **Appearance** com amostras de cor (bolinha + nome) como no protótipo (`ThemePanel.jsx`).
+  - **Topo sempre escuro** (classe `.topbar-dark` em `index.css`, redeclara as variáveis escuras; o destaque segue o tema) e **sombra leve no modo claro** em cards/blocos (`.stage-card`, tiles).
+  - **Cor da categoria escolhida pelo usuário** (única mudança de backend da Etapa 2): coluna `category.color` (`String(7)`, `#RRGGBB`, NULL = automática) com migração Alembic `0003_category_color`, validação no schema (422 se inválida; `null` no PUT limpa), 2 testes novos (pytest 79/79). Frontend: `CategoryColorPicker` (Automatic + 12 cores da paleta + Custom) no criar/editar categoria; `buildCategoryColorMap` usa `category.color` e mantém a automática por posição para as demais; teste novo (19/19). `database/schema.sql` continua como foto do baseline (a coluna vem só pela migração, aplicada no start da API).
+  - **Separação por linhas no modo claro** (o usuário rejeitou blocos com sombra; quer ritmo de linhas): `.rule-sections` no Dashboard deixa a linha entre faixas mais marcada e `.rule-cols` põe uma linha vertical entre colunas (só claro, ≥1024px); `.section-rule` separa as 3 configurações da aba Appearance (2 linhas). **Não mexer** nas telas Ideas/Planning/Cycles. Modo escuro inalterado (pode ganhar as mesmas linhas depois, se o usuário gostar).
+  - Falta: o usuário vai listar outros pontos para receber a mesma separação; deslizar entre módulos no celular (futuro); cores de categoria no calendário completo (opcional); commit só quando o usuário pedir (inclui a migração 0003).
 
 ---
 
@@ -106,4 +174,18 @@ Quando o usuário validar a última etapa que você fizer, **atualize este arqui
     - Cabeçalhos de `pages/Ideas.jsx`, `Planning.jsx`, `Cycles.jsx`: `flex-wrap gap-4` + `min-w-0`. `IdeaDetailPanel.jsx` e `PlanningDetailPanel.jsx`: título `min-w-0` + `[overflow-wrap:anywhere]`, botão Close `shrink-0`.
   - Ferramenta: Playwright fixado em 1.49.1 no comando (desvio: o comando antigo instalava 1.65 e falhava); `audit.js` ganhou a config 320px claro "Extra large".
   - Depois, a pedido do usuário ("pode realizar o commit"), 2 commits locais em `design/v2` (identidade noreply conferida): `3db6593` "Redesign etapa 1: componentes base, acessibilidade e responsividade do frontend" (53 arquivos de `frontend/`) e o commit de docs (`docs/redesign/`, com `results.json`/`extras.json` adicionados ao `.gitignore` da auditoria). Desvio do plano: 1 commit de frontend em vez de 2–3, porque as mudanças estão misturadas nos mesmos arquivos.
-  - Pendente: push (só se o usuário pedir); pendência opcional do `PlanningCard` (seção 4.1); Etapa 2 continua fechada até o usuário abrir.
+  - Push feito a pedido do usuário ("Pode dar push"): `git push -u origin design/v2` → `origin/design/v2` = `65f6a5b`; `main` intacta em `81a19cc`. Nenhum PR aberto.
+  - Pendente: PR/merge em `main` (só se o usuário pedir); pendência opcional do `PlanningCard` (seção 4.1); Etapa 2 continua fechada até o usuário abrir.
+- **2026-11-28 — VS Code:** Etapa 2 aberta pelo usuário, só na fase de protótipo. Nada mudou no código do app e nenhum commit foi criado.
+  - Feito:
+    - Protótipo v1→v6 publicado no artifact (link e detalhes em 4.3).
+    - Agentes `responsive-auditor` (Haiku) e `coherence-auditor` (Sonnet) criados em `.claude/agents/`.
+    - `ETAPA2_PROPOSTA.md` escrito.
+  - Decisões do usuário:
+    - Tese da escala de maturidade aprovada.
+    - Variação Híbrida aprovada.
+    - Ideas é tela de acompanhar; Planning e Cycles têm telas de trabalho.
+    - Celular com barra embaixo.
+    - Deslizar entre módulos: desejado para o futuro, já demonstrado no protótipo.
+  - Pendente: as decisões listadas no fim de 4.3.
+  - Arquivos não commitados: `HANDOFF.md`, `PLANO_REDESIGN.md`, `ETAPA2_PROPOSTA.md`, `docs/redesign/prototype/`, `.claude/agents/`.

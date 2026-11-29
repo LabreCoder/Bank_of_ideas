@@ -25,20 +25,21 @@ function apiResponse(url, method, body) {
 }
 
 const PAGES = [
-  { name: "dashboard", url: "/dashboard", after: async (pg) => { await pg.getByRole("button", { name: /Full calendar/ }).click(); } },
-  { name: "dashboard-week", url: "/dashboard", calView: "week", after: async (pg) => { await pg.getByRole("button", { name: /Full calendar/ }).click(); } },
-  { name: "dashboard-day", url: "/dashboard", calView: "day", after: async (pg) => { await pg.getByRole("button", { name: /Full calendar/ }).click(); } },
+  // Etapa 2: o calendário completo já abre expandido; detalhe do ciclo tem URL própria.
+  { name: "dashboard", url: "/dashboard" },
+  { name: "dashboard-week", url: "/dashboard", calView: "week" },
+  { name: "dashboard-day", url: "/dashboard", calView: "day" },
   { name: "ideas", url: "/ideas" },
   { name: "ideas-new", url: "/ideas/new" },
-  { name: "ideas-2", url: "/ideas/2" },
+  { name: "ideas-1", url: "/ideas/1" },
   { name: "planning", url: "/planning" },
   { name: "planning-new", url: "/planning/new" },
-  { name: "planning-2", url: "/planning/2" },
+  { name: "planning-1", url: "/planning/1" },
   { name: "cycle", url: "/cycle" },
-  { name: "cycle-detail", url: "/cycle", after: async (pg) => { await pg.locator('[role="button"]').filter({ hasText: "Q4 Sprint" }).first().click(); } },
+  { name: "cycle-detail", url: "/cycle/1" },
   { name: "settings-categories", url: "/settings" },
   { name: "settings-owners", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: "Owners" }).click() },
-  { name: "settings-theme", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: "Theme" }).click() },
+  { name: "settings-theme", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /Appearance|Theme/ }).click() },
   { name: "settings-sound", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: "Sound" }).click() },
 ];
 

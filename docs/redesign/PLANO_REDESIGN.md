@@ -135,6 +135,8 @@ Cada passo: screenshot antes/depois nos dois modos + celular.
 
 ## 3. Direções candidatas (ponto de partida para a Fase 2)
 
+> **Atualização 2026-11-24:** a proposta mais recente e detalhada da Etapa 2 está em `docs/redesign/ETAPA2_PROPOSTA.md` (tese da escala de maturidade + variações A/B/C). A tabela abaixo fica como histórico.
+
 | | A. Workspace calmo | B. Caderno de ideias | C. Painel vivo |
 |---|---|---|---|
 | Inspiração | Linear, Notion, Height, Things 3 | Bear, iA Writer, Notion Calendar, Readwise | Raycast, Arc, Vercel dashboard |
