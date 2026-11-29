@@ -9,3 +9,5 @@ class Category(Base):
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
     description = Column(String(200), nullable=True)
+    # "#RRGGBB" escolhida pelo usuário; NULL = cor automática (paleta do app).
+    color = Column(String(7), nullable=True)

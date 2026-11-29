@@ -22,7 +22,7 @@ def get_category(db: Session, category_id: int) -> CategoryResponse:
 
 
 def create_category(db: Session, payload: CategoryCreate) -> CategoryResponse:
-    category = Category(name=payload.name, description=payload.description)
+    category = Category(name=payload.name, description=payload.description, color=payload.color)
     db.add(category)
     try:
         db.commit()

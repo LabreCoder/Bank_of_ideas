@@ -4,6 +4,9 @@ from pydantic import BaseModel, Field, field_validator
 from schemas._common import INPUT_CONFIG, ORM_CONFIG, reject_null
 
 
+# Cor escolhida: "#RRGGBB".
+COLOR_PATTERN = r"^#[0-9a-fA-F]{6}$"
+
 # Used when the user creates a new category on the fly from the Ideas screen.
 # description is VARCHAR(200) in the DB: validate here (422) instead of a 500.
 class CategoryCreate(BaseModel):
@@ -11,6 +14,7 @@ class CategoryCreate(BaseModel):
 
     name: str = Field(min_length=1)
     description: Optional[str] = Field(default=None, max_length=200)
+    color: Optional[str] = Field(default=None, pattern=COLOR_PATTERN)
 
 
 # Fields the client can send when editing an existing category.
@@ -21,6 +25,8 @@ class CategoryUpdate(BaseModel):
 
     name: Optional[str] = Field(default=None, min_length=1)
     description: Optional[str] = Field(default=None, max_length=200)
+    # null limpa a cor escolhida (volta para a automática).
+    color: Optional[str] = Field(default=None, pattern=COLOR_PATTERN)
 
     _not_null = field_validator("name")(reject_null)
 
@@ -30,4 +36,5 @@ class CategoryResponse(BaseModel):
 
     name: str
     description: Optional[str] = None
+    color: Optional[str] = None
     id: int
