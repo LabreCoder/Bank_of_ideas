@@ -11,7 +11,7 @@ const SOUNDS = {
 };
 
 export default function AmbientAudio() {
-  const { sound, playing } = useSound();
+  const { sound, playing, volume } = useSound();
   const audioRef = useRef(null);
   const currentSrcRef = useRef(null);
 
@@ -33,13 +33,17 @@ export default function AmbientAudio() {
       currentSrcRef.current = src;
     }
 
-    audio.volume = 0.4;
     audio.loop = true;
     audio.play().catch(() => {
       // Autoplay bloqueado pelo navegador até o usuário interagir com a
       // página — comum no primeiro load, ignora silenciosamente.
     });
   }, [sound, playing]);
+
+  // Volume muda na hora, sem reiniciar a faixa.
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume;
+  }, [volume]);
 
   // Sem `controls`: é headless de propósito, o play/pause é feito via
   // Context por outro componente (hoje o SoundPanel, depois o ícone).

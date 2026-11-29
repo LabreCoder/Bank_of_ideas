@@ -3,6 +3,10 @@ export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
+      // Etapa 2: fonte única (Inter, servida pelo próprio app via @fontsource).
+      fontFamily: {
+        sans: ['"Inter Variable"', "Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+      },
       colors: {
         // Cada degrau lê de uma variável CSS (definida em theme-variables.css)
         // em vez de um hex fixo. Isso é o que permite trocar o tema em
@@ -33,6 +37,10 @@ export default {
           "feature-text": "rgb(var(--color-ui-feature-text) / <alpha-value>)",
           "feature-muted": "rgb(var(--color-ui-feature-muted) / <alpha-value>)",
           input: "rgb(var(--color-ui-input) / <alpha-value>)",
+          // Destaque legível nos dois modos (text-ui-accent, bg-ui-accent-soft).
+          accent: "rgb(var(--color-ui-accent) / <alpha-value>)",
+          "accent-strong": "rgb(var(--color-ui-accent-strong) / <alpha-value>)",
+          "accent-soft": "rgb(var(--color-ui-accent-soft) / <alpha-value>)",
         },
         // Tons de status (D04): bg-status-blue-bg, text-status-blue-fg,
         // border-status-blue-border... valores em theme-variables.css.

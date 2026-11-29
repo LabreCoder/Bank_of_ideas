@@ -8,20 +8,25 @@ import CalendarGrid from "../components/Calendar/CalendarGrid";
 import CalendarLegend from "../components/Calendar/CalendarLegend";
 import DayIdeasModal from "../components/Dashboard/DayIdeasModal";
 import DashboardHeader from "../components/Dashboard/DashboardHeader";
-import KpiStrip from "../components/Dashboard/KpiStrip";
 import StageFunnelCard from "../components/Dashboard/StageFunnelCard";
 import CategoryBalanceCard from "../components/Dashboard/CategoryBalanceCard";
 import ProjectsTable from "../components/Dashboard/ProjectsTable";
 import NextDaysCard from "../components/Dashboard/NextDaysCard";
+import IntensityCard from "../components/Dashboard/IntensityCard";
+import EmptyWeekCard from "../components/Dashboard/EmptyWeekCard";
 import CollapsibleSection from "../components/Dashboard/CollapsibleSection";
 import { buildCategoryColorMap } from "../utils/categoryColors";
 import {
   CYCLE_FILTER_ALL,
-  buildCategoryBalance,
+  buildCategoryStages,
   buildFunnel,
+  buildIntensityWeeks,
   buildKpis,
+  buildNextDeliveries,
   buildProjectRows,
+  buildSubtitle,
   filterByCycle,
+  findEmptyWeek,
   getUpcomingDays,
 } from "../utils/dashboardMetrics";
 
@@ -87,8 +92,15 @@ export default function Dashboard() {
 
   const funnel = useMemo(() => buildFunnel(scoped.ideas, scoped.plannings), [scoped]);
   const categoryRows = useMemo(
-    () => buildCategoryBalance(scoped.ideas, categories),
-    [scoped.ideas, categories]
+    () => buildCategoryStages(scoped.ideas, scoped.plannings, categories),
+    [scoped, categories]
+  );
+  const deliveries = useMemo(() => buildNextDeliveries(scoped.plannings), [scoped.plannings]);
+  const intensityWeeks = useMemo(() => buildIntensityWeeks(scoped.plannings), [scoped.plannings]);
+  const emptyWeek = useMemo(() => findEmptyWeek(intensityWeeks), [intensityWeeks]);
+  const subtitle = useMemo(
+    () => buildSubtitle(funnel.total, scoped.plannings),
+    [funnel.total, scoped.plannings]
   );
   const upcomingDays = useMemo(() => getUpcomingDays(scoped.plannings), [scoped.plannings]);
   const kpis = useMemo(
@@ -122,12 +134,13 @@ export default function Dashboard() {
   const handleNewIdea = () => navigate("/ideas/new");
 
   return (
-    <div className="space-y-6">
+    <div className="rule-sections space-y-4">
       <DashboardHeader
         cycles={cycles}
         cycleFilter={cycleFilter}
         onCycleFilterChange={setCycleFilter}
         onNewIdea={handleNewIdea}
+        subtitle={subtitle}
       />
 
       {error && (
@@ -137,30 +150,20 @@ export default function Dashboard() {
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-ui-border bg-ui-surface h-96 flex items-center justify-center text-ui-text-muted">
+        <div className="panel h-96 flex items-center justify-center text-ui-text-muted">
           Loading dashboard...
         </div>
       ) : (
         <>
-          <KpiStrip kpis={kpis} />
+          {/* Ordem do protótipo: funil → energia + próximas entregas → intensidade + semana vazia.
+              A faixa de KPIs saiu (o funil já mostra as contagens); tabela e calendário completo vão para o fim. */}
+          <StageFunnelCard funnel={funnel} />
 
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <StageFunnelCard funnel={funnel} colorMap={colorMap} />
-            </div>
+          <div className="rule-cols grid grid-cols-1 gap-x-8 lg:grid-cols-2">
             <CategoryBalanceCard rows={categoryRows} colorMap={colorMap} />
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <ProjectsTable
-                rows={projectRows}
-                colorMap={colorMap}
-                onOpenPlanning={handleOpenPlanning}
-              />
-            </div>
             <NextDaysCard
               days={upcomingDays}
+              deliveries={deliveries}
               ideaById={ideaById}
               colorMap={colorMap}
               onDayClick={handleDayClick}
@@ -168,7 +171,14 @@ export default function Dashboard() {
             />
           </div>
 
-          <CollapsibleSection title="Full calendar">
+          <div className="rule-cols grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+            <IntensityCard weeks={intensityWeeks} dueMap={dueMap} onDayClick={handleDayClick} />
+            {emptyWeek && <EmptyWeekCard week={emptyWeek} />}
+          </div>
+
+          <ProjectsTable rows={projectRows} colorMap={colorMap} onOpenPlanning={handleOpenPlanning} />
+
+          <CollapsibleSection title="Full calendar" subtitle="month, week and day views">
             <div className="mb-3">
               <CalendarLegend view={calendarView} />
             </div>

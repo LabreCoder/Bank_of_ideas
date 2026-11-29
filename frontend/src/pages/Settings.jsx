@@ -7,7 +7,7 @@ import SoundPanel from "../components/Settings/SoundPanel";
 const TABS = [
   { id: "categories", label: "Categories" },
   { id: "owners", label: "Owners" },
-  { id: "theme", label: "Theme" },
+  { id: "theme", label: "Appearance" },
   { id: "sound", label: "Sound" },
 ];
 
@@ -17,18 +17,21 @@ export default function Settings() {
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-2xl font-semibold mb-1">Settings</h2>
-        <p className="text-ui-text-muted">Customize your application settings.</p>
+        <h2 className="text-xl font-semibold text-ui-text-primary">Settings</h2>
+        <p className="mt-1 text-sm text-ui-text-secondary">Categories, owners and how the app looks and sounds.</p>
       </div>
 
-      <div className="flex gap-2 mb-4 border-b border-ui-border">
+      <div role="tablist" aria-label="Settings sections" className="tablist-scroll flex gap-2 mb-4">
         {TABS.map((tab) => (
           <button
             key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`text-sm font-medium px-4 py-2 border-b-2 -mb-px transition-colors ${
+            className={`shrink-0 whitespace-nowrap text-sm font-medium px-4 py-2 border-b-2 transition-colors ${
               activeTab === tab.id
-                ? "border-accent-600 text-accent-700"
+                ? "border-accent-600 text-ui-accent-strong"
                 : "border-transparent text-ui-text-muted hover:text-ui-text-primary"
             }`}
           >

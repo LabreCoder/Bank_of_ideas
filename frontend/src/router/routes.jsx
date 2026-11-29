@@ -16,6 +16,7 @@ export const routes = [
   { path: "dashboard", element: <Dashboard /> },
   { path: "ideas/:ideaId?", element: <Ideas /> },
   { path: "planning/:planningId?", element: <Planning /> },
-  { path: "cycle", element: <Cycles /> },
+  // Etapa 2: o detalhe do ciclo virou tela de trabalho com URL própria (/cycle/:cycleId).
+  { path: "cycle/:cycleId?", element: <Cycles /> },
   { path: "settings", element: <Settings /> },
 ];

@@ -3,9 +3,10 @@ import { DEFAULT_IDEA_FILTERS, countActiveIdeaFilters } from "../utils/ideaFilte
 
 // `initial` sobrescreve o padrão da página (ex.: Ideas começa com { active: "true" }).
 // Limpar os filtros volta a esse padrão, não ao padrão global.
-export function useIdeaFilters(initial = {}) {
+// `start` é o estado inicial (ex.: vindo da URL) sem mudar o padrão de "Limpar".
+export function useIdeaFilters(initial = {}, start = {}) {
   const defaultsRef = useRef({ ...DEFAULT_IDEA_FILTERS, ...initial });
-  const [filters, setFilters] = useState(defaultsRef.current);
+  const [filters, setFilters] = useState({ ...defaultsRef.current, ...start });
 
   const updateFilter = useCallback((field, value) => {
     setFilters((prev) => ({ ...prev, [field]: value }));

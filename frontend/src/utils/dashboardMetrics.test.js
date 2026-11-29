@@ -66,3 +66,40 @@ test("cycle filters also ignore inactive ideas", () => {
   assert.deepEqual(dashboard("5").scoped.plannings, []); // ciclo só tem o planning inativo
   assert.deepEqual(dashboard(CYCLE_FILTER_NONE).scoped.plannings.map((p) => p.id), [10]);
 });
+
+// ---- Etapa 2: funil por estágio e novos blocos ----
+import { buildCategoryStages, buildIntensityWeeks, buildNextDeliveries, buildSubtitle, findEmptyWeek } from "./dashboardMetrics.js";
+
+test("funnel uses the maturity scale keys", () => {
+  const free = { id: 7, name: "Livre", is_active: true, category };
+  const funnel = buildFunnel([activeIdea, free], [planning(10, activeIdea, [])]);
+  assert.deepEqual(funnel.stages.map((s) => s.key), ["draft", "shaping", "progress", "shipped"]);
+  assert.equal(funnel.stages.find((s) => s.key === "draft").count, 1);
+  assert.equal(funnel.stages.find((s) => s.key === "progress").count, 1);
+});
+
+test("category stages list one item per idea, in funnel order", () => {
+  const free = { id: 7, name: "Livre", is_active: true, category };
+  const rows = buildCategoryStages([activeIdea, free], [planning(10, activeIdea, [])], [category]);
+  assert.deepEqual(rows[0].items.map((i) => i.stage), ["draft", "progress"]);
+});
+
+test("next deliveries mark late plannings and skip shipped ones", () => {
+  const late = { ...planning(11, activeIdea, []), due_date: "2026-11-05" };
+  const done = { ...planning(12, activeIdea, []), status: "Completed" };
+  const list = buildNextDeliveries([planning(10, activeIdea, []), late, done], today);
+  assert.deepEqual(list.map((d) => d.planning.id), [11, 10]);
+  assert.equal(list[0].daysLate, 2);
+  assert.equal(list[1].daysLate, 0);
+});
+
+test("intensity weeks and first empty future week", () => {
+  const weeks = buildIntensityWeeks([planning(10, activeIdea, [])], today, 5);
+  assert.equal(weeks.length, 5);
+  assert.equal(weeks[0].total, 1);
+  assert.equal(findEmptyWeek(weeks), weeks[1]);
+});
+
+test("subtitle is live", () => {
+  assert.equal(buildSubtitle(1, [planning(10, activeIdea, [])], today), "Saturday, Nov 7 \u00b7 1 active idea \u00b7 1 due this week");
+});

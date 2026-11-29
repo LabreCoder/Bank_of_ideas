@@ -1,0 +1,1134 @@
+<title>Bank of Ideas Etapa 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+/* Layout: barra de controles do protótipo no topo, uma "janela" do app embaixo
+   (container query: o app se reorganiza pela largura da janela, não da tela). */
+:root {
+  /* Moldura do protótipo (não faz parte do app) */
+  --pg: #eef0f3; --pg-ink: #1d2129; --pg-ink-2: #5b6270; --pg-line: #d9dde3; --pg-panel: #ffffff;
+  --pg-font: "IBM Plex Sans", system-ui, sans-serif;
+
+  /* App — variação A (padrão), modo claro */
+  --page: #f4f5f7; --surface: #ffffff; --line: #e3e5ea; --line-strong: #b9bec8;
+  --ink: #1b1f27; --ink-2: #4a515e; --ink-3: #6f7684;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-title: "IBM Plex Sans", system-ui, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, monospace;
+  --title-weight: 600; --radius: 8px; --pad: 16px; --gap: 16px;
+  --shadow: none;
+
+  /* Cor do tema (troca em runtime, como no app real) */
+  --accent: #0e7490; --accent-hi: #22d3ee; --accent-ink: var(--accent);
+  --danger: #b42318; --warn: #b54708;
+
+  /* Categorias */
+  --cat-video: #7c3aed; --cat-news: #0d9488; --cat-linkedin: #2563eb; --cat-podcast: #db2777;
+  color-scheme: light;
+}
+[data-accent="indigo"] { --accent: #4f46e5; --accent-hi: #a5b4fc; }
+[data-accent="orange"] { --accent: #c2410c; --accent-hi: #fdba74; }
+
+.app[data-variant="b"], .app[data-variant="h"] {
+  --page: #ffffff; --surface: #ffffff; --line: #ececee; --line-strong: #c4c6cc;
+  --ink: #18181b; --ink-2: #52525b; --ink-3: #71717a;
+  --font-body: "Inter", system-ui, sans-serif; --font-title: "Inter", system-ui, sans-serif;
+  --font-data: "Inter", system-ui, sans-serif;
+  --radius: 6px; --pad: 12px; --gap: 12px;
+}
+/* Híbrida: base da B, cards da A (um pouco mais de respiro dentro do card) */
+.app[data-variant="h"] { --pad: 14px; }
+.app[data-variant="c"] {
+  --page: #f2f0eb; --surface: #fbfaf7; --line: #e2ddd3; --line-strong: #b8b0a2;
+  --ink: #23201b; --ink-2: #57514a; --ink-3: #7a7369;
+  --font-body: "Source Sans 3", system-ui, sans-serif; --font-title: "Newsreader", Georgia, serif;
+  --font-data: "Source Sans 3", system-ui, sans-serif;
+  --title-weight: 500; --radius: 10px; --pad: 20px; --gap: 20px;
+  --shadow: 0 1px 0 var(--line), 0 8px 20px -14px rgb(60 45 25 / 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --pg: #0c0e11; --pg-ink: #e7eaef; --pg-ink-2: #9aa2af; --pg-line: #252a32; --pg-panel: #14171c;
+    --page: #0f1216; --surface: #161a20; --line: #262c35; --line-strong: #4a5260;
+    --ink: #e9ecf1; --ink-2: #b5bcc8; --ink-3: #8a92a0;
+    --accent-ink: var(--accent-hi); --danger: #f97066; --warn: #fdb022;
+    --cat-video: #a78bfa; --cat-news: #2dd4bf; --cat-linkedin: #60a5fa; --cat-podcast: #f472b6;
+    color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) .app[data-variant="b"], :root:not([data-theme="light"]) .app[data-variant="h"] {
+    --page: #111113; --surface: #111113; --line: #232327; --line-strong: #46464d;
+    --ink: #ededef; --ink-2: #a1a1aa; --ink-3: #7c7c85;
+  }
+  :root:not([data-theme="light"]) .app[data-variant="c"] {
+    --page: #1a1816; --surface: #22201d; --line: #34302b; --line-strong: #5a544b;
+    --ink: #efebe4; --ink-2: #c4bdb2; --ink-3: #9a9285;
+    --shadow: 0 1px 0 var(--line), 0 10px 24px -16px rgb(0 0 0 / 0.7);
+  }
+}
+:root[data-theme="dark"] {
+  --pg: #0c0e11; --pg-ink: #e7eaef; --pg-ink-2: #9aa2af; --pg-line: #252a32; --pg-panel: #14171c;
+  --page: #0f1216; --surface: #161a20; --line: #262c35; --line-strong: #4a5260;
+  --ink: #e9ecf1; --ink-2: #b5bcc8; --ink-3: #8a92a0;
+  --accent-ink: var(--accent-hi); --danger: #f97066; --warn: #fdb022;
+  --cat-video: #a78bfa; --cat-news: #2dd4bf; --cat-linkedin: #60a5fa; --cat-podcast: #f472b6;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .app[data-variant="b"], :root[data-theme="dark"] .app[data-variant="h"] {
+  --page: #111113; --surface: #111113; --line: #232327; --line-strong: #46464d;
+  --ink: #ededef; --ink-2: #a1a1aa; --ink-3: #7c7c85;
+}
+:root[data-theme="dark"] .app[data-variant="c"] {
+  --page: #1a1816; --surface: #22201d; --line: #34302b; --line-strong: #5a544b;
+  --ink: #efebe4; --ink-2: #c4bdb2; --ink-3: #9a9285;
+  --shadow: 0 1px 0 var(--line), 0 10px 24px -16px rgb(0 0 0 / 0.7);
+}
+
+/* ---------- Moldura do protótipo ---------- */
+* { box-sizing: border-box; }
+body { background: var(--pg); color: var(--pg-ink); font-family: var(--pg-font); font-size: 14px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--pg-panel); }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--pg-panel); border-bottom: 1px solid var(--pg-line); }
+.bar-in { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding-block: 10px; max-width: 1320px; margin: 0 auto; }
+.bar h1 { margin: 0; font-size: 15px; font-weight: 600; margin-right: auto; }
+.bar h1 span { color: var(--pg-ink-2); font-weight: 400; }
+.ctl { display: flex; align-items: center; gap: 6px; }
+.ctl > span { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--pg-ink-2); }
+.seg { display: inline-flex; border: 1px solid var(--pg-line); border-radius: 7px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; padding: 5px 10px; border: 0; background: transparent; color: var(--pg-ink); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--pg-line); }
+.seg button[aria-pressed="true"] { background: var(--pg-ink); color: var(--pg); }
+button:focus-visible, .card:focus-visible, .row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.notes { max-width: 1320px; margin: 16px auto 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.note { background: var(--pg-panel); border: 1px solid var(--pg-line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.note h2 { margin: 0 0 6px; font-size: 14px; }
+.note ul { margin: 0; padding-left: 18px; color: var(--pg-ink-2); }
+.note li + li { margin-top: 2px; }
+.stagekey { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 4px; color: var(--pg-ink-2); }
+.stagekey > span { display: inline-flex; align-items: center; gap: 6px; }
+.frame-zone { max-width: 1320px; margin: 16px auto 32px; }
+.frame { margin: 0 auto; border: 1px solid var(--pg-line); border-radius: 12px; overflow: clip; background: var(--page); transition: max-width .25s; max-width: 100%; }
+.frame.mobile { max-width: 390px; }
+@media (max-width: 760px) { .notes { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- App ---------- */
+.app { container-type: inline-size; background: var(--page); color: var(--ink); font-family: var(--font-body); font-size: 14px; min-height: 640px; }
+.app h2, .app h3 { font-family: var(--font-title); font-weight: var(--title-weight); margin: 0; text-wrap: balance; }
+.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-3); }
+.topbar { display: flex; align-items: center; gap: 16px; padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.logo { font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.app[data-variant="c"] .logo { font-family: var(--font-title); font-size: 17px; }
+.nav { display: flex; gap: 2px; margin-right: auto; }
+.nav button { font: inherit; border: 0; background: none; color: var(--ink-2); padding: 6px 10px; border-radius: var(--radius); cursor: pointer; }
+.nav button[aria-current="page"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); font-weight: 500; }
+.nav button:disabled { cursor: default; opacity: .55; }
+.cyc { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px 4px 6px; font-size: 13px; color: var(--ink-2); white-space: nowrap; background: var(--surface); }
+.cyc b { color: var(--ink); font-weight: 500; }
+.btn { font: inherit; font-weight: 500; border: 0; border-radius: var(--radius); padding: 8px 14px; background: var(--accent); color: #fff; cursor: pointer; white-space: nowrap; }
+.btn.ghost { background: transparent; color: var(--ink-2); border: 1px solid var(--line-strong); }
+.screen { padding: 24px 20px 32px; display: grid; gap: var(--gap); }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+.head > div { min-width: 0; margin-right: auto; }
+.head h2 { font-size: 24px; line-height: 1.2; }
+.app[data-variant="b"] .head h2, .app[data-variant="h"] .head h2 { font-size: 20px; }
+.app[data-variant="c"] .head h2 { font-size: 30px; }
+.head p { margin: 2px 0 0; color: var(--ink-3); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--pad); box-shadow: var(--shadow); min-width: 0; }
+.app[data-variant="b"] .panel, .app[data-variant="h"] .panel { border-width: 0; border-top: 1px solid var(--line); border-radius: 0; padding-inline: 0; }
+.panel h3 { font-size: 15px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.app[data-variant="c"] .panel h3 { font-size: 19px; }
+.panel h3 small { font-family: var(--font-body); font-weight: 400; font-size: 13px; color: var(--ink-3); }
+.panel-body { margin-top: 12px; }
+.grid-2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gap); }
+@container (max-width: 820px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Escala de maturidade (forma + rótulo + ícone) ---------- */
+.glyph { width: 14px; height: 14px; flex: none; display: block; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.chip.s-progress, .chip.s-shipped { color: var(--accent-ink); }
+/* Nome de status longo não empurra a caixa: o texto encolhe com reticências. */
+.chip { min-width: 0; max-width: 100%; }
+.chip .st { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-weight: 400; }
+.meter { display: inline-flex; gap: 3px; }
+.meter i { width: 14px; height: 6px; border-radius: 2px; border: 1px solid var(--line-strong); background: transparent; }
+.meter i.on { background: var(--accent); border-color: var(--accent); }
+.meter.lv1 i:first-child { border-style: dashed; border-color: var(--ink-3); background: transparent; }
+
+.card { position: relative; text-align: left; font: inherit; color: inherit; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: var(--pad); border-radius: var(--radius); cursor: pointer; background: var(--surface); box-shadow: var(--shadow); }
+.card.s-draft { border: 1.5px dashed var(--line-strong); background: transparent; box-shadow: none; }
+.card.s-shaping { border: 1px solid var(--line-strong); }
+.card.s-progress { border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.card.s-shipped { border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.card.s-archived { border: 1px solid var(--line); opacity: .55; }
+.card h4 { margin: 0; font-size: 15px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+.app[data-variant="c"] .card h4 { font-family: var(--font-title); font-weight: 500; font-size: 18px; }
+.card p { margin: 0; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card .top, .card .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.card .top { flex-wrap: wrap; row-gap: 6px; }
+.card.is-off, .row.is-off { opacity: .5; }
+.card .foot { margin-top: auto; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent); font-size: 12px; color: var(--ink-3); }
+.cat { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.cat i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.cat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; font-weight: 600; color: var(--ink-2); border: 1px solid var(--line-strong); flex: none; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--gap); }
+
+/* Variação B: linhas com divisórias em vez de cards */
+.rows { display: grid; }
+.row { display: grid; grid-template-columns: 20px minmax(0, 1fr) 130px 110px 90px; align-items: center; gap: 12px; padding: 10px 4px; border-top: 1px solid var(--line); font: inherit; color: inherit; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; cursor: pointer; width: 100%; }
+.row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.row.s-archived { opacity: .55; }
+.row .t { min-width: 0; }
+.row .t b { font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .t small { color: var(--ink-3); }
+@container (max-width: 640px) { .row { grid-template-columns: 20px minmax(0, 1fr) auto; } .row .c-cat, .row .c-due { display: none; } }
+
+/* Funil */
+.funnel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.fstep { border-radius: calc(var(--radius) - 2px); padding: 12px; display: grid; gap: 6px; min-width: 0; }
+.fstep.s-draft { border: 1.5px dashed var(--line-strong); }
+.fstep.s-shaping { border: 1px solid var(--line-strong); }
+.fstep.s-progress { border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.fstep.s-shipped { border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.fstep .big { font-size: 28px; line-height: 1; font-weight: 500; }
+.app[data-variant="c"] .fstep .big { font-family: var(--font-title); font-size: 34px; }
+@container (max-width: 560px) { .funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Mosaico de energia */
+.mosaic { display: grid; gap: 10px; }
+.mrow { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 10px; }
+.mrow > span { font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tiles { display: flex; flex-wrap: wrap; gap: 5px; }
+.tile { width: 22px; height: 22px; border-radius: 4px; display: grid; place-items: center; color: #fff; font-size: 12px; line-height: 1; }
+.tile.s-draft { border: 1.5px dashed var(--c); }
+.tile.s-shaping { border: 1.5px solid var(--c); }
+.tile.s-progress { border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 35%, transparent); }
+.tile.s-shipped { background: var(--c); }
+
+/* Calendário de intensidade */
+.heat { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 11px; }
+.heat .wd, .heat .wk { color: var(--ink-3); display: grid; place-items: center; }
+.heat .wk { justify-items: start; }
+.cell { aspect-ratio: 1; max-width: 100%; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; color: var(--ink-3); }
+.cell.l1 { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); border-color: transparent; color: var(--ink); }
+.cell.l2 { background: color-mix(in srgb, var(--accent) 48%, var(--surface)); border-color: transparent; color: var(--ink); }
+.cell.l3 { background: var(--accent); border-color: transparent; color: #fff; }
+.cell.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cell.past { opacity: .6; }
+.heatkey { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 11px; color: var(--ink-3); }
+.heatkey .cell { width: 14px; aspect-ratio: 1; }
+
+/* Próximas entregas */
+.due { display: grid; }
+.due li { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.due li:first-child { border-top: 0; }
+.due ul { list-style: none; margin: 0; padding: 0; }
+.due .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.late { color: var(--danger); font-weight: 500; }
+.soon { color: var(--warn); font-weight: 500; }
+
+/* Estado vazio que convida */
+.empty { display: grid; gap: 10px; }
+.sugs { display: flex; flex-wrap: wrap; gap: 8px; }
+.sug { font: inherit; font-size: 13px; border: 1px dashed var(--line-strong); background: transparent; color: var(--ink-2); padding: 6px 10px; border-radius: 999px; cursor: pointer; }
+
+/* Filtros */
+.filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.filters button { font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); padding: 5px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.filters button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 500; }
+
+/* Detalhe com linha do tempo */
+.drawer-bg { position: absolute; inset: 0; background: rgb(0 0 0 / .35); display: flex; justify-content: flex-end; }
+.drawer { width: min(420px, 100%); height: 100%; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); padding: 20px; display: grid; align-content: start; gap: 16px; }
+.drawer h3 { font-size: 20px; overflow-wrap: anywhere; }
+.tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.tl li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: start; position: relative; padding-bottom: 14px; }
+.tl li::before { content: ""; position: absolute; left: 8px; top: 16px; bottom: 0; width: 2px; background: var(--line); }
+.tl li:last-child::before { display: none; }
+.tl .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 2px solid var(--accent); }
+.tl .dot.future { background: var(--surface); border-color: var(--line-strong); }
+.tl small { color: var(--ink-3); display: block; }
+.app-shell { position: relative; }
+
+/* App estreito (celular) */
+@container (max-width: 700px) {
+  .topbar { flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px; }
+  .nav { display: none; }
+  .logo { margin-right: auto; }
+  .tabbar { display: grid; }
+  .cyc .cyc-text { display: none; }
+  .cyc { padding-right: 6px; margin-left: auto; }
+  .screen { padding: 20px 16px 28px; }
+  .mrow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+/* Planning: datas em grade (corrige o rodapé "Start/End" colado) e checklist */
+.dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 12px; }
+.dates span { display: grid; gap: 1px; min-width: 0; }
+.dates small { color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; font-size: 10px; }
+.prog { display: grid; gap: 4px; font-size: 12px; color: var(--ink-3); }
+.prog > div:first-child { display: flex; justify-content: space-between; gap: 8px; }
+.pbar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.next { font-size: 12px; color: var(--ink-2); display: flex; gap: 6px; min-width: 0; }
+.next b { font-weight: 500; color: var(--accent-ink); flex: none; }
+.next span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Cycles */
+.cyc-list { display: grid; gap: var(--gap); }
+.cycle { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.cycle .ring { position: relative; width: 52px; height: 52px; display: grid; place-items: center; font-size: 12px; font-weight: 500; }
+.cycle .ring svg { position: absolute; inset: 0; }
+.cycle h3 { font-size: 16px; }
+.cycle .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--ink-3); font-size: 13px; margin-top: 2px; }
+.cstat { font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--ink-2); white-space: nowrap; }
+.cstat.live { border-color: var(--accent); color: var(--accent-ink); }
+@container (max-width: 560px) { .cycle { grid-template-columns: 52px minmax(0, 1fr); } .cycle .tiles { grid-column: 1 / -1; } }
+
+/* Settings */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs button { font: inherit; border: 0; background: none; color: var(--ink-3); padding: 8px 12px; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 500; }
+.set-list { list-style: none; margin: 0; padding: 0; }
+.set-list li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.set-list li:first-child { border-top: 0; }
+.set-list .t { min-width: 0; }
+.set-list .t small { display: block; color: var(--ink-3); }
+.icon-btn { font: inherit; font-size: 12px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); border-radius: var(--radius); padding: 4px 8px; cursor: pointer; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: var(--radius); padding: 6px 10px; cursor: pointer; }
+.swatch i { width: 14px; height: 14px; border-radius: 50%; }
+.swatch[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 500; }
+.field-label { font-size: 12px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; margin: 14px 0 6px; }
+.field-label:first-child { margin-top: 0; }
+
+/* Campos de formulário do app */
+.fld { display: grid; gap: 4px; min-width: 0; }
+.fld > label, .fld > .lbl { font-size: 12px; color: var(--ink-3); }
+.app input[type="text"], .app input[type="date"], .app select, .app textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 7px 9px; width: 100%; min-width: 0; }
+.app textarea { resize: vertical; }
+.app input:focus-visible, .app select:focus-visible, .app textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.counter { font-size: 11px; color: var(--ink-3); justify-self: end; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.saved { font-size: 12px; color: var(--ink-3); }
+.saved.err { color: var(--danger); font-weight: 500; }
+.fbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.fbar .filters { flex: 1 1 auto; min-width: 0; }
+.sw-l { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); cursor: pointer; user-select: none; white-space: nowrap; }
+.sw { position: relative; width: 36px; height: 20px; border-radius: 999px; border: 0; padding: 0; background: var(--line-strong); cursor: pointer; flex-shrink: 0; transition: background .15s; }
+.sw span { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: transform .15s; }
+.sw[aria-checked="true"] { background: var(--accent); }
+.sw[aria-checked="true"] span { transform: translateX(16px); }
+/* Interruptor claro/escuro: arraste o sol até a lua (e de volta). --p vai de 0 (claro) a 1 (escuro). */
+.modesw { --p: 0; position: relative; width: 64px; height: 32px; flex-shrink: 0; border-radius: 999px; border: 1px solid var(--line-strong); padding: 0; cursor: grab; touch-action: none; background: color-mix(in srgb, #1e293b calc(var(--p) * 100%), #bae6fd); transition: background .2s; }
+.modesw:active { cursor: grabbing; }
+.modesw .thumb { position: absolute; top: 3px; left: calc(3px + var(--p) * 32px); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, #0f172a calc(var(--p) * 100%), #fff); color: color-mix(in srgb, #e2e8f0 calc(var(--p) * 100%), #f59e0b); box-shadow: 0 1px 3px rgb(0 0 0 / .35); transition: left .2s ease; }
+.modesw.dragging, .modesw.dragging .thumb { transition: none; }
+.modesw .rays { opacity: calc(1 - var(--p)); transform-origin: 12px 12px; transform: rotate(calc(var(--p) * 90deg)); }
+.modesw .cut { transform: translateX(calc((1 - var(--p)) * 14px)); }
+@media (prefers-reduced-motion: reduce) { .modesw, .modesw .thumb { transition: none; } }
+.app input[aria-invalid="true"] { border-color: var(--danger); }
+.off-tag { width: max-content; font-size: 11px; line-height: 18px; color: var(--ink-3); border: 1px dashed var(--ink-3); border-radius: 999px; padding: 0 8px; white-space: nowrap; }
+.set-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 8px; align-items: center; }
+.set-form.one { grid-template-columns: minmax(0, 1fr) auto; }
+.set-form .acts { display: inline-flex; gap: 6px; }
+.set-list li.editing { grid-template-columns: minmax(0, 1fr); }
+button.cyc { font: inherit; font-size: 13px; cursor: pointer; }
+button.cyc:hover { border-color: var(--ink-3); }
+@container (max-width: 700px) { .set-form, .set-form.one { grid-template-columns: minmax(0, 1fr); } }
+
+/* Detalhe do Planning: tela de trabalho */
+.crumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); min-width: 0; }
+.crumb button { font: inherit; border: 0; background: none; color: var(--ink-2); cursor: pointer; padding: 0; }
+.crumb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; }
+.pd-head > div:first-child { min-width: 0; }
+.pd-head h2 { font-size: 22px; overflow-wrap: anywhere; }
+.pd-head p { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--ink-3); font-size: 13px; align-items: center; }
+.linkbtn { font: inherit; border: 0; background: none; color: var(--accent-ink); cursor: pointer; padding: 0; }
+.pd-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gap); align-items: start; }
+@container (max-width: 820px) { .pd-grid { grid-template-columns: minmax(0, 1fr); } }
+.nextstep { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); margin-bottom: 8px; }
+.nextstep small { grid-column: 1 / -1; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-ink); font-weight: 600; }
+.nextstep b { font-weight: 500; overflow-wrap: anywhere; }
+.nextstep .when { grid-column: 1; font-size: 12px; color: var(--ink-3); }
+.nextstep .btn { grid-column: 2; grid-row: 2 / span 2; }
+.cl { list-style: none; margin: 0; padding: 0; }
+.ci { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.ci input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.ci label { overflow-wrap: anywhere; cursor: pointer; }
+.ci.done label { color: var(--ink-3); text-decoration: line-through; }
+.ci .due-i { font-size: 12px; }
+.ci .acts { display: flex; gap: 6px; }
+.ci.editing { grid-template-columns: minmax(0, 1fr) 150px auto; }
+@container (max-width: 560px) { .ci { grid-template-columns: 18px minmax(0, 1fr) auto; } .ci .acts { grid-column: 2 / -1; } .ci.editing { grid-template-columns: minmax(0, 1fr); } }
+.addrow { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: 8px; margin-top: 10px; }
+@container (max-width: 560px) { .addrow { grid-template-columns: minmax(0, 1fr) auto; } .addrow input[type="date"] { grid-column: 1; } }
+.hint { font-size: 12px; color: var(--ink-3); margin: 8px 0 0; }
+.pd-fields { display: grid; gap: 12px; }
+.savebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.savebar.dirty .saved { color: var(--warn); font-weight: 500; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.danger-zone { padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.danger-link { font: inherit; border: 0; background: none; color: var(--danger); cursor: pointer; padding: 0; justify-self: start; }
+.btn.danger { background: var(--danger); }
+.warnbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--warn); color: var(--ink); background: color-mix(in srgb, var(--warn) 10%, var(--surface)); }
+.warnbar span { margin-right: auto; }
+
+/* Barra de navegação de baixo (só em telas estreitas) */
+.tabbar { display: none; grid-template-columns: repeat(5, minmax(0, 1fr)); position: sticky; bottom: 0; z-index: 3; background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); }
+.tabbar button { font: inherit; font-size: 11px; border: 0; background: none; color: var(--ink-3); display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; cursor: pointer; border-radius: var(--radius); }
+.tabbar button[aria-current="page"] { color: var(--accent-ink); font-weight: 600; }
+.tabbar button[aria-current="page"] svg { stroke-width: 1.8; }
+/* Sem touch-action aqui: ele é herdado por interseção e travava a rolagem lateral dos filtros e das abas no toque. */
+/* Celular simulado: o "aparelho" tem altura fixa, só a tela rola e a barra de baixo fica sempre visível. */
+.frame.mobile { height: min(780px, calc(100vh - 150px)); min-height: 520px; }
+.frame.mobile .app { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.frame.mobile .screen { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; }
+.frame.mobile .tabbar { position: static; flex-shrink: 0; }
+.cycle .cname { font-family: var(--font-title); font-weight: var(--title-weight); font-size: 16px; }
+.cycle .meta { display: flex; }
+
+/* Cycles: lista clicável e tela de detalhe */
+.cycle-btn { font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; }
+.cycle-btn:hover { background: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
+.cstat.late-b { border-color: var(--danger); color: var(--danger); }
+.bigring { display: flex; align-items: center; gap: 10px; }
+.bigring b { display: block; font-size: 22px; font-weight: 600; line-height: 1; }
+.bigring small { font-size: 12px; }
+.rule { display: grid; gap: 6px; padding-top: 22px; }
+.track { position: relative; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.track .fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.track .today { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--ink); transform: translateX(-1px); }
+.track .today b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 600; white-space: nowrap; margin-bottom: 2px; }
+.pin { position: absolute; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); color: var(--ink-2); box-shadow: 0 0 0 2px var(--surface); }
+.pin.s-progress, .pin.s-shipped { color: var(--accent-ink); }
+.pin.out { color: var(--danger); box-shadow: 0 0 0 2px var(--danger); }
+.rlabels { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+.kan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@container (max-width: 560px) { .kan { grid-template-columns: minmax(0, 1fr); } }
+.kcol { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.kh { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.kempty { margin: 0; font-size: 12px; }
+.mini { display: grid; gap: 6px; padding: 10px; border-radius: var(--radius); min-width: 0; }
+.mini.s-shaping { border: 1px solid var(--line-strong); }
+.mini.s-progress { border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.mini.s-shipped { border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.mini-t { text-align: left; color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+.mini-m { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.mini .icon-btn { justify-self: start; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .frame { transition: none; } }
+</style>
+
+<div class="bar"><div class="bar-in wrap">
+  <h1>Bank of Ideas <span>· protótipo da Etapa 2</span></h1>
+  <div class="ctl"><span>Variação</span><div class="seg" data-ctl="variant">
+    <button data-v="h">Híbrida · B+A</button><button data-v="a">A · Caderno</button><button data-v="b">B · Painel</button><button data-v="c">C · Papel</button></div></div>
+  <div class="ctl"><span>Tela</span><div class="seg" data-ctl="screen">
+    <button data-v="dashboard">Dashboard</button><button data-v="ideas">Ideas</button><button data-v="planning">Planning</button><button data-v="cycles">Cycles</button><button data-v="settings">Settings</button></div></div>
+  <div class="ctl"><span>Tema</span><div class="seg" data-ctl="accent">
+    <button data-v="cyan">Cyan</button><button data-v="indigo">Blue</button><button data-v="orange">Orange</button></div></div>
+  <div class="ctl"><span>Modo</span><div class="seg" data-ctl="mode">
+    <button data-v="auto">Auto</button><button data-v="light">Claro</button><button data-v="dark">Escuro</button></div></div>
+  <div class="ctl"><span>Largura</span><div class="seg" data-ctl="device">
+    <button data-v="desktop">Desktop</button><button data-v="mobile">Celular</button></div></div>
+</div></div>
+
+<div class="wrap">
+  <section class="notes" aria-label="Sobre o protótipo">
+    <div class="note" id="variant-note"></div>
+    <div class="note">
+      <h2>Escala de maturidade</h2>
+      <ul>
+        <li>O estágio é mostrado pela <b>forma</b> do card, junto com o ícone e o rótulo, nunca só pela cor.</li>
+        <li>É calculado a partir dos status que já existem (ideia sem planning, status do planning), sem mudar o backend.</li>
+        <li>Troque o <b>Tema</b>: a escala continua legível em qualquer cor de destaque e nos dois modos.</li>
+      </ul>
+      <div class="stagekey" id="stagekey"></div>
+    </div>
+  </section>
+  <div class="frame-zone"><div class="frame" id="frame">
+    <div class="app app-shell" id="app"></div>
+  </div></div>
+</div>
+
+<script>
+const STAGES = {
+  draft:    { label: "Draft",       lv: 1, note: "Ideia sem planning" },
+  shaping:  { label: "Shaping",     lv: 2, note: "Not Started / Under Review" },
+  progress: { label: "In progress", lv: 3, note: "Started / In Development" },
+  shipped:  { label: "Shipped",     lv: 4, note: "Completed" },
+  archived: { label: "Archived",    lv: 0, note: "Cancelled ou inativa" },
+};
+const CATS = {
+  video: { name: "Video", desc: "Short and long videos for the channel.", c: "var(--cat-video)" },
+  news: { name: "Newsletter", desc: "The monthly email to subscribers.", c: "var(--cat-news)" },
+  linkedin: { name: "LinkedIn", desc: "Posts and carousels.", c: "var(--cat-linkedin)" },
+  podcast: { name: "Podcast", desc: "", c: "var(--cat-podcast)" },
+};
+// Cor da categoria: atribuída automaticamente (não é um campo que o usuário preenche).
+const CAT_COLORS = ["var(--cat-video)", "var(--cat-news)", "var(--cat-linkedin)", "var(--cat-podcast)"];
+const OWNERS = { AS: "Ana Souza", BL: "Bruno Lima", CM: "Carla Mendes" };
+const TODAY = new Date(2026, 10, 28);
+const d = (m, day) => new Date(2026, m - 1, day);
+const IDEAS = [
+  { id: 1, name: "Behind the scenes: how we plan a quarter", desc: "Short documentary-style video showing the planning wall, the cuts and the final calendar.", cat: "video", own: "AS", stage: "shipped", status: "Completed", created: d(10, 2), plan: d(10, 9), start: d(11, 2), due: d(11, 26) },
+  { id: 2, name: "Newsletter #42: the tools we dropped", desc: "Five tools we stopped paying for this year and what replaced each one.", cat: "news", own: "BL", stage: "progress", status: "In Development", created: d(10, 20), plan: d(11, 3), start: d(11, 16), due: d(12, 1) },
+  { id: 3, name: "30-second product tip series", desc: "Weekly vertical videos, one feature per episode, recorded in batches of four.", cat: "video", own: "CM", stage: "progress", status: "Started", created: d(10, 14), plan: d(10, 30), start: d(11, 10), due: d(11, 27) },
+  { id: 4, name: "Carousel: 5 onboarding mistakes", desc: "Slides with before/after screenshots from real onboarding sessions.", cat: "linkedin", own: "AS", stage: "shaping", status: "Under Review", created: d(11, 4), plan: d(11, 18), start: d(12, 1), due: d(12, 8) },
+  { id: 5, name: "Case study: support team handoff", desc: "How the support team cut handoff time in half, told through three tickets.", cat: "linkedin", own: "BL", stage: "shaping", status: "Not Started", created: d(11, 9), plan: d(11, 24), start: null, due: d(12, 15) },
+  { id: 6, name: "Podcast pilot with a customer", desc: "", cat: "podcast", own: "CM", stage: "draft", created: d(11, 21) },
+  { id: 7, name: "Year-in-review thread", desc: "Twelve months in twelve posts, one number per month.", cat: "news", own: "AS", stage: "draft", created: d(11, 25) },
+  { id: 8, name: "Live Q&A about the roadmap", desc: "Open session with the product lead; questions collected a week before.", cat: "video", own: "BL", stage: "draft", created: d(11, 26) },
+  { id: 9, name: "Glossary post for new followers", desc: "Definitions of the ten terms we use the most.", cat: "linkedin", own: "CM", stage: "archived", status: "Cancelled", created: d(9, 12), plan: d(9, 20) },
+];
+// Planning de cada ideia: detalhes e checklist (itens com prazo opcional).
+const it = (t, done, due) => ({ t, done: !!done, due: due || null });
+const PLANS = {
+  1: { details: "Film on Monday, edit Tuesday. Keep it under four minutes.", items: [it("Write script", 1), it("Book the room", 1), it("Record", 1), it("Edit first cut", 1), it("Review with the team", 1), it("Publish", 1, d(11, 26))] },
+  2: { details: "Tone: honest, a little funny. Link each replacement tool.", items: [it("Pick the five tools", 1), it("Draft each section", 1), it("Get quotes from the team", 1), it("Write the intro and pick the cover image", 0, d(11, 30)), it("Schedule the send", 0, d(12, 1))] },
+  3: { details: "Batch of four episodes. Vertical 9:16, captions burned in.", items: [it("Script episodes 1–4", 1), it("Record episodes 1 and 2", 1), it("Record episodes 3 and 4", 0, d(11, 26)), it("Edit and caption", 0, d(11, 27))] },
+  4: { details: "", items: [it("Outline the five mistakes", 1), it("Collect before/after screenshots", 0, d(12, 2)), it("Design the slides", 0, d(12, 5)), it("Legal review", 0, d(12, 7)), it("Schedule the post", 0, d(12, 8))] },
+  5: { details: "Three real tickets, names removed.", items: [it("Interview the support lead", 0, d(12, 3)), it("Pull the three tickets"), it("Write the draft"), it("Get approval")] },
+  9: { details: "", items: [it("Draft the definitions", 1), it("Design"), it("Publish")] },
+};
+const STATUS_STAGE = { "Not Started": "shaping", "Under Review": "shaping", "Started": "progress", "In Development": "progress", "Completed": "shipped", "Cancelled": "archived" };
+function planInfo(id) {
+  const p = PLANS[id];
+  if (!p) return { done: 0, total: 0, next: null };
+  return { done: p.items.filter((x) => x.done).length, total: p.items.length, next: p.items.find((x) => !x.done) || null };
+}
+// Ciclos: status, progresso e atraso são calculados (como no app real).
+const CYCLES = [
+  { id: 1, name: "Q4 Sprint", desc: "Close the year strong: one flagship video, the newsletter and two LinkedIn pieces.", start: d(11, 9), end: d(12, 4), ids: [1, 2, 3, 4] },
+  { id: 2, name: "December push", desc: "Holiday-season content. Keep production light.", start: d(12, 7), end: d(12, 23), ids: [5] },
+  { id: 3, name: "Q3 Launch", desc: "", start: d(7, 1), end: d(9, 30), ids: [9] },
+];
+function cycStatus(c) { if (TODAY < c.start) return "Waiting Start"; if (c.end && TODAY > c.end) return "Finished"; return "In Progress"; }
+function cycPct(c) { let dn = 0, t = 0; c.ids.forEach((id) => { const p = planInfo(id); dn += p.done; t += p.total; }); return t ? Math.round((dn / t) * 100) : 0; }
+function cycWhen(c) { const s = cycStatus(c); if (s === "Waiting Start") return `starts in ${dayDiff(c.start)} days`; if (s === "Finished") return `ended ${fmt(c.end)}`; return c.end ? `${dayDiff(c.end)} days left` : "no end date"; }
+// "Overdue" é regra nova, só de frontend: ciclo terminado com algum planning ainda não entregue.
+function cycOverdue(c) { return cycStatus(c) === "Finished" && c.ids.some((id) => { const i = IDEAS.find((x) => x.id === id); return i && i.stage !== "shipped" && i.stage !== "archived"; }); }
+// Plannings cujo prazo cai fora do período do ciclo (o backend responde 409 com "conflicts").
+function cycConflicts(start, end, ids) { return ids.map((id) => IDEAS.find((x) => x.id === id)).filter((i) => i && i.due && (i.due < start || (end && i.due > end))); }
+const EVENTS = { "2026-11-26": 1, "2026-11-27": 1, "2026-12-01": 1, "2026-12-04": 2, "2026-12-08": 1, "2026-12-11": 1, "2026-12-15": 3, "2026-12-18": 1 };
+const NOTES = {
+  h: { t: "Híbrida · base da B + cards da A", li: ["Fonte única, títulos pequenos e painéis com divisórias, como no Dashboard da B.", "Ideas é para acompanhar (com botão Edit, ativar/desativar e link para o planning). Clique num card.", "Planning e Cycles abrem telas de trabalho com todas as funções atuais (Save, aviso de alterações não salvas, conflitos de data, exclusão com confirmação).", "Em Largura → Celular: navegação na barra de baixo e deslize para os lados para trocar de módulo.", "Settings: categorias e responsáveis com adicionar, editar e remover (com aviso quando estão em uso). O tamanho do texto já funciona."] },
+  a: { t: "A · Caderno de trabalho (recomendada)", li: ["Sans legível no corpo; datas e números em fonte mono.", "Bordas finas, quase sem sombra, cantos de 8px, densidade média.", "Cards mostram o estágio pela borda e pelo preenchimento."] },
+  b: { t: "B · Painel calmo", li: ["Uma fonte só, títulos pequenos, densidade alta.", "Divisórias em vez de cards: Ideas vira uma lista em linhas.", "O estágio aparece pelo ícone de forma no início de cada linha."] },
+  c: { t: "C · Papel", li: ["Fundo quente, sombra de papel, mais respiro.", "Serifa só nos títulos (é a variação com mais risco de lembrar o UX01).", "Mesma escala de maturidade, com cards maiores."] },
+};
+
+const fmt = (dt) => dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const key = (dt) => dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+const dayDiff = (dt) => Math.round((dt - TODAY) / 86400000);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function glyph(stage) {
+  const s = 'class="glyph" viewBox="0 0 14 14" aria-hidden="true"';
+  if (stage === "draft") return `<svg ${s}><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 2"/></svg>`;
+  if (stage === "shaping") return `<svg ${s}><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+  if (stage === "progress") return `<svg ${s}><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 1.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>`;
+  if (stage === "shipped") return `<svg ${s}><circle cx="7" cy="7" r="6.25" fill="currentColor"/><path d="M4.3 7.2l1.8 1.8 3.6-3.8" fill="none" stroke="var(--surface)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg ${s}><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/><path d="M3.5 10.5l7-7" stroke="currentColor" stroke-width="1.5" opacity=".6"/></svg>`;
+}
+const chip = (stage, status) => `<span class="chip s-${stage}">${glyph(stage)}${STAGES[stage].label}${status && stage !== "shipped" && stage !== "archived" ? `<span class="muted st">· ${esc(status)}</span>` : ""}</span>`;
+function meter(stage) {
+  const lv = STAGES[stage].lv;
+  return `<span class="meter lv${lv}" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i class="${i <= lv && lv > 1 ? "on" : ""}"></i>`).join("")}</span>`;
+}
+const cat = (k) => `<span class="cat"><i style="background:${CATS[k].c}"></i><span>${CATS[k].name}</span></span>`;
+function dueLabel(i) {
+  if (!i.due || i.stage === "shipped" || i.stage === "archived") return i.due ? `<span class="num">${fmt(i.due)}</span>` : `<span class="muted">No date</span>`;
+  const n = dayDiff(i.due);
+  if (n < 0) return `<span class="num late">${Math.abs(n)}d late</span>`;
+  if (n <= 3) return `<span class="num soon">in ${n}d</span>`;
+  return `<span class="num">${fmt(i.due)}</span>`;
+}
+
+const state = { variant: "h", screen: "dashboard", accent: "cyan", mode: "auto", device: "desktop", filter: "all", pfilter: "all", tab: "categories", open: null, showInactive: false, textSize: "default", sound: "none" };
+// Estado de trabalho (não persiste): detalhe aberto, rascunho, edição.
+const ui = { iedit: false, pdetail: null, pdraft: null, editItem: null, confirmDel: false, leaveWarn: false, toast: "",
+  cdetail: null, cdraft: null, cconflict: null, bindPrompt: null, cdel: false, leaveWarnC: false, pcyc: null,
+  isnap: null, ifilt: null, setEdit: null, setDel: null };
+try { Object.assign(state, JSON.parse(localStorage.getItem("boi-proto-2") || "{}")); state.open = null; } catch (e) {}
+
+const NAV = [
+  ["dashboard", "Dashboard", '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>'],
+  ["ideas", "Ideas", '<path d="M8 1.8a4.2 4.2 0 0 0-2.4 7.6V11h4.8V9.4A4.2 4.2 0 0 0 8 1.8z"/><path d="M6 13.5h4"/>'],
+  ["planning", "Planning", '<rect x="2.5" y="2" width="11" height="12" rx="1.5"/><path d="M5 6l1 1 2-2M5 10.5h6"/>'],
+  ["cycles", "Cycles", '<path d="M13.5 8A5.5 5.5 0 1 1 8 2.5c1.6 0 3 .7 4 1.8"/><path d="M12.5 1.5v3h-3"/>'],
+  ["settings", "Settings", '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>'],
+];
+// Celular: barra de navegação embaixo (alcance do polegar).
+// Modo efetivo: "auto" segue o sistema operacional (como o app, que também começa pelo sistema ou pelo último valor salvo).
+const isDark = () => state.mode === "dark" || (state.mode === "auto" && typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches);
+function tabbar() {
+  return `<nav class="tabbar" aria-label="Main (mobile)">${NAV.map(([k, l, svg]) => `<button data-go="${k}" ${state.screen === k ? 'aria-current="page"' : ""}><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svg}</svg>${l}</button>`).join("")}</nav>`;
+}
+
+function topbar() {
+  // Anel do ciclo em andamento: clicar abre o ciclo. Sem ciclo em andamento, o anel some.
+  const ac = CYCLES.find((c) => cycStatus(c) === "In Progress");
+  let ring = "";
+  if (ac) {
+    const pct = cycPct(ac), r = 8, circ = 2 * Math.PI * r;
+    ring = `<button class="cyc" data-gocyc="${ac.id}" aria-label="Open active cycle ${esc(ac.name)}: ${pct}% done, ${cycWhen(ac)}">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="${r}" fill="none" stroke="var(--line)" stroke-width="3"/><circle cx="10" cy="10" r="${r}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(circ * pct) / 100} ${circ}" transform="rotate(-90 10 10)"/></svg>
+      <span class="cyc-text"><b>${esc(ac.name)}</b> · <span class="num">${pct}%</span> · ${cycWhen(ac)}</span>
+    </button>`;
+  }
+  return `<header class="topbar">
+    <span class="logo">Bank of Ideas</span>
+    <nav class="nav" aria-label="Main">
+      <button data-go="dashboard" ${state.screen === "dashboard" ? 'aria-current="page"' : ""}>Dashboard</button>
+      <button data-go="ideas" ${state.screen === "ideas" ? 'aria-current="page"' : ""}>Ideas</button>
+      ${["planning", "cycles", "settings"].map((s) => `<button data-go="${s}" ${state.screen === s ? 'aria-current="page"' : ""}>${s[0].toUpperCase() + s.slice(1)}</button>`).join("")}
+    </nav>
+    ${ring}
+    <button type="button" role="switch" class="modesw" data-modesw="1" aria-checked="${isDark()}" aria-label="Dark mode" title="Drag the sun to the moon (or press Space)" style="--p:${isDark() ? 1 : 0}"><span class="thumb"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><mask id="moonmask"><rect width="24" height="24" fill="#fff"/><circle class="cut" cx="17" cy="8" r="6" fill="#000"/></mask></defs><g mask="url(#moonmask)"><circle cx="12" cy="12" r="6" fill="currentColor"/></g><g class="rays" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g></svg></span></button>
+    <button class="btn">+ New idea</button>
+  </header>`;
+}
+
+function dashboard() {
+  const active = IDEAS.filter((i) => i.stage !== "archived" && !i.inactive); // como no app: inativas ficam fora do Dashboard
+  const count = (s) => active.filter((i) => i.stage === s).length;
+  const funnel = ["draft", "shaping", "progress", "shipped"].map((s) => `<div class="fstep s-${s}">${chip(s)}<span class="big num">${count(s)}</span><small class="muted">${s === "draft" ? "waiting for a plan" : s === "shaping" ? "planned, not started" : s === "progress" ? "being produced" : "this cycle"}</small></div>`).join("");
+
+  const byCat = Object.keys(CATS).map((k) => {
+    const items = active.filter((i) => i.cat === k);
+    const tiles = items.map((i) => `<span class="tile s-${i.stage}" style="--c:${CATS[k].c}" title="${esc(i.name)} — ${STAGES[i.stage].label}">${i.stage === "shipped" ? "✓" : ""}</span>`).join("");
+    return `<div class="mrow"><span>${CATS[k].name} <span class="num muted">${items.length}</span></span><div class="tiles">${tiles}</div></div>`;
+  }).join("");
+  const srTable = `<table class="sr"><caption>Ideas by category and stage</caption><tr><th>Category</th><th>Ideas</th></tr>${Object.keys(CATS).map((k) => `<tr><td>${CATS[k].name}</td><td>${active.filter((i) => i.cat === k).map((i) => `${i.name} (${STAGES[i.stage].label})`).join("; ")}</td></tr>`).join("")}</table>`;
+
+  const start = new Date(2026, 10, 23);
+  let heat = `<span></span>${["M", "T", "W", "T", "F", "S", "S"].map((w) => `<span class="wd">${w}</span>`).join("")}`;
+  for (let w = 0; w < 5; w++) {
+    const ws = new Date(start); ws.setDate(start.getDate() + w * 7);
+    heat += `<span class="wk num">${fmt(ws)}</span>`;
+    for (let k = 0; k < 7; k++) {
+      const dt = new Date(ws); dt.setDate(ws.getDate() + k);
+      const n = EVENTS[key(dt)] || 0;
+      const lv = n >= 3 ? 3 : n;
+      const cls = ["cell", lv ? "l" + lv : "", key(dt) === key(TODAY) ? "today" : "", dt < TODAY ? "past" : ""].join(" ");
+      heat += `<span class="${cls}" aria-label="${dt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}: ${n} due">${dt.getDate()}</span>`;
+    }
+  }
+
+  const upcoming = active.filter((i) => i.due && (i.stage === "progress" || i.stage === "shaping")).sort((a, b) => a.due - b.due);
+  const dueList = upcoming.map((i) => `<li><span class="num muted">${fmt(i.due)}</span><span class="t">${esc(i.name)}</span>${dueLabel(i)}</li>`).join("");
+
+  return `<div class="head"><div><h2>Dashboard</h2><p>Saturday, <span class="num">Nov 28</span> · ${active.length} active ideas in ${Object.keys(CATS).filter((k) => active.some((i) => i.cat === k)).length} categories</p></div>
+      <button class="btn ghost">All cycles ▾</button></div>
+    <section class="panel"><h3>From draft to shipped <small>where each idea stands</small></h3><div class="panel-body funnel">${funnel}</div></section>
+    <div class="grid-2">
+      <section class="panel"><h3>Where your energy goes <small>one square per idea</small></h3><div class="panel-body mosaic">${byCat}</div>${srTable}</section>
+      <section class="panel due"><h3>Next deliveries</h3><div class="panel-body"><ul>${dueList}</ul></div></section>
+    </div>
+    <div class="grid-2">
+      <section class="panel"><h3>Delivery intensity <small>next 5 weeks</small></h3><div class="panel-body"><div class="heat">${heat}</div>
+        <div class="heatkey">Less <span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span><span class="cell l3"></span> More</div></div></section>
+      <section class="panel empty"><h3>Week of <span class="num">Dec 21</span> <small>nothing planned yet</small></h3>
+        <p class="muted" style="margin:0">Holiday weeks fill up fast. Start from one of these:</p>
+        <div class="sugs"><button class="sug">+ Holiday recap video</button><button class="sug">+ Year-end newsletter</button><button class="sug">+ Team photo post</button></div></section>
+    </div>`;
+}
+
+function ideas() {
+  const order = ["all", "draft", "shaping", "progress", "shipped", "archived"];
+  // Como no app: ideias inativas ficam escondidas até ligar "Show inactive".
+  const fl = ui.ifilt;
+  const base = IDEAS.filter((i) => (state.showInactive || !i.inactive) && (!fl || i[fl.by] === fl.k));
+  const n = (s) => (s === "all" ? base.length : base.filter((i) => i.stage === s).length);
+  const offCount = IDEAS.filter((i) => i.inactive).length;
+  const flLabel = !fl ? "" : fl.by === "cat" ? "Category: " + (CATS[fl.k] ? CATS[fl.k].name : "—") : "Owner: " + (OWNERS[fl.k] || "—");
+  const filters = order.map((s) => `<button data-filter="${s}" aria-pressed="${state.filter === s}">${s === "all" ? "All" : glyph(s) + STAGES[s].label} <span class="num muted">${n(s)}</span></button>`).join("")
+    + (fl ? `<button data-clearifilt="1" aria-pressed="true">${esc(flLabel)} ✕</button>` : "");
+  // Mesmo componente do app: interruptor "Show inactive" ao lado dos filtros.
+  const inactiveSw = `<label class="sw-l"><button type="button" role="switch" class="sw" data-showinactive="1" aria-checked="${!!state.showInactive}"><span></span></button>Show inactive${offCount ? ` <span class="num muted">(${offCount})</span>` : ""}</label>`;
+  const list = base.filter((i) => state.filter === "all" || i.stage === state.filter);
+  const lbl = (i) => `${esc(i.name)}, ${STAGES[i.stage].label}${i.inactive ? ", inactive" : ""}`;
+  let body;
+  if (state.variant === "b") {
+    body = `<div class="rows">${list.map((i) => `<button class="row s-${i.stage}${i.inactive ? " is-off" : ""}" data-open="${i.id}" aria-label="${lbl(i)}">
+      <span class="chip s-${i.stage}">${glyph(i.stage)}</span>
+      <span class="t"><b>${esc(i.name)}</b><small>${STAGES[i.stage].label}${i.status && i.stage !== "shipped" && i.stage !== "archived" ? " · " + esc(i.status) : ""} · ${OWNERS[i.own]}${i.inactive ? " · Inactive" : ""}</small></span>
+      <span class="c-cat">${cat(i.cat)}</span><span class="c-due">${dueLabel(i)}</span><span class="who">${i.own}</span></button>`).join("")}</div>`;
+  } else {
+    body = `<div class="cards">${list.map((i) => `<button class="card s-${i.stage}${i.inactive ? " is-off" : ""}" data-open="${i.id}" aria-label="${lbl(i)}">
+      <span class="top">${chip(i.stage, i.status)}${meter(i.stage)}</span>
+      <h4>${esc(i.name)}</h4>
+      ${i.inactive ? '<span class="off-tag">Inactive</span>' : ""}
+      ${i.desc ? `<p>${esc(i.desc)}</p>` : `<p class="muted" style="font-style:italic">No description yet</p>`}
+      <span class="foot">${cat(i.cat)}<span style="display:inline-flex;align-items:center;gap:8px">${dueLabel(i)}<span class="who" title="${OWNERS[i.own]}">${i.own}</span></span></span></button>`).join("")}</div>`;
+  }
+  if (!list.length) body = `<p class="muted" style="margin:8px 0">No ideas match these filters.</p>`;
+  return `<div class="head"><div><h2>Ideas</h2><p><span class="num">${base.length}</span> ideas · ${n("progress")} in progress</p></div></div>
+    <div class="fbar"><div class="filters" role="group" aria-label="Filter ideas">${filters}</div>${inactiveSw}</div>${body}`;
+}
+
+function planning() {
+  const order = ["all", "shaping", "progress", "shipped", "archived"];
+  const items = IDEAS.filter((i) => i.stage !== "draft");
+  const n = (s) => (s === "all" ? items.length : items.filter((i) => i.stage === s).length);
+  const filters = order.map((s) => `<button data-pfilter="${s}" aria-pressed="${state.pfilter === s}">${s === "all" ? "All" : glyph(s) + STAGES[s].label} <span class="num muted">${n(s)}</span></button>`).join("");
+  const cf = ui.pcyc ? CYCLES.find((c) => c.id === ui.pcyc) : null;
+  const list = items.filter((i) => (state.pfilter === "all" || i.stage === state.pfilter) && (!cf || cf.ids.includes(i.id)));
+  const cards = list.map((i) => {
+    const p = planInfo(i.id);
+    const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
+    return `<button class="card s-${i.stage}" data-plan="${i.id}" aria-label="Open planning: ${esc(i.name)}, ${STAGES[i.stage].label}">
+      <span class="top">${chip(i.stage, i.status)}${meter(i.stage)}</span>
+      <h4>${esc(i.name)}</h4>
+      <span class="dates"><span><small>Start</small><span class="num">${i.start ? fmt(i.start) : "Not set"}</span></span><span><small>Due</small>${dueLabel(i)}</span></span>
+      <span class="prog"><span style="display:flex;justify-content:space-between;gap:8px"><span>Checklist</span><span class="num">${p.done}/${p.total}</span></span><span class="pbar"><i style="width:${pct}%"></i></span></span>
+      ${p.next && i.stage !== "archived" ? `<span class="next"><b>Next</b><span>${esc(p.next.t)}</span></span>` : ""}
+      <span class="foot">${cat(i.cat)}<span class="who" title="${OWNERS[i.own]}">${i.own}</span></span></button>`;
+  }).join("");
+  return `<div class="head"><div><h2>Planning</h2><p><span class="num">${items.length}</span> plannings · ${n("progress")} in progress</p></div><button class="btn">+ New planning</button></div>
+    <div class="filters" role="group" aria-label="Filter by stage">${filters}${cf ? `<button data-clearcyc="1" aria-pressed="true">Cycle: ${esc(cf.name)} ✕</button>` : ""}</div><div class="cards">${cards}</div>`;
+}
+
+function cycles() {
+  const ring = (pct) => { const r = 22, c = 2 * Math.PI * r; return `<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="${r}" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="26" cy="26" r="${r}" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(c * pct) / 100} ${c}" transform="rotate(-90 26 26)"/></svg>`; };
+  const rows = CYCLES.map((cy) => {
+    const pct = cycPct(cy), st = cycStatus(cy);
+    const tiles = cy.ids.map((id) => { const i = IDEAS.find((x) => x.id === id); return `<span class="tile s-${i.stage === "archived" || i.stage === "draft" ? "shaping" : i.stage}" style="--c:${CATS[i.cat].c}${i.stage === "archived" ? ";opacity:.45" : ""}" title="${esc(i.name)} — ${STAGES[i.stage].label}">${i.stage === "shipped" ? "✓" : ""}</span>`; }).join("");
+    return `<button class="panel cycle cycle-btn" data-cyc="${cy.id}" aria-label="Open cycle ${esc(cy.name)}, ${st}, ${pct}% done">
+      <span class="ring">${ring(pct)}<span class="num">${pct}%</span></span>
+      <span style="min-width:0;display:block"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="cname">${esc(cy.name)}</span><span class="cstat ${st === "In Progress" ? "live" : ""}">${st}</span>${cycOverdue(cy) ? '<span class="cstat late-b">Overdue</span>' : ""}</span>
+        <span class="meta"><span class="num">${fmt(cy.start)} – ${cy.end ? fmt(cy.end) : "no end"}</span><span>${cycWhen(cy)}</span><span>${cy.ids.length} planning${cy.ids.length === 1 ? "" : "s"}</span></span></span>
+      <span class="tiles" aria-hidden="true">${tiles}</span></button>`;
+  }).join("");
+  return `<div class="head"><div><h2>Cycles</h2><p>Time-boxed batches of plannings</p></div><button class="btn">+ New cycle</button></div><div class="cyc-list">${rows}</div>`;
+}
+
+function cycleDetail() {
+  const c = CYCLES.find((x) => x.id === ui.cdetail);
+  const dr = ui.cdraft || { name: c.name, start: c.start, end: c.end, desc: c.desc };
+  const pct = cycPct(c), st = cycStatus(c);
+  const bound = c.ids.map((id) => IDEAS.find((x) => x.id === id)).filter(Boolean);
+  const big = (() => { const r = 26, cc = 2 * Math.PI * r; return `<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(cc * pct) / 100} ${cc}" transform="rotate(-90 32 32)"/></svg>`; })();
+
+  // Régua do ciclo: período, hoje e o prazo de cada planning.
+  const span = c.end ? c.end - c.start : 1;
+  const pos = (dt) => Math.max(0, Math.min(100, ((dt - c.start) / span) * 100));
+  const todayIn = c.end && TODAY >= c.start && TODAY <= c.end;
+  const pins = bound.filter((i) => i.due).map((i) => {
+    const out = i.due < c.start || (c.end && i.due > c.end);
+    return `<span class="pin s-${i.stage}${out ? " out" : ""}" style="left:${pos(i.due)}%" title="${esc(i.name)} — due ${fmt(i.due)}${out ? " (outside the cycle)" : ""}">${glyph(i.stage)}</span>`;
+  }).join("");
+  const ruler = c.end
+    ? `<div class="rule"><div class="track"><span class="fill" style="width:${todayIn ? pos(TODAY) : TODAY > c.end ? 100 : 0}%"></span>${todayIn ? `<span class="today" style="left:${pos(TODAY)}%"><b>Today</b></span>` : ""}${pins}</div>
+       <div class="rlabels"><span class="num">${fmt(c.start)}</span><span class="num">${fmt(c.end)}</span></div></div>`
+    : `<p class="muted" style="margin:0">Set an end date to see the cycle ruler.</p>`;
+
+  const groups = [["shaping", "Shaping"], ["progress", "In progress"], ["shipped", "Shipped"]];
+  const mini = (i) => {
+    const p = planInfo(i.id);
+    return `<div class="mini s-${i.stage}"><button class="linkbtn mini-t" data-plan="${i.id}">${esc(i.name)}</button>
+      <span class="mini-m">${dueLabel(i)}<span class="num muted">${p.done}/${p.total}</span></span>
+      <button class="icon-btn" data-unbind="${i.id}" aria-label="Remove ${esc(i.name)} from this cycle">Unbind</button></div>`;
+  };
+  const kan = groups.map(([s, l]) => { const g = bound.filter((i) => i.stage === s); return `<div class="kcol"><p class="kh">${glyph(s)} ${l} <span class="num muted">${g.length}</span></p>${g.map(mini).join("") || '<p class="muted kempty">—</p>'}</div>`; }).join("");
+  const others = bound.filter((i) => i.stage === "archived" || i.stage === "draft");
+  // Como no app: plannings concluídos ou cancelados não entram em ciclo.
+  const unbound = IDEAS.filter((i) => (i.stage === "shaping" || i.stage === "progress") && !c.ids.includes(i.id));
+  const bindUi = ui.bindPrompt
+    ? ui.bindPrompt.type === "candidate"
+      ? `<div class="warnbar"><span><b>${esc(ui.bindPrompt.name)}</b> has no due date. Use the cycle end (<span class="num">${fmt(c.end)}</span>) as its due date?</span><button class="btn ghost" data-binddismiss="1">Dismiss</button><button class="btn" data-bindconfirm="1">Confirm &amp; apply date</button></div>`
+      : `<div class="warnbar" style="border-color:var(--danger)"><span><b>${esc(ui.bindPrompt.name)}</b> is due <span class="num">${fmt(ui.bindPrompt.due)}</span>, outside this cycle. Change the planning's due date or the cycle dates first.</span><button class="btn ghost" data-binddismiss="1">OK</button><button class="btn ghost" data-plan="${ui.bindPrompt.id}">Edit planning</button></div>`
+    : "";
+  const conflictBox = ui.cconflict
+    ? `<div class="warnbar" style="border-color:var(--danger);display:grid"><span><b>These dates conflict with bound plannings:</b></span><ul style="margin:0;padding-left:18px">${ui.cconflict.map((i) => `<li>${esc(i.name)} — due <span class="num">${fmt(i.due)}</span> <button class="linkbtn" data-plan="${i.id}">edit planning</button></li>`).join("")}</ul><span class="muted">Fix the planning's due date, or pick different cycle dates.</span></div>`
+    : "";
+  const del = ui.cdel
+    ? `<div class="warnbar" style="border-color:var(--danger)"><span>Delete this cycle? The plannings stay; only the grouping is removed.</span><button class="btn ghost" data-cdelcancel="1">Cancel</button><button class="btn danger" data-cdelok="1">Delete cycle</button></div>`
+    : `<button class="danger-link" data-cdel="1">Delete cycle</button>`;
+  const leave = ui.leaveWarnC
+    ? `<div class="warnbar"><span>You have unsaved changes in this cycle.</span><button class="btn ghost" data-cstay="1">Keep editing</button><button class="btn" data-cdiscard="1">Discard and leave</button></div>` : "";
+
+  return `${leave}<nav class="crumb" aria-label="Breadcrumb"><button data-cback="1">← Cycles</button><span>/</span><span>${esc(c.name)}</span></nav>
+    <div class="pd-head"><div><h2>${esc(c.name)}</h2>
+      <p><span class="cstat ${st === "In Progress" ? "live" : ""}">${st}</span>${cycOverdue(c) ? '<span class="cstat late-b">Overdue</span>' : ""}<span class="num">${fmt(c.start)} – ${c.end ? fmt(c.end) : "no end"}</span><span>${cycWhen(c)}</span></p>
+      ${c.desc ? `<p style="color:var(--ink-2)">${esc(c.desc)}</p>` : ""}</div>
+      <div class="bigring">${big}<span><b class="num">${pct}%</b><small class="muted">checklist done</small></span></div></div>
+    ${ui.toast ? `<p class="saved" role="status" style="margin:0">${ui.toast}</p>` : ""}
+    <section class="panel"><h3>Cycle ruler <small>due dates across the period</small></h3><div class="panel-body">${ruler}</div></section>
+    <div class="pd-grid">
+      <section class="panel"><h3>Plannings <small>${bound.length} in this cycle</small>${bound.length ? '<button class="linkbtn" data-openall="1" style="margin-left:auto;font-size:13px">Open all in Planning →</button>' : ""}</h3>
+        <div class="panel-body"><div class="kan">${kan}</div>
+        ${others.length ? `<p class="hint">Also bound: ${others.map((i) => `${esc(i.name)} (${STAGES[i.stage].label}) <button class="linkbtn" data-unbind="${i.id}">unbind</button>`).join(", ")}</p>` : ""}
+        <div class="addrow" style="grid-template-columns:minmax(0,1fr) auto"><select id="cy-bind" aria-label="Planning to add to this cycle">${unbound.length ? unbound.map((i) => `<option value="${i.id}">${esc(i.name)}${i.due ? " — due " + fmt(i.due) : " — no due date"}</option>`).join("") : "<option value=''>No other plannings</option>"}</select><button class="btn" data-bind="1" ${unbound.length ? "" : "disabled"}>Add to cycle</button></div>
+        ${bindUi}<p class="hint">Shipped and archived plannings can't be added to a cycle.</p></div></section>
+      <aside class="panel"><h3>Cycle</h3><div class="panel-body pd-fields">
+        <div class="fld"><label for="cy-name">Name</label><input type="text" id="cy-name" data-cf="name" maxlength="255" value="${esc(dr.name)}"></div>
+        <div class="two"><div class="fld"><label for="cy-start">Start</label><input type="date" id="cy-start" data-cf="start" value="${dr.start ? key(dr.start) : ""}"></div>
+          <div class="fld"><label for="cy-end">End (optional)</label><input type="date" id="cy-end" data-cf="end" value="${dr.end ? key(dr.end) : ""}"></div></div>
+        <div class="fld"><label for="cy-desc">Description</label><textarea id="cy-desc" data-cf="desc" rows="3" placeholder="Goal of this cycle">${esc(dr.desc || "")}</textarea></div>
+        ${conflictBox}
+        <div class="savebar ${ui.cdraft ? "dirty" : ""}" id="cy-savebar"><span class="saved" id="cy-dirty">${ui.cdraft ? "Unsaved changes" : "All changes saved"}</span><button class="btn" data-csave="1" id="cy-save" ${ui.cdraft ? "" : "disabled"}>Save</button></div>
+        <div class="danger-zone">${del}</div>
+      </div></aside>
+    </div>`;
+}
+
+function settings() {
+  const tabs = [["categories", "Categories"], ["owners", "Owners"], ["appearance", "Appearance"], ["sound", "Sound"]];
+  const tabBar = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${state.tab === k}">${l}</button>`).join("")}</div>`;
+  let body = "";
+  if (state.tab === "categories" || state.tab === "owners") {
+    // Como no app: criar, editar (nome; a categoria também tem descrição) e remover só quando nenhuma ideia usa.
+    const isCat = state.tab === "categories", by = isCat ? "cat" : "own", noun = isCat ? "category" : "owner";
+    const entries = isCat ? Object.entries(CATS).map(([k, v]) => ({ k, name: v.name, desc: v.desc, c: v.c })) : Object.entries(OWNERS).map(([k, v]) => ({ k, name: v }));
+    const used = (k) => IDEAS.filter((i) => i[by] === k).length;
+    const ideasTxt = (n) => `${n} idea${n === 1 ? "" : "s"}`;
+    const descInput = (id, v, lbl) => `<input type="text" id="${id}" maxlength="200" value="${esc(v || "")}" placeholder="Description (optional)" aria-label="${lbl}">`;
+    const row = (x) => {
+      const id = `${by}:${x.k}`, n = used(x.k);
+      if (ui.setEdit === id) return `<li class="editing"><div class="set-form${isCat ? "" : " one"}"><input type="text" id="set-ed-name" value="${esc(x.name)}" aria-label="${isCat ? "Category" : "Owner"} name">${isCat ? descInput("set-ed-desc", x.desc, "Category description") : ""}<span class="acts"><button class="btn" data-setsave="${id}">Save</button><button class="icon-btn" data-setcancel="1">Cancel</button></span></div></li>`;
+      if (ui.setDel === id) return n
+        ? `<li class="editing"><div class="warnbar" style="border-color:var(--danger)"><span><b>${esc(x.name)}</b> is used by ${ideasTxt(n)}, so it can't be removed yet. Move ${n === 1 ? "it" : "them"} to another ${noun} first.</span><button class="btn ghost" data-setshow="${id}">Show ${n === 1 ? "the idea" : `the ${n} ideas`}</button><button class="btn ghost" data-setcancel="1">OK</button></div></li>`
+        : `<li class="editing"><div class="warnbar" style="border-color:var(--danger)"><span>Remove <b>${esc(x.name)}</b>? No idea uses it.</span><button class="btn ghost" data-setcancel="1">Cancel</button><button class="btn danger" data-setdelok="${id}">Remove</button></div></li>`;
+      const lead = isCat ? `<i style="width:10px;height:10px;border-radius:50%;background:${x.c}"></i>` : `<span class="who" style="width:12px;height:12px;border:0"></span>`;
+      const sub = !isCat ? "" : x.desc ? `<small>${esc(x.desc)}</small>` : `<small style="font-style:italic">No description</small>`;
+      return `<li>${lead}<span class="t">${esc(x.name)}${sub}<small>${ideasTxt(n)}</small></span><button class="icon-btn" data-setedit="${id}" aria-label="Edit ${esc(x.name)}">Edit</button><button class="icon-btn" data-setdel="${id}" aria-label="Remove ${esc(x.name)}">Remove</button></li>`;
+    };
+    body = `<section class="panel"><h3>${isCat ? "Categories" : "Owners"} <small>${entries.length}</small></h3><div class="panel-body">
+      <div class="set-form${isCat ? "" : " one"}"><input type="text" id="set-new-name" placeholder="New ${noun} name" aria-label="New ${noun} name">${isCat ? descInput("set-new-desc", "", "New category description") : ""}<button class="btn" data-setadd="${by}">+ Add ${noun}</button></div>
+      <p class="saved" id="set-msg" role="status" style="margin:6px 0 4px">${ui.toast || ""}</p>
+      <ul class="set-list">${entries.map(row).join("")}</ul>
+      ${isCat ? '<p class="hint">Colors are assigned automatically.</p>' : ""}</div></section>`;
+  } else if (state.tab === "appearance") {
+    const acc = [["cyan", "Cyan", "#0e7490"], ["indigo", "Blue", "#4f46e5"], ["orange", "Orange", "#c2410c"]];
+    body = `<section class="panel"><h3>Appearance</h3><div class="panel-body">
+      <p class="field-label">Accent color</p><div class="swatches">${acc.map(([k, l, c]) => `<button class="swatch" data-accent-set="${k}" aria-pressed="${state.accent === k}"><i style="background:${c}"></i>${l}</button>`).join("")}</div>
+      <p class="field-label">Text size</p><div class="swatches">${[["default", "Default"], ["large", "Large"], ["xlarge", "Extra large"]].map(([k, l]) => `<button class="swatch" data-textsize="${k}" aria-pressed="${(state.textSize || "default") === k}">${l}</button>`).join("")}</div>
+      <p class="field-label">Stage scale preview</p><div style="display:flex;flex-wrap:wrap;gap:12px">${["draft", "shaping", "progress", "shipped"].map((s) => chip(s)).join("")}</div></div></section>`;
+  } else {
+    body = `<section class="panel"><h3>Ambient sound</h3><div class="panel-body"><div class="swatches">${[["none", "None"], ["rain", "Rain"], ["cafe", "Café"], ["forest", "Forest"]].map(([k, l]) => `<button class="swatch" data-sound="${k}" aria-pressed="${(state.sound || "none") === k}">${l}</button>`).join("")}</div></div></section>`;
+  }
+  return `<div class="head"><div><h2>Settings</h2><p>Categories, owners and how the app looks</p></div></div>${tabBar}${body}`;
+}
+
+function drawer() {
+  const i = IDEAS.find((x) => x.id === state.open);
+  if (!i) return "";
+  const steps = [
+    { t: "Idea created", dt: i.created },
+    { t: "Planning created", dt: i.plan },
+    { t: "Production started", dt: i.start },
+    { t: i.stage === "shipped" ? "Shipped" : "Due", dt: i.due },
+  ];
+  const tl = steps.map((s) => {
+    const future = !s.dt || s.dt > TODAY || (s.t === "Due" && i.stage !== "shipped");
+    return `<li><span class="dot ${future ? "future" : ""}"></span><span>${s.t}<small>${s.dt ? "" : "not set yet"}</small></span><span class="num muted">${s.dt ? fmt(s.dt) : "—"}</span></li>`;
+  }).join("");
+  const hasPlan = i.stage !== "draft";
+  const pi = planInfo(i.id);
+  const planLink = hasPlan
+    ? `<button class="btn ghost" data-goplan="${i.id}">Open planning →</button>`
+    : `<button class="btn ghost" data-mkplan="${i.id}">+ Create planning</button>`;
+  const view = ui.iedit
+    ? `<div class="fld"><label for="ie-name">Name</label><input type="text" id="ie-name" data-if="name" maxlength="200" required aria-describedby="ie-saved" value="${esc(i.name)}"></div>
+       <div class="fld"><label for="ie-desc">Description</label><textarea id="ie-desc" data-if="desc" rows="4" maxlength="200">${esc(i.desc || "")}</textarea><span class="counter num" id="ie-count">${(i.desc || "").length}/200</span></div>
+       <div class="two"><div class="fld"><label for="ie-cat">Category</label><select id="ie-cat" data-if="cat">${Object.keys(CATS).map((k) => `<option value="${k}" ${k === i.cat ? "selected" : ""}>${CATS[k].name}</option>`).join("")}</select></div>
+       <div class="fld"><label for="ie-own">Owner</label><select id="ie-own" data-if="own">${Object.entries(OWNERS).map(([k, v]) => `<option value="${k}" ${k === i.own ? "selected" : ""}>${v}</option>`).join("")}</select></div></div>
+       <div class="actions" style="align-items:center"><button class="btn" data-idone="1">Done</button><button class="btn ghost" data-iundo="1">Undo changes</button><span class="saved" id="ie-saved" role="status">Changes save automatically</span></div>`
+    : `<p style="margin:0;color:var(--ink-2)">${i.desc ? esc(i.desc) : "No description yet."}</p>
+       <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px">${cat(i.cat)}<span class="muted">Owner: ${OWNERS[i.own]}</span></div>
+       <div class="actions"><button class="btn ghost" data-iedit="1">Edit</button><button class="btn ghost" data-iactive="1">${i.inactive ? "Activate" : "Deactivate"}</button>${planLink}</div>`;
+  const checklist = hasPlan
+    ? `<div><h3 style="font-size:15px;margin-bottom:6px">Checklist <small class="muted num" style="font-weight:400">${pi.done}/${pi.total}</small></h3>
+        ${pi.next ? `<p style="margin:0 0 6px;font-size:13px">Next: ${esc(pi.next.t)}</p>` : ""}
+        <button class="linkbtn" data-goplan="${i.id}" style="font-size:13px">Edit checklist in Planning →</button></div>`
+    : "";
+  return `<div class="drawer-bg" data-close="1"><aside class="drawer" role="dialog" aria-label="${esc(i.name)}">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><h3>${ui.iedit ? "Edit idea" : esc(i.name)}</h3><button class="btn ghost" data-close="1" style="padding:4px 10px">Close</button></div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">${chip(i.stage, i.status)}${meter(i.stage)}${i.inactive ? '<span class="off-tag">Inactive</span>' : ""}</div>
+    ${ui.toast ? `<p class="saved" role="status" style="margin:0">${ui.toast}</p>` : ""}
+    ${view}${checklist}
+    <div><h3 style="font-size:15px;margin-bottom:10px">Timeline</h3><ol class="tl">${tl}</ol></div>
+  </aside></div>`;
+}
+
+function planningDetail() {
+  const i = IDEAS.find((x) => x.id === ui.pdetail);
+  const p = PLANS[i.id] || (PLANS[i.id] = { details: "", items: [] });
+  const dr = ui.pdraft || { status: i.status, start: i.start, due: i.due, details: p.details };
+  const info = planInfo(i.id);
+  const nextIdx = p.items.findIndex((x) => !x.done);
+  const itemDue = (x) => {
+    if (!x.due) return `<span class="muted due-i">No date</span>`;
+    const n = dayDiff(x.due);
+    if (!x.done && n < 0) return `<span class="num late due-i">${fmt(x.due)} · ${Math.abs(n)}d late</span>`;
+    return `<span class="num muted due-i">${fmt(x.due)}</span>`;
+  };
+  const items = p.items.map((x, k) => ui.editItem === k
+    ? `<li class="ci editing"><input type="text" id="ci-edit-t" value="${esc(x.t)}" aria-label="Item description"><input type="date" id="ci-edit-d" value="${x.due ? key(x.due) : ""}" aria-label="Item due date"><span class="acts"><button class="btn" data-saveitem="${k}" style="padding:5px 10px">Save</button><button class="icon-btn" data-cancelitem="1">Cancel</button></span></li>`
+    : `<li class="ci ${x.done ? "done" : ""}"><input type="checkbox" id="ci-${k}" data-toggle="${k}" ${x.done ? "checked" : ""}><label for="ci-${k}">${esc(x.t)}</label>${itemDue(x)}<span class="acts"><button class="icon-btn" data-edititem="${k}" aria-label="Edit ${esc(x.t)}">Edit</button><button class="icon-btn" data-delitem="${k}" aria-label="Delete ${esc(x.t)}">Delete</button></span></li>`).join("");
+  const nextBox = nextIdx >= 0
+    ? `<div class="nextstep"><small>Next step</small><b>${esc(p.items[nextIdx].t)}</b><span class="when">${p.items[nextIdx].due ? (dayDiff(p.items[nextIdx].due) < 0 ? `<span class="late">${Math.abs(dayDiff(p.items[nextIdx].due))}d late</span>` : `Due ${fmt(p.items[nextIdx].due)}`) : "No due date"}</span><button class="btn" data-toggle="${nextIdx}">Mark done</button></div>`
+    : info.total ? `<div class="nextstep"><small>Checklist complete</small><b>Every item is done.</b></div>` : "";
+  const cyc = CYCLES.filter((c) => c.ids.includes(i.id));
+  const statuses = Object.keys(STATUS_STAGE);
+  const del = ui.confirmDel
+    ? `<div class="warnbar" style="border-color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,var(--surface))"><span>Delete this planning? Its checklist goes with it. The idea stays and returns to Draft.</span><button class="btn ghost" data-pdelcancel="1">Cancel</button><button class="btn danger" data-pdelok="1">Delete planning</button></div>`
+    : `<button class="danger-link" data-pdel="1">Delete planning</button>`;
+  const leave = ui.leaveWarn
+    ? `<div class="warnbar"><span>You have unsaved changes in the plan.</span><button class="btn ghost" data-stay="1">Keep editing</button><button class="btn" data-discard="1">Discard and leave</button></div>` : "";
+  return `${leave}<nav class="crumb" aria-label="Breadcrumb"><button data-pback="1">← Planning</button><span>/</span><span>${esc(i.name)}</span></nav>
+    <div class="pd-head"><div><h2>${esc(i.name)}</h2>
+      <p>${cat(i.cat)}<span>Owner: ${OWNERS[i.own]}</span><button class="linkbtn" data-openidea="${i.id}">View idea</button></p></div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">${chip(i.stage, i.status)}${meter(i.stage)}</div></div>
+    ${ui.toast ? `<p class="saved" role="status" style="margin:0">${ui.toast}</p>` : ""}
+    <div class="pd-grid">
+      <section class="panel"><h3>Checklist <small class="num">${info.done}/${info.total} done</small></h3><div class="panel-body">
+        ${nextBox}<ul class="cl">${items}</ul>
+        <div class="addrow"><input type="text" id="ci-new-t" placeholder="New item" aria-label="New item description"><input type="date" id="ci-new-d" aria-label="New item due date"><button class="btn" data-additem="1">Add</button></div>
+        <p class="hint">Checklist changes save instantly.</p></div></section>
+      <aside class="panel"><h3>Plan</h3><div class="panel-body pd-fields">
+        <div class="fld"><label for="pd-status">Status</label><select id="pd-status" data-pf="status">${statuses.map((s) => `<option ${s === dr.status ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+        <div class="two"><div class="fld"><label for="pd-start">Start</label><input type="date" id="pd-start" data-pf="start" value="${dr.start ? key(dr.start) : ""}"></div>
+          <div class="fld"><label for="pd-due">Due</label><input type="date" id="pd-due" data-pf="due" value="${dr.due ? key(dr.due) : ""}"></div></div>
+        <div class="fld"><label for="pd-details">Details</label><textarea id="pd-details" data-pf="details" rows="4" placeholder="Context, format, links…">${esc(dr.details || "")}</textarea></div>
+        <div class="fld"><span class="lbl">Cycles</span><span style="font-size:13px">${cyc.length ? cyc.map((c) => `<button class="linkbtn" data-gocyc="${c.id}">${esc(c.name)}</button> <span class="muted num">(${fmt(c.start)} – ${c.end ? fmt(c.end) : "no end"})</span>`).join(", ") : '<span class="muted">Not in a cycle.</span> <button class="linkbtn" data-go="cycles">Add it from Cycles →</button>'}</span></div>
+        <div class="fld"><span class="lbl">Idea</span><span class="muted" style="font-size:13px">Each planning belongs to one idea and can't be moved to another. To plan a different idea, create a new planning from it.</span></div>
+        <div class="savebar ${ui.pdraft ? "dirty" : ""}" id="pd-savebar"><span class="saved" id="pd-dirty">${ui.pdraft ? "Unsaved changes" : "All changes saved"}</span><button class="btn" data-psave="1" id="pd-save" ${ui.pdraft ? "" : "disabled"}>Save</button></div>
+        <div class="danger-zone">${del}</div>
+      </div></aside>
+    </div>`;
+}
+
+function render() {
+  const root = document.documentElement;
+  if (state.mode === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", state.mode);
+  root.setAttribute("data-accent", state.accent);
+  document.querySelectorAll("[data-ctl]").forEach((g) => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(state[g.dataset.ctl] === b.dataset.v))));
+  document.getElementById("frame").classList.toggle("mobile", state.device === "mobile");
+  const app = document.getElementById("app");
+  app.dataset.variant = state.variant;
+  // Tamanho do texto: no app real é o font-size da raiz (tudo em rem); aqui o zoom dá o mesmo efeito.
+  app.style.zoom = ({ large: "1.125", xlarge: "1.25" })[state.textSize] || "";
+  const SCREENS = { dashboard, ideas, planning, cycles, settings };
+  const main = state.screen === "planning" && ui.pdetail ? planningDetail()
+    : state.screen === "cycles" && ui.cdetail ? cycleDetail()
+    : (SCREENS[state.screen] || dashboard)();
+  app.innerHTML = topbar() + `<main class="screen">${main}</main>` + tabbar() + drawer();
+  ui.toast = "";
+  const n = NOTES[state.variant];
+  document.getElementById("variant-note").innerHTML = `<h2>${n.t}</h2><ul>${n.li.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+  try { localStorage.setItem("boi-proto-2", JSON.stringify(state)); } catch (e) {}
+}
+
+document.getElementById("stagekey").innerHTML = ["draft", "shaping", "progress", "shipped", "archived"].map((s) => `<span>${glyph(s)}<b>${STAGES[s].label}</b> ${STAGES[s].note}</span>`).join("");
+document.querySelector(".bar").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-v]"); if (!b) return;
+  state[b.closest("[data-ctl]").dataset.ctl] = b.dataset.v;
+  if (b.closest('[data-ctl="screen"]')) { state.open = null; ui.pdetail = null; ui.pdraft = null; ui.leaveWarn = false; ui.cdetail = null; ui.cdraft = null; ui.leaveWarnC = false; ui.pcyc = null; ui.ifilt = null; ui.setEdit = null; ui.setDel = null; }
+  render();
+});
+const findIdea = (id) => IDEAS.find((x) => x.id === Number(id));
+const leavePlanning = () => { if (ui.pdraft) { ui.leaveWarn = true; render(); return false; } ui.pdetail = null; ui.editItem = null; ui.confirmDel = false; return true; };
+const leaveCycle = () => { if (ui.cdraft) { ui.leaveWarnC = true; render(); return false; } ui.cdetail = null; ui.cconflict = null; ui.bindPrompt = null; ui.cdel = false; return true; };
+const curCycle = () => CYCLES.find((x) => x.id === ui.cdetail);
+// Settings: nome obrigatório (como no app). O erro aparece sem redesenhar, para não perder o que foi digitado.
+const nameError = (raw) => (raw.trim() ? null : "Name is required.");
+const setMsg = (txt) => { const m = document.getElementById("set-msg"); if (m) { m.textContent = txt; m.classList.add("err"); } };
+let suppressClick = false;
+document.getElementById("app").addEventListener("click", (e) => {
+  if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
+  const q = (sel) => e.target.closest(sel);
+  let t;
+  // Interruptor claro/escuro: o mouse e o toque são tratados no arraste; aqui só o teclado (Espaço/Enter, detail 0).
+  if (q("[data-modesw]")) { if (e.detail === 0) { state.mode = isDark() ? "light" : "dark"; render(); document.querySelector("[data-modesw]")?.focus(); } return; }
+  // Atalho para um ciclo específico (anel do topo, link no planning), respeitando alterações não salvas.
+  if ((t = q("[data-gocyc]"))) { const id = Number(t.dataset.gocyc); if (!goScreen("cycles")) return; ui.cdetail = id; ui.cdraft = null; return render(); }
+  // Detalhe do Cycle
+  if ((t = q("[data-cyc]"))) { ui.cdetail = Number(t.dataset.cyc); ui.cdraft = null; return render(); }
+  if (q("[data-cback]")) { if (leaveCycle()) render(); return; }
+  if (q("[data-cstay]")) { ui.leaveWarnC = false; return render(); }
+  if (q("[data-cdiscard]")) { ui.cdraft = null; ui.leaveWarnC = false; ui.cdetail = null; ui.cconflict = null; return render(); }
+  if (q("[data-csave]")) {
+    const c = curCycle(), dr = ui.cdraft; if (!dr) return;
+    if (!dr.name.trim() || !dr.start) { ui.cconflict = null; ui.toast = "Name and start date are required."; return render(); }
+    const conf = cycConflicts(dr.start, dr.end, c.ids);
+    if (conf.length) { ui.cconflict = conf; return render(); }
+    Object.assign(c, { name: dr.name.trim(), start: dr.start, end: dr.end, desc: dr.desc }); ui.cdraft = null; ui.cconflict = null; ui.toast = "Cycle saved."; return render();
+  }
+  if (q("[data-bind]")) {
+    const c = curCycle(), sel = document.getElementById("cy-bind"); const i = findIdea(sel.value); if (!i) return;
+    if (!i.due && c.end) { ui.bindPrompt = { type: "candidate", id: i.id, name: i.name }; return render(); }
+    if (cycConflicts(c.start, c.end, [i.id]).length) { ui.bindPrompt = { type: "conflict", id: i.id, name: i.name, due: i.due }; return render(); }
+    c.ids.push(i.id); ui.bindPrompt = null; ui.toast = "Planning added to the cycle."; return render();
+  }
+  if (q("[data-bindconfirm]")) { const c = curCycle(), i = findIdea(ui.bindPrompt.id); i.due = c.end; c.ids.push(i.id); ui.bindPrompt = null; ui.toast = `Added, with due date ${fmt(c.end)}.`; return render(); }
+  if (q("[data-binddismiss]")) { ui.bindPrompt = null; return render(); }
+  if ((t = q("[data-unbind]"))) { const c = curCycle(); c.ids = c.ids.filter((x) => x !== Number(t.dataset.unbind)); ui.toast = "Removed from the cycle. The planning was kept."; return render(); }
+  if (q("[data-openall]")) { if (!leaveCycle()) return; ui.pcyc = Number(curCycle()?.id ?? ui.pcyc); state.screen = "planning"; state.pfilter = "all"; return render(); }
+  if (q("[data-cdel]")) { ui.cdel = true; return render(); }
+  if (q("[data-cdelcancel]")) { ui.cdel = false; return render(); }
+  if (q("[data-cdelok]")) { const idx = CYCLES.findIndex((x) => x.id === ui.cdetail); CYCLES.splice(idx, 1); ui.cdetail = null; ui.cdraft = null; ui.cdel = false; return render(); }
+  if (q("[data-clearcyc]")) { ui.pcyc = null; return render(); }
+  // Detalhe do Planning
+  if ((t = q("[data-plan]"))) { if (ui.cdetail && !leaveCycle()) return; ui.cdetail = null; state.screen = "planning"; ui.pdetail = Number(t.dataset.plan); ui.pdraft = null; return render(); }
+  if (q("[data-pback]")) { if (leavePlanning()) render(); return; }
+  if (q("[data-stay]")) { ui.leaveWarn = false; return render(); }
+  if (q("[data-discard]")) { ui.pdraft = null; ui.leaveWarn = false; ui.pdetail = null; return render(); }
+  if ((t = q("[data-toggle]")) && ui.pdetail) { const x = PLANS[ui.pdetail].items[Number(t.dataset.toggle)]; x.done = !x.done; ui.toast = x.done ? "Marked as done." : "Marked as not done."; return render(); }
+  if ((t = q("[data-edititem]"))) { ui.editItem = Number(t.dataset.edititem); render(); document.getElementById("ci-edit-t")?.focus(); return; }
+  if (q("[data-cancelitem]")) { ui.editItem = null; return render(); }
+  if ((t = q("[data-saveitem]"))) { const x = PLANS[ui.pdetail].items[Number(t.dataset.saveitem)]; const v = document.getElementById("ci-edit-t").value.trim(); const dv = document.getElementById("ci-edit-d").value; if (v) x.t = v; x.due = dv ? new Date(dv + "T00:00") : null; ui.editItem = null; ui.toast = "Item updated."; return render(); }
+  if ((t = q("[data-delitem]"))) { PLANS[ui.pdetail].items.splice(Number(t.dataset.delitem), 1); ui.editItem = null; ui.toast = "Item deleted."; return render(); }
+  if (q("[data-additem]")) { const v = document.getElementById("ci-new-t").value.trim(); const dv = document.getElementById("ci-new-d").value; if (!v) { document.getElementById("ci-new-t").focus(); return; } PLANS[ui.pdetail].items.push(it(v, 0, dv ? new Date(dv + "T00:00") : null)); ui.toast = "Item added."; render(); document.getElementById("ci-new-t")?.focus(); return; }
+  if (q("[data-psave]")) { const i = findIdea(ui.pdetail); const dr = ui.pdraft; if (!dr) return; i.status = dr.status; i.stage = STATUS_STAGE[dr.status]; i.start = dr.start; i.due = dr.due; PLANS[i.id].details = dr.details; ui.pdraft = null; ui.toast = "Plan saved."; return render(); }
+  if (q("[data-pdel]")) { ui.confirmDel = true; return render(); }
+  if (q("[data-pdelcancel]")) { ui.confirmDel = false; return render(); }
+  if (q("[data-pdelok]")) { const i = findIdea(ui.pdetail); i.stage = "draft"; delete i.status; delete PLANS[i.id]; ui.pdetail = null; ui.pdraft = null; ui.confirmDel = false; return render(); }
+  if ((t = q("[data-openidea]"))) { if (!leavePlanning()) return; state.screen = "ideas"; state.open = Number(t.dataset.openidea); ui.iedit = false; return render(); }
+  // Detalhe da Ideia
+  if (q("[data-iedit]")) { const i = findIdea(state.open); ui.isnap = { name: i.name, desc: i.desc, cat: i.cat, own: i.own }; ui.iedit = true; render(); document.getElementById("ie-name")?.focus(); return; }
+  if (q("[data-iundo]")) { const i = findIdea(state.open); if (ui.isnap) Object.assign(i, ui.isnap); ui.toast = "Changes undone."; render(); document.getElementById("ie-name")?.focus(); return; }
+  if (q("[data-idone]")) { const i = findIdea(state.open); i.name = i.name.trim(); ui.iedit = false; ui.isnap = null; return render(); }
+  if (q("[data-iactive]")) {
+    const i = findIdea(state.open); i.inactive = !i.inactive;
+    ui.toast = !i.inactive ? "Idea activated." : state.showInactive ? "Idea deactivated." : "Idea deactivated. It's now hidden from Ideas and the Dashboard; turn on “Show inactive” to find it.";
+    return render();
+  }
+  if ((t = q("[data-goplan]"))) { state.screen = "planning"; ui.pdetail = Number(t.dataset.goplan); ui.pdraft = null; state.open = null; ui.iedit = false; return render(); }
+  if ((t = q("[data-mkplan]"))) { const i = findIdea(t.dataset.mkplan); i.stage = "shaping"; i.status = "Not Started"; i.plan = TODAY; PLANS[i.id] = { details: "", items: [] }; state.screen = "planning"; ui.pdetail = i.id; state.open = null; ui.toast = "Planning created."; return render(); }
+  const go = e.target.closest("[data-go]"); if (go) { if (!goScreen(go.dataset.go)) return; return render(); }
+  const f = e.target.closest("[data-filter]"); if (f) { state.filter = f.dataset.filter; return render(); }
+  const pf = e.target.closest("[data-pfilter]"); if (pf) { state.pfilter = pf.dataset.pfilter; return render(); }
+  const tb = e.target.closest("[data-tab]"); if (tb) { state.tab = tb.dataset.tab; ui.setEdit = null; ui.setDel = null; return render(); }
+  // Ideas: inativas e filtro vindo de Settings
+  if (q("[data-showinactive]")) { state.showInactive = !state.showInactive; return render(); }
+  if (q("[data-clearifilt]")) { ui.ifilt = null; return render(); }
+  // Settings: tamanho do texto, som, categorias e responsáveis
+  if ((t = q("[data-textsize]"))) { state.textSize = t.dataset.textsize; return render(); }
+  if ((t = q("[data-sound]"))) { state.sound = t.dataset.sound; return render(); }
+  if ((t = q("[data-setedit]"))) { ui.setEdit = t.dataset.setedit; ui.setDel = null; render(); document.getElementById("set-ed-name")?.focus(); return; }
+  if ((t = q("[data-setdel]"))) { ui.setDel = t.dataset.setdel; ui.setEdit = null; return render(); }
+  if (q("[data-setcancel]")) { ui.setEdit = null; ui.setDel = null; return render(); }
+  if ((t = q("[data-setsave]"))) {
+    const [by, k] = t.dataset.setsave.split(":"), el = document.getElementById("set-ed-name"), err = nameError(el.value);
+    if (err) { el.setAttribute("aria-invalid", "true"); el.focus(); return setMsg(err); }
+    if (by === "cat") { CATS[k].name = el.value.trim(); CATS[k].desc = document.getElementById("set-ed-desc").value.trim(); } else OWNERS[k] = el.value.trim();
+    ui.setEdit = null; ui.toast = "Saved."; return render();
+  }
+  if ((t = q("[data-setdelok]"))) {
+    const [by, k] = t.dataset.setdelok.split(":"); if (IDEAS.some((i) => i[by] === k)) return;
+    const nm = by === "cat" ? CATS[k].name : OWNERS[k]; delete (by === "cat" ? CATS : OWNERS)[k];
+    ui.setDel = null; ui.toast = `“${esc(nm)}” removed.`; return render();
+  }
+  if ((t = q("[data-setshow]"))) { const [by, k] = t.dataset.setshow.split(":"); if (!goScreen("ideas")) return; ui.ifilt = { by, k }; state.filter = "all"; state.showInactive = true; return render(); }
+  if ((t = q("[data-setadd]"))) {
+    const by = t.dataset.setadd, el = document.getElementById("set-new-name"), err = nameError(el.value);
+    if (err) { el.setAttribute("aria-invalid", "true"); el.focus(); return setMsg(err); }
+    const v = el.value.trim();
+    if (by === "cat") CATS["c" + Date.now()] = { name: v, desc: document.getElementById("set-new-desc").value.trim(), c: CAT_COLORS[Object.keys(CATS).length % CAT_COLORS.length] };
+    else { const ini = v.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase(); let k = ini, n = 2; while (OWNERS[k]) k = ini + n++; OWNERS[k] = v; }
+    ui.toast = `“${esc(v)}” added.`; render(); document.getElementById("set-new-name")?.focus(); return;
+  }
+  const ac = e.target.closest("[data-accent-set]"); if (ac) { state.accent = ac.dataset.accentSet; return render(); }
+  const o = e.target.closest("[data-open]"); if (o) { state.open = Number(o.dataset.open); render(); document.querySelector(".drawer button")?.focus(); return; }
+  if (e.target.closest("[data-close]") && (e.target.dataset.close || e.target.closest("button[data-close]"))) { state.open = null; ui.iedit = false; render(); }
+});
+// Troca de módulo respeitando alterações não salvas.
+function goScreen(s) {
+  if (state.screen === "planning" && ui.pdetail && !leavePlanning()) return false;
+  if (state.screen === "cycles" && ui.cdetail && !leaveCycle()) return false;
+  ui.pdetail = null; ui.cdetail = null; if (s !== "planning") ui.pcyc = null; if (s !== "ideas") ui.ifilt = null; ui.setEdit = null; ui.setDel = null;
+  state.screen = s; state.open = null; ui.iedit = false;
+  return true;
+}
+// Celular: deslizar para os lados troca de módulo (na ordem da barra de baixo).
+// Não dispara a partir de áreas que já rolam na horizontal, campos ou telas de detalhe.
+let sw = null;
+const appEl = document.getElementById("app");
+const isNarrow = () => appEl.getBoundingClientRect().width <= 700;
+appEl.addEventListener("pointerdown", (e) => {
+  if (!isNarrow() || state.open || ui.pdetail || ui.cdetail) return;
+  if (e.target.closest("input, select, textarea, .filters, .tabs, .tabbar, .topbar, .fbar")) return;
+  sw = { x: e.clientX, y: e.clientY };
+});
+appEl.addEventListener("pointerup", (e) => {
+  if (!sw) return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
+  if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const order = NAV.map((n) => n[0]);
+  const next = order[order.indexOf(state.screen) + (dx < 0 ? 1 : -1)];
+  if (!next) return;
+  suppressClick = true; setTimeout(() => { suppressClick = false; }, 60);
+  if (goScreen(next)) { ui.toast = ""; render(); appEl.querySelector(".tabbar [aria-current]")?.scrollIntoView({ block: "nearest" }); }
+});
+appEl.addEventListener("pointercancel", () => { sw = null; md = null; });
+// Arrastar o sol até a lua. Durante o arraste só mexemos no CSS (--p); ao soltar, vai para o lado mais próximo.
+let md = null;
+appEl.addEventListener("pointerdown", (e) => {
+  const el = e.target.closest("[data-modesw]"); if (!el) return;
+  const p0 = isDark() ? 1 : 0;
+  md = { el, x: e.clientX, p0, p: p0, moved: false, range: Math.max(20, el.getBoundingClientRect().width - 30) };
+  el.setPointerCapture?.(e.pointerId);
+});
+appEl.addEventListener("pointermove", (e) => {
+  if (!md) return;
+  const dx = e.clientX - md.x;
+  if (Math.abs(dx) > 3) { md.moved = true; md.el.classList.add("dragging"); }
+  md.p = Math.max(0, Math.min(1, md.p0 + dx / md.range));
+  md.el.style.setProperty("--p", md.p);
+});
+appEl.addEventListener("pointerup", () => {
+  if (!md) return;
+  const dark = md.moved ? md.p > 0.5 : !md.p0; // arrasto: lado mais próximo; toque simples: alterna
+  md = null; suppressClick = false;
+  state.mode = dark ? "dark" : "light"; render();
+});
+// Digitação: atualiza o dado sem redesenhar (não perde o foco do campo).
+document.getElementById("app").addEventListener("input", (e) => {
+  const cf = e.target.dataset.cf;
+  if (cf && ui.cdetail) {
+    const c = curCycle();
+    if (!ui.cdraft) ui.cdraft = { name: c.name, start: c.start, end: c.end, desc: c.desc };
+    const v = e.target.value;
+    ui.cdraft[cf] = cf === "start" || cf === "end" ? (v ? new Date(v + "T00:00") : null) : v;
+    document.getElementById("cy-savebar").classList.add("dirty");
+    document.getElementById("cy-dirty").textContent = "Unsaved changes";
+    document.getElementById("cy-save").disabled = false;
+    return;
+  }
+  if (e.target.id === "set-new-name" || e.target.id === "set-ed-name") { e.target.removeAttribute("aria-invalid"); return; }
+  const f = e.target.dataset.if;
+  if (f && state.open) {
+    const i = findIdea(state.open), out = document.getElementById("ie-saved");
+    // Como no app: nome vazio não é salvo; o último nome válido continua guardado.
+    if (f === "name" && !e.target.value.trim()) { e.target.setAttribute("aria-invalid", "true"); out.textContent = "Not saved: the name can't be empty."; out.classList.add("err"); return; }
+    e.target.removeAttribute("aria-invalid");
+    i[f] = e.target.value;
+    if (f === "desc") document.getElementById("ie-count").textContent = e.target.value.length + "/200";
+    out.textContent = "Saved"; out.classList.remove("err");
+    return;
+  }
+  const pf = e.target.dataset.pf;
+  if (pf && ui.pdetail) {
+    const i = findIdea(ui.pdetail);
+    if (!ui.pdraft) ui.pdraft = { status: i.status, start: i.start, due: i.due, details: PLANS[i.id].details };
+    const v = e.target.value;
+    ui.pdraft[pf] = pf === "start" || pf === "due" ? (v ? new Date(v + "T00:00") : null) : v;
+    document.getElementById("pd-savebar").classList.add("dirty");
+    document.getElementById("pd-dirty").textContent = "Unsaved changes";
+    document.getElementById("pd-save").disabled = false;
+  }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.open) { state.open = null; ui.iedit = false; ui.isnap = null; render(); } });
+render();
+</script>

@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AMBIENT_SOUNDS, useSound } from "../context/SoundContext";
 
 function VolumeOnIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
       <path d="M15.54 8.46a5 5 0 0 1 0 7.07" strokeLinecap="round" />
       <path d="M19.07 4.93a10 10 0 0 1 0 14.14" strokeLinecap="round" />
@@ -13,7 +13,7 @@ function VolumeOnIcon() {
 
 function VolumeOffIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
       <line x1="23" y1="9" x2="17" y2="15" strokeLinecap="round" />
       <line x1="17" y1="9" x2="23" y2="15" strokeLinecap="round" />
@@ -21,58 +21,125 @@ function VolumeOffIcon() {
   );
 }
 
+// Som ambiente no topo: o botão abre um painel pequeno com tocar/pausar,
+// escolha da faixa e volume — dá para trocar de qualquer página, sem ir ao Settings.
 export default function SoundToggle() {
-  const { sound, setSound, playing, setPlaying, togglePlaying } = useSound();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { sound, setSound, playing, setPlaying, volume, setVolume } = useSound();
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  const buttonRef = useRef(null);
+  const panelId = useId();
+  const volumeId = useId();
 
   const isPlaying = playing && sound !== "none";
+  const tracks = AMBIENT_SOUNDS.filter((s) => s.id !== "none");
 
-  const handleClick = () => {
-    if (sound === "none") {
-      // Nunca escolheu uma faixa ainda — abre o mini menu em vez de
-      // tentar "tocar" o valor none.
-      setMenuOpen(true);
-      return;
-    }
-    togglePlaying();
-  };
+  // Fecha com Esc ou clique fora; o foco volta para o botão.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    const onDown = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
 
-  const handlePick = (id) => {
+  const pick = (id) => {
     setSound(id);
     setPlaying(true);
-    setMenuOpen(false);
+  };
+
+  const togglePlay = () => {
+    if (sound === "none") pick(tracks[0].id);
+    else setPlaying(!playing);
   };
 
   return (
-    <div className="relative">
+    <div ref={wrapRef} className="relative">
       <button
+        ref={buttonRef}
         type="button"
-        onClick={handleClick}
-        className="inline-flex items-center justify-center rounded-md border border-ui-border bg-ui-surface-2 p-2 text-ui-text-secondary transition-colors hover:text-ui-text-primary"
-        aria-label={isPlaying ? "Pause ambient sound" : "Play ambient sound"}
-        title={isPlaying ? "Pause ambient sound" : "Play ambient sound"}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={isPlaying ? "Ambient sound: playing. Open sound controls" : "Ambient sound: off. Open sound controls"}
+        title="Ambient sound"
+        className={`inline-flex items-center justify-center rounded-md border p-2 transition-colors ${
+          isPlaying
+            ? "border-ui-accent text-ui-accent"
+            : "border-ui-border bg-ui-surface-2 text-ui-text-secondary hover:text-ui-text-primary"
+        }`}
       >
         {isPlaying ? <VolumeOnIcon /> : <VolumeOffIcon />}
       </button>
 
-      {menuOpen && (
-        <>
-          {/* Fundo transparente cobrindo a tela — clicar fora fecha o menu,
-              mesmo truque usado no DetailModal. */}
-          <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-          <div className="absolute right-0 mt-2 w-36 rounded-md border border-ui-border bg-ui-surface shadow-lg z-50 py-1">
-            {AMBIENT_SOUNDS.filter((s) => s.id !== "none").map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => handlePick(s.id)}
-                className="block w-full text-left px-3 py-1.5 text-sm text-ui-text-secondary hover:bg-ui-surface-2 hover:text-ui-text-primary"
-              >
-                {s.label}
-              </button>
-            ))}
+      {open && (
+        <div
+          id={panelId}
+          role="dialog"
+          aria-label="Ambient sound"
+          className="absolute right-0 z-50 mt-2 w-60 space-y-3 rounded-lg border border-ui-border bg-ui-surface p-3 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:top-14 max-sm:w-auto"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-semibold text-ui-text-primary">Ambient sound</span>
+            <button
+              type="button"
+              onClick={togglePlay}
+              className="rounded-md bg-accent-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-accent-700"
+            >
+              {isPlaying ? "Pause" : "Play"}
+            </button>
           </div>
-        </>
+
+          <div role="radiogroup" aria-label="Track" className="flex flex-wrap gap-1.5">
+            {tracks.map((t) => {
+              const on = sound === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => pick(t.id)}
+                  className={`rounded-full border px-2.5 py-1 text-[13px] transition-colors ${
+                    on
+                      ? "border-ui-text-primary font-medium text-ui-text-primary"
+                      : "border-ui-border text-ui-text-secondary hover:text-ui-text-primary"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div>
+            <label htmlFor={volumeId} className="mb-1 flex justify-between text-xs text-ui-text-muted">
+              <span>Volume</span>
+              <span className="num">{Math.round(volume * 100)}%</span>
+            </label>
+            <input
+              id={volumeId}
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              value={Math.round(volume * 100)}
+              onChange={(e) => setVolume(Number(e.target.value) / 100)}
+              className="w-full accent-[rgb(var(--color-accent-600))]"
+            />
+          </div>
+        </div>
       )}
     </div>
   );

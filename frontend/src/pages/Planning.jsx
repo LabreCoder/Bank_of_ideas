@@ -4,22 +4,38 @@ import { planningApi } from "../services/planning";
 import { ideasApi } from "../services/ideas";
 import { categoriesApi } from "../services/categories";
 import { ownersApi } from "../services/owners";
+import { cycleApi } from "../services/cycle";
 import PlanningCard from "../components/Planning/PlanningCard";
 import PlanningFormPanel from "../components/Planning/PlanningFormPanel";
 import PlanningDetailPanel from "../components/Planning/PlanningDetailPanel";
 import IdeaFilterBar from "../components/Filters/IdeaFilterBar";
 import NotFoundMessage from "../components/Default/NotFoundMessage";
+import { Button, Card } from "../components/ui";
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
 import { useGoBack } from "../hooks/useGoBack";
 import { matchesIdeaFilters } from "../utils/ideaFilters";
 
-import { PLANNING_STATUS_OPTIONS } from "../utils/planningStatus";
+import { TERMINAL_PLANNING_STATUSES } from "../utils/planningStatus";
+import { STAGES, stageFromPlanningStatus } from "../utils/stage";
+import { formatMediumDate } from "../utils/dateFormat";
+
+// Filtro por estágio da lista (derivado do status do planning).
+const STAGE_FILTERS = [
+  { value: "All", label: "All" },
+  { value: "shaping", label: STAGES.shaping.label },
+  { value: "progress", label: STAGES.progress.label },
+  { value: "shipped", label: STAGES.shipped.label },
+  { value: "archived", label: STAGES.archived.label },
+];
 
 // D02: lista (/planning), criação (/planning/new) e detalhe (/planning/:id)
 // vêm da URL — voltar do navegador, F5 e links compartilhados funcionam.
 export default function Planning() {
   const { planningId: planningParam } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // ?cycle=<id>: mostra só os plannings vinculados àquele ciclo.
+  const cycleParam = searchParams.get("cycle");
+  const cycleFilterId = cycleParam && Number.isInteger(Number(cycleParam)) ? Number(cycleParam) : null;
   const navigate = useNavigate();
   const { goBack, hasInternalHistory } = useGoBack("/planning");
 
@@ -31,6 +47,7 @@ export default function Planning() {
   const [ideas, setIdeas] = useState([]);
   const [categories, setCategories] = useState([]);
   const [owners, setOwners] = useState([]);
+  const [cycles, setCycles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   // Planning buscado por id (GET /planning/{id}) quando a URL é aberta direto
@@ -44,12 +61,15 @@ export default function Planning() {
     setLoading(true);
     setError(null);
     try {
-      const [planningsData, ideasData, categoriesData, ownersData] = await Promise.all([
+      const [planningsData, ideasData, categoriesData, ownersData, cyclesData] = await Promise.all([
         planningApi.list(),
         ideasApi.list(),
         categoriesApi.list(),
         ownersApi.list(),
+        // Ciclos só enriquecem a tela (links e filtro): falhar aqui não derruba a lista.
+        cycleApi.list().catch(() => []),
       ]);
+      setCycles(cyclesData);
       setPlannings(planningsData);
       setIdeas(ideasData);
       setCategories(categoriesData);
@@ -86,37 +106,55 @@ export default function Planning() {
     };
   }, [detailId, Boolean(listedPlanning)]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const tabCounts = useMemo(() => {
-    const base = plannings.filter((p) => matchesIdeaFilters(p.idea || {}, filters));
-    const counts = { All: base.length };
-    for (const status of PLANNING_STATUS_OPTIONS) {
-      counts[status] = base.filter((p) => p.status === status).length;
+  const cycleFilter = cycleFilterId ? cycles.find((c) => c.id === cycleFilterId) : null;
+  const clearCycleFilter = () =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("cycle");
+        return next;
+      },
+      { replace: true }
+    );
+
+  // Base da lista: plannings do ciclo (se houver ?cycle=) + filtros de ideia.
+  const basePlannings = useMemo(() => {
+    const inCycle = cycleFilterId
+      ? new Set((cycleFilter?.plannings || []).map((p) => p.id))
+      : null;
+    return plannings.filter(
+      (p) => (!inCycle || inCycle.has(p.id)) && matchesIdeaFilters(p.idea || {}, filters)
+    );
+  }, [plannings, filters, cycleFilterId, cycleFilter]);
+
+  const stageCounts = useMemo(() => {
+    const counts = { All: basePlannings.length };
+    for (const { value } of STAGE_FILTERS) {
+      if (value !== "All") {
+        counts[value] = basePlannings.filter((p) => stageFromPlanningStatus(p.status) === value).length;
+      }
     }
     return counts;
-  }, [plannings, filters]);
+  }, [basePlannings]);
 
-  const tabs = useMemo(
-    () => [
-      { value: "All", label: "All", count: tabCounts.All },
-      ...PLANNING_STATUS_OPTIONS.map((status) => ({
-        value: status,
-        label: status,
-        count: tabCounts[status],
-      })),
-    ],
-    [tabCounts]
+  const filteredPlannings = useMemo(
+    () =>
+      activeTab === "All"
+        ? basePlannings
+        : basePlannings.filter((p) => stageFromPlanningStatus(p.status) === activeTab),
+    [basePlannings, activeTab]
   );
 
-  const filteredPlannings = useMemo(() => {
-    if (!Array.isArray(plannings)) return [];
-
-    return plannings.filter((planning) => {
-      if (activeTab !== "All" && planning.status !== activeTab) {
-        return false;
-      }
-      return matchesIdeaFilters(planning.idea || {}, filters);
-    });
-  }, [plannings, filters, activeTab]);
+  // Subtítulo vivo: total e o próximo prazo entre os plannings em aberto.
+  const subtitle = useMemo(() => {
+    const total = `${plannings.length} planning${plannings.length === 1 ? "" : "s"}`;
+    const upcoming = plannings
+      .filter((p) => p.due_date && !TERMINAL_PLANNING_STATUSES.has(p.status))
+      .sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
+    return upcoming
+      ? `${total} · next due: ${upcoming.idea.name}, ${formatMediumDate(upcoming.due_date)}`
+      : total;
+  }, [plannings]);
 
   const availableIdeas = useMemo(
     () => ideas.filter((idea) => idea.execution_status === "Free" && idea.is_active),
@@ -168,6 +206,7 @@ export default function Planning() {
     return (
       <PlanningDetailPanel
         planning={detailPlanning}
+        cycles={cycles}
         backLabel={hasInternalHistory ? "Back" : "Planning"}
         onClose={goBack}
         onUpdated={handleUpdated}
@@ -191,27 +230,65 @@ export default function Planning() {
   return (
     <div className="animate-fade-in pb-10">
       {/* Cabeçalho */}
-      <div className="flex justify-between items-start mb-6">
-        <header className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="min-w-0">
-            <h2 className="mt-3 text-4xl font-semibold tracking-tight text-ui-text-primary md:text-5xl">
-              Planning
-            </h2>
-            <p className="mt-3 text-lg text-ui-text-secondary italic">
-             Ideas in motion. Keep every next step in view.
-            </p>
-          </div>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <header className="min-w-0">
+          <h1 className="text-xl font-semibold text-ui-text-primary">Planning</h1>
+          <p className="num mt-1 text-sm text-ui-text-muted [overflow-wrap:anywhere]" aria-live="polite">
+            {loading ? "Loading plannings..." : subtitle}
+          </p>
         </header>
-        <button
-          onClick={() => navigate("/planning/new")}
-          className="rounded-md bg-accent-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-accent-800 shrink-0"
-        >
+        <Button onClick={() => navigate("/planning/new")} className="shrink-0">
           + New Planning
-        </button>
+        </Button>
+      </div>
+
+      {cycleFilterId && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-ui-border bg-ui-surface-2 py-1 pl-3 pr-1 text-sm text-ui-text-secondary">
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              Cycle: {cycleFilter ? cycleFilter.name : `#${cycleFilterId}`}
+            </span>
+            <button
+              type="button"
+              onClick={clearCycleFilter}
+              aria-label="Remove cycle filter"
+              className="rounded-full px-2 text-ui-text-muted hover:text-ui-text-primary"
+            >
+              ✕
+            </button>
+          </span>
+          {/* Sem o ciclo (excluído ou falha ao carregar), explica a lista vazia. */}
+          {!loading && !cycleFilter && (
+            <span className="text-sm text-ui-text-muted">
+              This cycle could not be loaded, so no plannings are shown. Remove the filter to see all plannings.
+            </span>
+          )}
+        </div>
+      )}
+
+      <div role="group" aria-label="Filter by stage" className="mb-3 flex flex-wrap gap-2">
+        {STAGE_FILTERS.map((f) => {
+          const active = activeTab === f.value;
+          return (
+            <button
+              key={f.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setActiveTab(f.value)}
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors ${
+                active
+                  ? "border-accent-600 bg-ui-surface-2 font-medium text-ui-accent-strong"
+                  : "border-ui-border text-ui-text-secondary hover:text-ui-text-primary"
+              }`}
+            >
+              {f.label}
+              <span className="num text-xs text-ui-text-muted">{stageCounts[f.value]}</span>
+            </button>
+          );
+        })}
       </div>
 
       <IdeaFilterBar
-        tabs={{ items: tabs, active: activeTab, onChange: setActiveTab }}
         categories={categories}
         owners={owners}
         filters={filters}
@@ -227,22 +304,17 @@ export default function Planning() {
       )}
 
       {loading ? (
-        <div className="bg-ui-surface rounded-lg border border-ui-border p-4 h-96 flex items-center justify-center text-ui-text-muted">
+        <Card className="h-96 flex items-center justify-center text-ui-text-muted">
           Loading plannings...
-        </div>
+        </Card>
       ) : filteredPlannings.length === 0 ? (
-        <div className="bg-ui-surface rounded-lg border border-ui-border p-4 h-96 flex items-center justify-center text-ui-text-muted">
+        <Card className="h-96 flex items-center justify-center text-ui-text-muted">
           No planning found with the current filters.
-        </div>
+        </Card>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredPlannings.map((planning) => (
-            <PlanningCard
-              key={planning.id}
-              planning={planning}
-              checklist={planning.checklist_items}
-              onOpen={(planning) => navigate(`/planning/${planning.id}`)}
-            />
+            <PlanningCard key={planning.id} planning={planning} />
           ))}
         </div>
       )}

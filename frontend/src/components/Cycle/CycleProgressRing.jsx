@@ -1,40 +1,35 @@
-export default function CycleProgressRing({ percentage, size = 110 }) {
-  const strokeWidth = 8;
+// Anel de progresso do ciclo. `size` em px; o % fica no centro.
+export default function CycleProgressRing({ percentage = 0, size = 52, strokeWidth = 5, className = "" }) {
+  const pct = Math.max(0, Math.min(100, Math.round(percentage || 0)));
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (percentage / 100) * circumference;
-  const isComplete = percentage >= 100;
+  const isComplete = pct >= 100;
 
   return (
-    <div
-      className="relative inline-flex items-center justify-center mb-2"
+    <span
+      className={`relative inline-flex shrink-0 items-center justify-center ${className}`}
       style={{ width: size, height: size }}
     >
-      {/* -rotate-90: SVG começa o traço às 3h por padrão; giramos pra
-          começar às 12h, que é a leitura visual esperada de um "progresso". */}
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+      {/* -rotate-90: o traço começa às 12h. */}
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={strokeWidth} className="stroke-ui-border" />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
           strokeWidth={strokeWidth}
-          className="stroke-ui-border"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={strokeWidth}
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
+          strokeDasharray={`${(circumference * pct) / 100} ${circumference}`}
           strokeLinecap="round"
           className={isComplete ? "stroke-emerald-500" : "stroke-accent-600"}
-          style={{ transition: "stroke-dashoffset 0.3s ease" }}
         />
       </svg>
-      <span className="absolute text-xl font-semibold text-ui-text-primary">{percentage}%</span>
-    </div>
+      <span
+        className="num absolute font-semibold text-ui-text-primary"
+        style={{ fontSize: size >= 60 ? "1rem" : "0.6875rem" }}
+      >
+        {pct}%
+      </span>
+    </span>
   );
 }
