@@ -32,7 +32,7 @@
 - Identidade: todo o histórico usa e-mail pessoal (gmail/noreply); nenhum `@biosys.com.br`, nenhum trailer do Claude (conferido em 2026-11-30).
   6. `39c94d5` — Auditoria: extras medem a barra de baixo e a página do ciclo; HANDOFF com o estado real após o merge (sessão de 2026-11-30, seção 6). Enviado e mesclado no `main` (`055bf3d`).
   - Depois dele, só a correção deste HANDOFF (2026-11-30). Próximos push/merge só com pedido do usuário.
-- **Working tree esperado:** limpo (`git status --short` vazio). `shots/`, `node_modules/`, `results.json`, `extras.json` e `package-lock.json` da auditoria são ignorados. **Se não bater, pare e avise o usuário.**
+- **Working tree esperado:** limpo (`git status --short` vazio). A fase 1A do login e os docs `docs/auth/` e `docs/onboarding/` estão commitados em `design/v2` (commits locais de 2026-11-30, **sem push e fora do `main`**; confira com `git log --oneline -3`). `shots/`, `node_modules/`, `results.json`, `extras.json` e `package-lock.json` da auditoria são ignorados. **Se não bater, pare e avise o usuário.**
 - Outras branches: `handoff-001` (igual ao GitHub), `design/ux-refresh` (redesign UX01 **rejeitado** pelo usuário — só "caixa de peças", nunca publicar). No GitHub ainda existem `new-design` e `updates/functions`, antigas e já contidas no `main`.
 - Pasta vazia `docs/redesign/responsive-audit;C` (sobra de um caminho de Docker mal montado): pode ser apagada; o git não a vê.
 - **Histórico no GitHub foi reescrito em 2026-11-23** (e-mails corporativos e trailers do Claude removidos). Backup do estado anterior: `C:\Users\jlabre\Backups\Bank_of_ideas-antes-reescrita-2026-11-22.bundle`. Não é preciso mexer nisso.
@@ -44,7 +44,7 @@
   docker run --rm -v "${fe}:/app" -v boi_frontend_nm:/app/node_modules -w /app node:20-alpine sh -c "npm ci --no-audit --no-fund >/dev/null 2>&1; npm run build && npm test"
   ```
   Linha de base (2026-11-30): build OK e `# pass 19 / # fail 0`.
-- **Backend:** `docker compose exec -T api pytest -q -p no:cacheprovider` → linha de base 79 passed (2 avisos de `HTTP_422_UNPROCESSABLE_ENTITY` obsoleto em `routes/cycle.py:43`). Migração atual: `docker compose exec -T api alembic current` → `0003_category_color (head)`.
+- **Backend:** `docker compose exec -T api pytest -q -p no:cacheprovider` → linha de base **139 passed** (79 + 60 do login, fase 1A) (2 avisos de `HTTP_422_UNPROCESSABLE_ENTITY` obsoleto em `routes/cycle.py:43`). Migração atual: `docker compose exec -T api alembic current` → `0004_auth (head)` (aplicada no banco local em 2026-11-30; backup antes em `C:\Users\jlabre\Backups\Bank_of_ideas-banco-local-antes-0004_auth-2026-11-30.sql`).
 - **App rodando:** `docker compose up -d` na raiz → http://localhost:5173 (Vite com hot reload por polling; se não refletir mudanças, `docker compose restart frontend`).
 - **Banco local:** `database/seeds.sql` foi carregado em 2026-11-28 (com autorização) para visualização.
 
@@ -94,6 +94,8 @@ Estado: Etapas 1 e 2 **implementadas, aprovadas ("ficou incrível"), commitadas 
 - **Etapa 3 (funcionalidades, precisam de decisão e algumas de backend):** ideias esquecidas e revisão semanal (precisam de `updated_at`/histórico), captura rápida (`owner_id` obrigatório), modo foco, relações entre ideias.
 - **Manutenção pequena:** trocar `HTTP_422_UNPROCESSABLE_ENTITY` por `HTTP_422_UNPROCESSABLE_CONTENT` em `backend/app/routes/cycle.py:43`; apagar branches remotas antigas `new-design` e `updates/functions` (só com pedido).
 - A auditoria completa (`audit.js`) agora leva mais de 10 min — rode em segundo plano.
+- **Contas, login e perfis (novo foco, 2026-11-30, só planejamento):** `docs/auth/PLANO_AUTH.md` (plano em fases; as 10 decisões foram **aceitas** pelo usuário), `docs/auth/CASOS_DE_USO.md` (versão final da fase 0: 21 UCs, 21 histórias, rastreabilidade dos achados) e `docs/auth/REVISAO_CASOS_DE_USO.md` (32 achados). **Fase 0 concluída. Fase 1A (backend do login) implementada, testada e commitada em `design/v2` (`944091c`) em 2026-11-30, sem push — ver `PLANO_AUTH.md` §4. Próximo: fase 1B, só com o OK do usuário.**
+- **Tour de boas-vindas e ajuda (futuro, depende do login):** `docs/onboarding/TOUR_PLANEJAMENTO.md`.
 
 ### 4.3 Etapa 2 (nova direção visual) — ✅ implementada e no `main` (`f159401`, merge `e1f25e2`). Histórico abaixo.
 Plano em `PLANO_REDESIGN.md` (referências → 3 direções com protótipo → tokens → aplicação por página). Pendências que mudam o visual e ficaram para essa etapa: alvos de toque de 44px e animação `fade-in`.
@@ -217,3 +219,15 @@ Quando o usuário validar a última etapa que você fizer, **atualize este arqui
   - Push e merge a pedido do usuário ("Push e merge no main"): `origin/design/v2` = `39c94d5`; merge `055bf3d` no `main`, publicado (`e1f25e2..055bf3d`).
   - Correção deste HANDOFF para refletir o merge, a pedido do usuário ("Corrigir agora"): commit em `design/v2`.
   - Observação visual (não corrigida, decisão do usuário): em 320px o nome "Bank of Ideas" no topo aparece cortado ("Bank of Ide…").
+- **2026-11-30 — Claude Desktop (continuação): login, fases 0 e 1A.** Commitada a pedido do usuário ("Pode commitar"): `944091c` (backend) e o commit seguinte (docs), só em `design/v2`, sem push e sem merge no `main`.
+  - Planejamento: `docs/auth/CASOS_DE_USO.md`, `REVISAO_CASOS_DE_USO.md` e `PLANO_AUTH.md`. O usuário aceitou as 10 decisões ("Aceito todas"). `docs/onboarding/TOUR_PLANEJAMENTO.md` registra o tour para o futuro.
+  - Fase 1A (backend):
+    - contas, sessões em cookie httpOnly, Argon2id, convite, reset por link, bloqueio, log de segurança, anonimizar e comandos `python -m cli`;
+    - migração `0004_auth` aplicada no banco local, com backup antes;
+    - as rotas antigas continuam abertas;
+    - 139 testes passando;
+    - revisão de segurança independente com 7 achados, todos corrigidos.
+
+    Detalhes e desvios em `PLANO_AUTH.md` §4.
+  - Imagem da API reconstruída (`argon2-cffi`). Frontend não foi alterado.
+  - Pendente: push/merge (só com pedido); fase 1B (visibilidade por usuário e login exigido em todas as rotas) junto com a 1C (telas), para o app não ficar inacessível no meio.
