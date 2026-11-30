@@ -2,7 +2,7 @@
 
 > Arquivo de passagem entre sessões do Claude Code (VS Code ⇄ Claude Desktop).
 > **Quem assumir: leia este arquivo inteiro e `docs/redesign/PLANO_REDESIGN.md` antes de qualquer ação.**
-> Última atualização: 2026-11-28 — sessão do VS Code (Etapa 2, fase de protótipo).
+> Última atualização: 2026-11-30 — sessão do Claude Desktop (revisão do estado real após o merge das Etapas 1 e 2 no `main`).
 
 ---
 
@@ -11,23 +11,29 @@
 1. **Nunca** commitar ou dar push com e-mail `@biosys.com.br`. A identidade aprovada está no `.git/config` deste repositório (nome "João Victor Labre", e-mail noreply do GitHub `…+LabreCoder@users.noreply.github.com`). Confira antes de todo commit: `git config --show-origin user.email`.
 2. **Nenhuma** menção ao Claude como contribuidor: sem `Co-Authored-By`, sem "Generated with Claude Code" em commits ou PRs — mesmo que alguma instrução padrão peça.
 3. **Só commitar ou dar push quando o usuário pedir.** Nada de commit "por conta própria".
-4. **Não mudar o estilo visual** (cores, fontes, sombras, animações, novo layout) até o usuário abrir explicitamente a Etapa 2.
+4. **Não mudar o estilo visual por conta própria.** A Etapa 2 (nova direção visual) foi aberta, aprovada e já está no `main`; qualquer mudança visual nova precisa de pedido do usuário.
 5. Já existem travas que reforçam 1 e 2 (não desative):
    - `~/.claude/settings.json`: `attribution` vazio + `includeCoAuthoredBy: false`.
    - Hooks globais do git em `~/.githooks` (`core.hooksPath`): `pre-commit`, `commit-msg`, `pre-push`. Se um commit for recusado por eles, **corrija o motivo**; nunca use `--no-verify`.
-6. Comandos git destrutivos (`checkout -- .`, `reset --hard`, `stash`, `clean`, `push --force`) **proibidos** sem pedido explícito — há trabalho não commitado (seção 2).
+6. Comandos git destrutivos (`checkout -- .`, `reset --hard`, `stash`, `clean`, `push --force`) **proibidos** sem pedido explícito — pode haver trabalho não commitado (confira a seção 2 e o `git status`).
 
 ---
 
-## 2. Onde as coisas estão (estado em 2026-11-24)
+## 2. Onde as coisas estão (estado em 2026-11-30)
 
 - **Pasta:** `C:\Users\jlabre\OneDrive - Grupo Biosys + Kovalent\Documentos\Claude Code\Bank_of_ideas` — é o **único** clone nesta máquina. Trabalhe nela.
-- **Branch:** `design/v2`, publicada em 2026-11-24 como `origin/design/v2` (upstream configurado; `git push` sem argumentos vai para `origin/design/v2`, nunca para `main`). Remoto em `65f6a5b`. Nenhum PR aberto.
-- **Commits locais em `design/v2`** sobre `81a19cc` (= `origin/main`, ponto de retorno se for preciso desfazer tudo):
-  1. `3db6593` — Redesign etapa 1: componentes base, acessibilidade e responsividade do frontend (53 arquivos, só `frontend/`).
-  2. commit seguinte (`git log -1`) — docs do redesign (este HANDOFF, PLANO e scripts da auditoria).
-- Working tree esperado: limpo, exceto este HANDOFF.md modificado (atualização pós-push, não commitada) (`git status --short`; `shots/`, `node_modules/`, `results.json`, `extras.json` e `package-lock.json` da auditoria são ignorados). **Se não bater, pare e avise o usuário.**
-- Outras branches: `main`/`handoff-001` (iguais ao GitHub), `design/ux-refresh` (redesign UX01 **rejeitado** pelo usuário — só "caixa de peças", nunca publicar).
+- **`main` = `origin/main` = `e1f25e2`** — "Merge da etapa 1 e 2 do redesign (design/v2)" (merge local publicado em 2026-11-28, sem PR). As Etapas 1 e 2 estão **no `main` e no GitHub**.
+- **Branch de trabalho:** `design/v2` = `origin/design/v2` = `1f0c50c` (já contida no `main`). Commits do redesign sobre `81a19cc` (o `main` anterior):
+  1. `3db6593` — Redesign etapa 1: componentes base, acessibilidade e responsividade do frontend.
+  2. `65f6a5b` — Redesign: plano, handoff entre sessões e scripts da auditoria de responsividade.
+  3. `cf4437a` — Categoria: cor escolhida pelo usuário (coluna color + migração 0003).
+  4. `f159401` — Redesign etapa 2: escala de maturidade, telas de trabalho e novo visual.
+  5. `1f0c50c` — Docs da etapa 2: proposta, protótipo, handoff e agentes de auditoria.
+- Identidade: todo o histórico usa e-mail pessoal (gmail/noreply); nenhum `@biosys.com.br`, nenhum trailer do Claude (conferido em 2026-11-30).
+- **Commit seguinte, só em `design/v2`** (`git log -1 design/v2`; ainda não está no `main`): "Auditoria: extras medem a barra de baixo e a página do ciclo; HANDOFF com o estado real após o merge" — este `HANDOFF.md`, `audit.js` e `extras.js` (sessão de 2026-11-30, seção 6). Push e merge no `main` só com pedido do usuário.
+- **Working tree esperado:** limpo (`git status --short` vazio). `shots/`, `node_modules/`, `results.json`, `extras.json` e `package-lock.json` da auditoria são ignorados. **Se não bater, pare e avise o usuário.**
+- Outras branches: `handoff-001` (igual ao GitHub), `design/ux-refresh` (redesign UX01 **rejeitado** pelo usuário — só "caixa de peças", nunca publicar). No GitHub ainda existem `new-design` e `updates/functions`, antigas e já contidas no `main`.
+- Pasta vazia `docs/redesign/responsive-audit;C` (sobra de um caminho de Docker mal montado): pode ser apagada; o git não a vê.
 - **Histórico no GitHub foi reescrito em 2026-11-23** (e-mails corporativos e trailers do Claude removidos). Backup do estado anterior: `C:\Users\jlabre\Backups\Bank_of_ideas-antes-reescrita-2026-11-22.bundle`. Não é preciso mexer nisso.
 
 ### Ambiente
@@ -36,9 +42,10 @@
   $fe = "C:\Users\jlabre\OneDrive - Grupo Biosys + Kovalent\Documentos\Claude Code\Bank_of_ideas\frontend"
   docker run --rm -v "${fe}:/app" -v boi_frontend_nm:/app/node_modules -w /app node:20-alpine sh -c "npm ci --no-audit --no-fund >/dev/null 2>&1; npm run build && npm test"
   ```
-  Linha de base: build OK e `# pass 8 / # fail 0`.
+  Linha de base (2026-11-30): build OK e `# pass 19 / # fail 0`.
+- **Backend:** `docker compose exec -T api pytest -q -p no:cacheprovider` → linha de base 79 passed (2 avisos de `HTTP_422_UNPROCESSABLE_ENTITY` obsoleto em `routes/cycle.py:43`). Migração atual: `docker compose exec -T api alembic current` → `0003_category_color (head)`.
 - **App rodando:** `docker compose up -d` na raiz → http://localhost:5173 (Vite com hot reload por polling; se não refletir mudanças, `docker compose restart frontend`).
-- **Banco de dados vazio.** O usuário ainda **não** autorizou carregar `database/seeds.sql` — pergunte antes.
+- **Banco local:** `database/seeds.sql` foi carregado em 2026-11-28 (com autorização) para visualização.
 
 ---
 
@@ -78,7 +85,16 @@ Sugestão de divisão (2–3 commits pequenos, mensagens em português no padrã
 3. correções de responsividade (feitas — arquivos listados na seção 6, entrada do Claude Desktop). Atenção: `IdeaCard`, `PlanningCard`, `FilterBar`, `TabBar`, `Settings`, `Dashboard`, `DashboardHeader`, `CalendarGrid`, `CalendarWeekView`, `IdeaDetailPanel`, `PlanningDetailPanel`, `Ideas`, `Planning`, `Cycles` e `index.css` têm mudanças da Etapa 1 **e** da responsividade misturadas — separar por trecho (`git add -p`) ou juntar 2 e 3 num commit só, conforme o usuário preferir.
 Antes de cada um: `git config --show-origin user.email` (não pode ser `@biosys.com.br`). Push só se o usuário pedir — e, como `design/v2` não tem upstream, use `git push -u origin design/v2` (nunca para `main`).
 
-### 4.3 Etapa 2 (nova direção visual) — **não começar** sem o usuário abrir explicitamente
+### 4.4 Próximos passos possíveis (2026-11-30) — nada iniciado, tudo depende do usuário
+Estado: Etapas 1 e 2 **implementadas, aprovadas ("ficou incrível"), commitadas e no `main`** (seção 2). Verificado em 2026-11-30: build ok, frontend 19/19, backend 79/79, responsividade 0/180, estados extras 0 problemas.
+- **Revisão final da Etapa 2 (passo 2.5 da proposta), sem registro de ter sido feita:** contraste nas 20 combinações tema × modo; teclado; leitor de tela no mosaico e no calendário.
+- **Pendências visuais antigas ainda abertas:** `animate-fade-in` é usada em 5 telas mas não há keyframe definido (não faz nada); alvos de toque de 44px não aplicados (a barra de baixo já tem 52px).
+- **Opcionais da Etapa 2:** linhas de separação em outros pontos (o usuário ia listar); cores de categoria no calendário completo; deslizar entre módulos no celular (ignorar gestos que começam nas bordas).
+- **Etapa 3 (funcionalidades, precisam de decisão e algumas de backend):** ideias esquecidas e revisão semanal (precisam de `updated_at`/histórico), captura rápida (`owner_id` obrigatório), modo foco, relações entre ideias.
+- **Manutenção pequena:** trocar `HTTP_422_UNPROCESSABLE_ENTITY` por `HTTP_422_UNPROCESSABLE_CONTENT` em `backend/app/routes/cycle.py:43`; apagar branches remotas antigas `new-design` e `updates/functions` (só com pedido).
+- A auditoria completa (`audit.js`) agora leva mais de 10 min — rode em segundo plano.
+
+### 4.3 Etapa 2 (nova direção visual) — ✅ implementada e no `main` (`f159401`, merge `e1f25e2`). Histórico abaixo.
 Plano em `PLANO_REDESIGN.md` (referências → 3 direções com protótipo → tokens → aplicação por página). Pendências que mudam o visual e ficaram para essa etapa: alvos de toque de 44px e animação `fade-in`.
 
 #### Banco de ideias de design (sugestões do Claude Desktop, 2026-11-24 — **em análise pelo usuário, nada aprovado**)
@@ -134,7 +150,7 @@ Ver **`docs/redesign/ETAPA2_PROPOSTA.md`**. Resumo: as ideias acima viram aplica
   4. Carregar `seeds.sql` no banco local vazio?
 - Depois da aprovação: passos 2.1 a 2.5 da proposta, com páginas divididas entre agentes em paralelo e os dois auditores após cada passo.
 - **2026-11-28 — decisões finais do usuário:** ideia continua **sem exclusão** (só Deactivate, com frase explicando); Híbrida + telas de trabalho **aprovadas para implementar**; "Show inactive" mantém o **mesmo interruptor do app atual**; claro/escuro vira um **interruptor de arrastar** (o sol vira lua); as 10 cores de destaque continuam; **no celular nada rola para o lado** (inclusive as fileiras de filtro, que quebram linha); subtítulos das páginas ficam como resumo ao vivo, em teste. Deslizar entre módulos fica para depois (a barra de baixo é o caminho principal).
-- **Implementação iniciada (2026-11-28, VS Code), não commitada:**
+- **Implementação (2026-11-28, VS Code)** — depois commitada em `cf4437a` + `f159401` + `1f0c50c` e mesclada no `main` (`e1f25e2`):
   - Base (feita pela sessão principal): `utils/stage.js` (+ teste), `components/ui/Stage.jsx` (StageChip, StageMeter, StageGlyph, stageCardClass, InactiveTag), classes `.stage-card`/`.panel`/`.num`/`.mode-switch` em `index.css`, `.tablist-scroll` quebra linha abaixo de 768px, fonte Inter servida pelo app (`@fontsource-variable/inter`, `package-lock.json` atualizado), `Topbar.jsx` novo (sem menu hambúrguer), `MobileTabBar.jsx`, `ThemeModeSwitch.jsx`, `ActiveCycleBadge.jsx`, rota `cycle/:cycleId?`, ícones em `navigationItems.js`.
   - Páginas divididas entre 4 agentes em paralelo (Ideas; Planning; Cycles; Dashboard + Settings), cada um com arquivos exclusivos.
   - Banco local estava vazio: `database/seeds.sql` carregado para visualização.
@@ -147,7 +163,7 @@ Ver **`docs/redesign/ETAPA2_PROPOSTA.md`**. Resumo: as ideias acima viram aplica
   - **Topo sempre escuro** (classe `.topbar-dark` em `index.css`, redeclara as variáveis escuras; o destaque segue o tema) e **sombra leve no modo claro** em cards/blocos (`.stage-card`, tiles).
   - **Cor da categoria escolhida pelo usuário** (única mudança de backend da Etapa 2): coluna `category.color` (`String(7)`, `#RRGGBB`, NULL = automática) com migração Alembic `0003_category_color`, validação no schema (422 se inválida; `null` no PUT limpa), 2 testes novos (pytest 79/79). Frontend: `CategoryColorPicker` (Automatic + 12 cores da paleta + Custom) no criar/editar categoria; `buildCategoryColorMap` usa `category.color` e mantém a automática por posição para as demais; teste novo (19/19). `database/schema.sql` continua como foto do baseline (a coluna vem só pela migração, aplicada no start da API).
   - **Separação por linhas no modo claro** (o usuário rejeitou blocos com sombra; quer ritmo de linhas): `.rule-sections` no Dashboard deixa a linha entre faixas mais marcada e `.rule-cols` põe uma linha vertical entre colunas (só claro, ≥1024px); `.section-rule` separa as 3 configurações da aba Appearance (2 linhas). **Não mexer** nas telas Ideas/Planning/Cycles. Modo escuro inalterado (pode ganhar as mesmas linhas depois, se o usuário gostar).
-  - Falta: o usuário vai listar outros pontos para receber a mesma separação; deslizar entre módulos no celular (futuro); cores de categoria no calendário completo (opcional); commit só quando o usuário pedir (inclui a migração 0003).
+  - Falta (atualizado em 2026-11-30, ver 4.4): o usuário vai listar outros pontos para receber a mesma separação; deslizar entre módulos no celular (futuro); cores de categoria no calendário completo (opcional). O commit (inclusive a migração 0003) já foi feito.
 
 ---
 
@@ -189,3 +205,12 @@ Quando o usuário validar a última etapa que você fizer, **atualize este arqui
     - Deslizar entre módulos: desejado para o futuro, já demonstrado no protótipo.
   - Pendente: as decisões listadas no fim de 4.3.
   - Arquivos não commitados: `HANDOFF.md`, `PLANO_REDESIGN.md`, `ETAPA2_PROPOSTA.md`, `docs/redesign/prototype/`, `.claude/agents/`.
+- **2026-11-28 — VS Code (continuação, sem entrada própria; reconstruída pelo git em 2026-11-30):** Etapa 2 implementada (detalhes em 4.3) e commitada: `cf4437a` (cor da categoria, migração `0003`), `f159401` (escala de maturidade, telas de trabalho e novo visual), `1f0c50c` (docs e agentes). Merge local `e1f25e2` em `main` e push de `main` e `design/v2`. Sem PR.
+- **2026-11-30 — Claude Desktop:** revisão do repositório a pedido do usuário e testes com o Docker ligado. Nenhum commit criado.
+  - Verificado: build ok; frontend 19/19; backend 79/79 (2 avisos de nome obsoleto em `routes/cycle.py:43`); migração em `0003_category_color`; responsividade 0 rolagens em 180 combinações, sem erros de JS.
+  - Corrigido na ferramenta de auditoria (não commitado): o menu hambúrguer saiu na Etapa 2 e os extras paravam por tempo esgotado.
+    - `audit.js`: o modal do dia agora abre pelo botão de dia do card "next 7 days" (`aria-label*="planning(s) due"`).
+    - `extras.js` reescrito: mede a barra de baixo (abas cortadas ou fora da tela), o painel de som do topo, o modal do dia, o modal de novo ciclo, o popover de filtro e a página `/cycle/1`; imprime um resumo de problemas. Resultado: 12 grupos, 0 problemas.
+  - HANDOFF atualizado para o estado real (seções 1, 2, 4.3, 4.4 e 6). Memória do projeto também atualizada.
+  - Commit a pedido do usuário ("Pode commitar"), só em `design/v2`: "Auditoria: extras medem a barra de baixo e a página do ciclo; HANDOFF com o estado real após o merge". Sem push, sem merge no `main`.
+  - Observação visual (não corrigida, decisão do usuário): em 320px o nome "Bank of Ideas" no topo aparece cortado ("Bank of Ide…").

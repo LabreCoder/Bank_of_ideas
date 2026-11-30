@@ -164,16 +164,10 @@ function measure() {
       if (cfg.w === 375 && cfg.mode === "dark" && cfg.size === "default") {
         try {
           if (pg.name === "dashboard") {
-            await page.getByRole("button", { name: "Toggle navigation menu" }).click();
-            await page.waitForTimeout(300);
-            await page.screenshot({ path: path.join(OUT, `extra__mobile-menu__375.png`) });
-            await page.getByRole("button", { name: "Toggle navigation menu" }).click();
-            // open a day modal from Next days card
-            const dayBtn = page.locator("button").filter({ hasText: /plann|idea|due/i }).first();
+            // Etapa 2: o menu hambúrguer saiu; no celular a navegação é a barra de baixo (extras.js mede).
+            // Modal do dia: um dia com plannings no card "next 7 days".
             await page.evaluate(() => window.scrollTo(0, 0));
-            const btns = page.locator('section button, div button');
-            // find a calendar day with plannings: month cell with 22
-            const cell = page.locator("button").filter({ hasText: /^22/ }).first();
+            const cell = page.locator('button[aria-label*="planning(s) due"]:not([disabled])').first();
             await cell.scrollIntoViewIfNeeded();
             await cell.click();
             await page.waitForTimeout(400);
