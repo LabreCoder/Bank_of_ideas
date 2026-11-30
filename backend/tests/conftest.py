@@ -31,6 +31,14 @@ TEST_DB_NAME = (
 )
 os.environ["DB_NAME"] = TEST_DB_NAME
 
+# Login (fase 1A): o TestClient fala HTTP (sem TLS), então o cookie não pode ser
+# "Secure"; e o Argon2id usa parâmetros baixos só para os testes rodarem rápido.
+os.environ["SESSION_COOKIE_SECURE"] = "false"
+os.environ.setdefault("APP_ORIGIN", "http://localhost:5173")
+os.environ["AUTH_HASH_TIME_COST"] = "1"
+os.environ["AUTH_HASH_MEMORY_KIB"] = "1024"
+os.environ["AUTH_HASH_PARALLELISM"] = "1"
+
 
 def _ensure_test_database() -> None:
     import psycopg2
@@ -139,3 +147,58 @@ def make_cycle(client):
         return r.json()
 
     return _make
+
+
+# ---------- login (fase 1A) ----------
+
+AUTH_HEADERS = {"Origin": "http://localhost:5173", "X-Requested-With": "BankOfIdeas"}
+ADMIN_EMAIL = "admin@example.test"
+ADMIN_PASSWORD = "Plum-Garden-Tiger-42"
+
+
+@pytest.fixture
+def db_session():
+    from database.connection import SessionLocal
+
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def new_client():
+    """Um navegador separado (cookies próprios), já com os cabeçalhos anti-CSRF."""
+    c = TestClient(app)
+    c.headers.update(AUTH_HEADERS)
+    return c
+
+
+@pytest.fixture
+def make_client():
+    clients = []
+
+    def _make():
+        c = new_client()
+        c.__enter__()
+        clients.append(c)
+        return c
+
+    yield _make
+    for c in clients:
+        c.__exit__(None, None, None)
+
+
+@pytest.fixture
+def admin_user(db_session):
+    from services import user_service
+
+    return user_service.create_admin(db_session, email=ADMIN_EMAIL, password=ADMIN_PASSWORD, name="Root Person")
+
+
+@pytest.fixture
+def admin_client(make_client, admin_user):
+    c = make_client()
+    r = c.post("/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+    assert r.status_code == 200, r.text
+    return c

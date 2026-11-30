@@ -16,6 +16,8 @@ from routes.owner import router as owner_router
 from routes.planning import router as planning_router
 from routes.checklist import router as checklist_router
 from routes.cycle import router as cycle_router
+from routes.auth import router as auth_router
+from routes.users import router as users_router
 
 API_VERSION = "1.0.0"
 
@@ -44,6 +46,21 @@ app.include_router(owner_router)
 app.include_router(planning_router)
 app.include_router(checklist_router)
 app.include_router(cycle_router)
+# Login, fase 1A (docs/auth/PLANO_AUTH.md): rotas novas; as antigas continuam
+# abertas até a fase 1B.
+app.include_router(auth_router)
+app.include_router(users_router)
+
+_NO_STORE_PREFIXES = ("/auth", "/users", "/auth-events")
+
+
+@app.middleware("http")
+async def no_store_for_auth(request, call_next):
+    """SEC-03: respostas de login e de contas nunca ficam em cache."""
+    response = await call_next(request)
+    if request.url.path.startswith(_NO_STORE_PREFIXES):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 @app.get("/")
 def home():

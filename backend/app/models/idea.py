@@ -20,10 +20,11 @@ class Idea(Base):
     owner_id = Column(Integer, ForeignKey("owner.id"), nullable=False)
     is_active = Column(Boolean, nullable=False, default=True, server_default=text("true"))
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
-    # Simplified for now: there's no authentication system yet, so this
-    # just mirrors owner_id at creation time. Once auth exists, point
-    # this at a real "logged in user" instead.
-    created_by = Column(Integer, ForeignKey("owner.id"), nullable=True)
+    # Antiga: só copia owner_id na criação. Mantida sem uso até a fase 1.1;
+    # ON DELETE SET NULL (0004_auth) para não impedir excluir owners antigos.
+    created_by = Column(Integer, ForeignKey("owner.id", ondelete="SET NULL"), nullable=True)
+    # Login (0004_auth): conta que criou a ideia. Nula nos dados de antes das contas.
+    created_by_user_id = Column(Integer, ForeignKey("app_user.id", ondelete="SET NULL"), nullable=True, index=True)
 
     # relationships give convenient Python-side access, e.g. idea.category.name
     category = relationship("Category")
