@@ -22,15 +22,16 @@
 ## 2. Onde as coisas estão (estado em 2026-11-30)
 
 - **Pasta:** `C:\Users\jlabre\OneDrive - Grupo Biosys + Kovalent\Documentos\Claude Code\Bank_of_ideas` — é o **único** clone nesta máquina. Trabalhe nela.
-- **`main` = `origin/main` = `e1f25e2`** — "Merge da etapa 1 e 2 do redesign (design/v2)" (merge local publicado em 2026-11-28, sem PR). As Etapas 1 e 2 estão **no `main` e no GitHub**.
-- **Branch de trabalho:** `design/v2` = `origin/design/v2` = `1f0c50c` (já contida no `main`). Commits do redesign sobre `81a19cc` (o `main` anterior):
+- **`main` = `origin/main` = `055bf3d`** (2026-11-30) — "Merge da auditoria do celular e do HANDOFF atualizado (design/v2)". O merge anterior, `e1f25e2` (2026-11-28), trouxe as Etapas 1 e 2. Merges locais publicados, sem PR. Tudo está **no `main` e no GitHub**. Confira com `git log -3 --oneline main`: pode haver um merge mais novo só com correções deste HANDOFF.
+- **Branch de trabalho:** `design/v2` (= `origin/design/v2`, contida no `main`). Commits do redesign sobre `81a19cc` (o `main` anterior):
   1. `3db6593` — Redesign etapa 1: componentes base, acessibilidade e responsividade do frontend.
   2. `65f6a5b` — Redesign: plano, handoff entre sessões e scripts da auditoria de responsividade.
   3. `cf4437a` — Categoria: cor escolhida pelo usuário (coluna color + migração 0003).
   4. `f159401` — Redesign etapa 2: escala de maturidade, telas de trabalho e novo visual.
   5. `1f0c50c` — Docs da etapa 2: proposta, protótipo, handoff e agentes de auditoria.
 - Identidade: todo o histórico usa e-mail pessoal (gmail/noreply); nenhum `@biosys.com.br`, nenhum trailer do Claude (conferido em 2026-11-30).
-- **Commit seguinte, só em `design/v2`** (`git log -1 design/v2`; ainda não está no `main`): "Auditoria: extras medem a barra de baixo e a página do ciclo; HANDOFF com o estado real após o merge" — este `HANDOFF.md`, `audit.js` e `extras.js` (sessão de 2026-11-30, seção 6). Push e merge no `main` só com pedido do usuário.
+  6. `39c94d5` — Auditoria: extras medem a barra de baixo e a página do ciclo; HANDOFF com o estado real após o merge (sessão de 2026-11-30, seção 6). Enviado e mesclado no `main` (`055bf3d`).
+  - Depois dele, só a correção deste HANDOFF (2026-11-30). Próximos push/merge só com pedido do usuário.
 - **Working tree esperado:** limpo (`git status --short` vazio). `shots/`, `node_modules/`, `results.json`, `extras.json` e `package-lock.json` da auditoria são ignorados. **Se não bater, pare e avise o usuário.**
 - Outras branches: `handoff-001` (igual ao GitHub), `design/ux-refresh` (redesign UX01 **rejeitado** pelo usuário — só "caixa de peças", nunca publicar). No GitHub ainda existem `new-design` e `updates/functions`, antigas e já contidas no `main`.
 - Pasta vazia `docs/redesign/responsive-audit;C` (sobra de um caminho de Docker mal montado): pode ser apagada; o git não a vê.
@@ -212,5 +213,7 @@ Quando o usuário validar a última etapa que você fizer, **atualize este arqui
     - `audit.js`: o modal do dia agora abre pelo botão de dia do card "next 7 days" (`aria-label*="planning(s) due"`).
     - `extras.js` reescrito: mede a barra de baixo (abas cortadas ou fora da tela), o painel de som do topo, o modal do dia, o modal de novo ciclo, o popover de filtro e a página `/cycle/1`; imprime um resumo de problemas. Resultado: 12 grupos, 0 problemas.
   - HANDOFF atualizado para o estado real (seções 1, 2, 4.3, 4.4 e 6). Memória do projeto também atualizada.
-  - Commit a pedido do usuário ("Pode commitar"), só em `design/v2`: "Auditoria: extras medem a barra de baixo e a página do ciclo; HANDOFF com o estado real após o merge". Sem push, sem merge no `main`.
+  - Commit a pedido do usuário ("Pode commitar"), só em `design/v2`: "Auditoria: extras medem a barra de baixo e a página do ciclo; HANDOFF com o estado real após o merge" (`39c94d5`).
+  - Push e merge a pedido do usuário ("Push e merge no main"): `origin/design/v2` = `39c94d5`; merge `055bf3d` no `main`, publicado (`e1f25e2..055bf3d`).
+  - Correção deste HANDOFF para refletir o merge, a pedido do usuário ("Corrigir agora"): commit em `design/v2`.
   - Observação visual (não corrigida, decisão do usuário): em 320px o nome "Bank of Ideas" no topo aparece cortado ("Bank of Ide…").
