@@ -22,8 +22,15 @@
 ## 2. Onde as coisas estão (estado em 2026-11-30)
 
 - **Pasta:** `C:\Users\jlabre\OneDrive - Grupo Biosys + Kovalent\Documentos\Claude Code\Bank_of_ideas` — é o **único** clone nesta máquina. Trabalhe nela.
-- **`main` = `origin/main` = `055bf3d`** (2026-11-30) — "Merge da auditoria do celular e do HANDOFF atualizado (design/v2)". O merge anterior, `e1f25e2` (2026-11-28), trouxe as Etapas 1 e 2. Merges locais publicados, sem PR. Tudo está **no `main` e no GitHub**. Confira com `git log -3 --oneline main`: pode haver um merge mais novo só com correções deste HANDOFF.
-- **Branch de trabalho:** `design/v2` (= `origin/design/v2`, contida no `main`). Commits do redesign sobre `81a19cc` (o `main` anterior):
+- **`main` = `origin/main` = `a50d1bd`** (2026-11-30) — "Merge da correção do HANDOFF (design/v2)". Merges anteriores: `055bf3d` (auditoria do celular) e `e1f25e2` (2026-11-28, Etapas 1 e 2). Merges locais publicados, sem PR. O redesign está **todo no `main` e no GitHub**.
+- **Duas linhas de trabalho (decisão do usuário, 2026-11-30):**
+  - **`design/v2`** — redesign **visual** (Etapas 1 e 2), **concluído**. `design/v2` = `origin/design/v2` = `8e15b81`, contida no `main`.
+  - **`arch/v3`** — **arquitetura e funcionalidades** (login, perfis, visibilidade por usuário; depois o tour de boas-vindas). Branch local criada em 2026-11-30 a partir de `8e15b81` (mesmo conteúdo do `main`), **sem upstream de propósito** (um `git push` acidental não vai a lugar nenhum); para publicar, só com pedido: `git push -u origin arch/v3`. Commits:
+    1. `944091c` — Login fase 1A: contas, sessões, convites e reset de senha no backend.
+    2. `938a4a8` — Docs do login: casos de uso, revisão, plano em fases e registro do tour de boas-vindas.
+    3. o commit seguinte (`git log -1 arch/v3`) — este HANDOFF registrando a branch nova.
+  - Trabalho novo de login/arquitetura vai na `arch/v3`; a `design/v2` só recebe ajuste visual pedido pelo usuário.
+- Commits do redesign (`design/v2`) sobre `81a19cc` (o `main` anterior):
   1. `3db6593` — Redesign etapa 1: componentes base, acessibilidade e responsividade do frontend.
   2. `65f6a5b` — Redesign: plano, handoff entre sessões e scripts da auditoria de responsividade.
   3. `cf4437a` — Categoria: cor escolhida pelo usuário (coluna color + migração 0003).
@@ -32,7 +39,7 @@
 - Identidade: todo o histórico usa e-mail pessoal (gmail/noreply); nenhum `@biosys.com.br`, nenhum trailer do Claude (conferido em 2026-11-30).
   6. `39c94d5` — Auditoria: extras medem a barra de baixo e a página do ciclo; HANDOFF com o estado real após o merge (sessão de 2026-11-30, seção 6). Enviado e mesclado no `main` (`055bf3d`).
   - Depois dele, só a correção deste HANDOFF (2026-11-30). Próximos push/merge só com pedido do usuário.
-- **Working tree esperado:** limpo (`git status --short` vazio). A fase 1A do login e os docs `docs/auth/` e `docs/onboarding/` estão commitados em `design/v2` (commits locais de 2026-11-30, **sem push e fora do `main`**; confira com `git log --oneline -3`). `shots/`, `node_modules/`, `results.json`, `extras.json` e `package-lock.json` da auditoria são ignorados. **Se não bater, pare e avise o usuário.**
+- **Working tree esperado:** limpo (`git status --short` vazio), com a branch `arch/v3` ativa. A fase 1A do login e os docs `docs/auth/` e `docs/onboarding/` estão só na `arch/v3` (**sem push e fora do `main`**; confira com `git log --oneline -3 arch/v3`). `shots/`, `node_modules/`, `results.json`, `extras.json` e `package-lock.json` da auditoria são ignorados. **Se não bater, pare e avise o usuário.**
 - Outras branches: `handoff-001` (igual ao GitHub), `design/ux-refresh` (redesign UX01 **rejeitado** pelo usuário — só "caixa de peças", nunca publicar). No GitHub ainda existem `new-design` e `updates/functions`, antigas e já contidas no `main`.
 - Pasta vazia `docs/redesign/responsive-audit;C` (sobra de um caminho de Docker mal montado): pode ser apagada; o git não a vê.
 - **Histórico no GitHub foi reescrito em 2026-11-23** (e-mails corporativos e trailers do Claude removidos). Backup do estado anterior: `C:\Users\jlabre\Backups\Bank_of_ideas-antes-reescrita-2026-11-22.bundle`. Não é preciso mexer nisso.
@@ -94,7 +101,7 @@ Estado: Etapas 1 e 2 **implementadas, aprovadas ("ficou incrível"), commitadas 
 - **Etapa 3 (funcionalidades, precisam de decisão e algumas de backend):** ideias esquecidas e revisão semanal (precisam de `updated_at`/histórico), captura rápida (`owner_id` obrigatório), modo foco, relações entre ideias.
 - **Manutenção pequena:** trocar `HTTP_422_UNPROCESSABLE_ENTITY` por `HTTP_422_UNPROCESSABLE_CONTENT` em `backend/app/routes/cycle.py:43`; apagar branches remotas antigas `new-design` e `updates/functions` (só com pedido).
 - A auditoria completa (`audit.js`) agora leva mais de 10 min — rode em segundo plano.
-- **Contas, login e perfis (novo foco, 2026-11-30, só planejamento):** `docs/auth/PLANO_AUTH.md` (plano em fases; as 10 decisões foram **aceitas** pelo usuário), `docs/auth/CASOS_DE_USO.md` (versão final da fase 0: 21 UCs, 21 histórias, rastreabilidade dos achados) e `docs/auth/REVISAO_CASOS_DE_USO.md` (32 achados). **Fase 0 concluída. Fase 1A (backend do login) implementada, testada e commitada em `design/v2` (`944091c`) em 2026-11-30, sem push — ver `PLANO_AUTH.md` §4. Próximo: fase 1B, só com o OK do usuário.**
+- **Contas, login e perfis (novo foco, 2026-11-30, só planejamento):** `docs/auth/PLANO_AUTH.md` (plano em fases; as 10 decisões foram **aceitas** pelo usuário), `docs/auth/CASOS_DE_USO.md` (versão final da fase 0: 21 UCs, 21 histórias, rastreabilidade dos achados) e `docs/auth/REVISAO_CASOS_DE_USO.md` (32 achados). **Fase 0 concluída. Fase 1A (backend do login) implementada, testada e commitada na branch `arch/v3` (`944091c`) em 2026-11-30, sem push — ver `PLANO_AUTH.md` §4. Próximo: fase 1B, só com o OK do usuário.**
 - **Tour de boas-vindas e ajuda (futuro, depende do login):** `docs/onboarding/TOUR_PLANEJAMENTO.md`.
 
 ### 4.3 Etapa 2 (nova direção visual) — ✅ implementada e no `main` (`f159401`, merge `e1f25e2`). Histórico abaixo.
@@ -215,11 +222,11 @@ Quando o usuário validar a última etapa que você fizer, **atualize este arqui
     - `audit.js`: o modal do dia agora abre pelo botão de dia do card "next 7 days" (`aria-label*="planning(s) due"`).
     - `extras.js` reescrito: mede a barra de baixo (abas cortadas ou fora da tela), o painel de som do topo, o modal do dia, o modal de novo ciclo, o popover de filtro e a página `/cycle/1`; imprime um resumo de problemas. Resultado: 12 grupos, 0 problemas.
   - HANDOFF atualizado para o estado real (seções 1, 2, 4.3, 4.4 e 6). Memória do projeto também atualizada.
-  - Commit a pedido do usuário ("Pode commitar"), só em `design/v2`: "Auditoria: extras medem a barra de baixo e a página do ciclo; HANDOFF com o estado real após o merge" (`39c94d5`).
+  - Commit a pedido do usuário ("Pode commitar"), em `design/v2`: "Auditoria: extras medem a barra de baixo e a página do ciclo; HANDOFF com o estado real após o merge" (`39c94d5`).
   - Push e merge a pedido do usuário ("Push e merge no main"): `origin/design/v2` = `39c94d5`; merge `055bf3d` no `main`, publicado (`e1f25e2..055bf3d`).
   - Correção deste HANDOFF para refletir o merge, a pedido do usuário ("Corrigir agora"): commit em `design/v2`.
   - Observação visual (não corrigida, decisão do usuário): em 320px o nome "Bank of Ideas" no topo aparece cortado ("Bank of Ide…").
-- **2026-11-30 — Claude Desktop (continuação): login, fases 0 e 1A.** Commitada a pedido do usuário ("Pode commitar"): `944091c` (backend) e o commit seguinte (docs), só em `design/v2`, sem push e sem merge no `main`.
+- **2026-11-30 — Claude Desktop (continuação): login, fases 0 e 1A.** Commitada a pedido do usuário ("Pode commitar"): `944091c` (backend) e `938a4a8` (docs), sem push e sem merge no `main`. Depois, a pedido do usuário, os dois foram movidos para a branch nova `arch/v3` (arquitetura e funcionalidades) e a `design/v2` voltou a `8e15b81` (igual ao GitHub).
   - Planejamento: `docs/auth/CASOS_DE_USO.md`, `REVISAO_CASOS_DE_USO.md` e `PLANO_AUTH.md`. O usuário aceitou as 10 decisões ("Aceito todas"). `docs/onboarding/TOUR_PLANEJAMENTO.md` registra o tour para o futuro.
   - Fase 1A (backend):
     - contas, sessões em cookie httpOnly, Argon2id, convite, reset por link, bloqueio, log de segurança, anonimizar e comandos `python -m cli`;

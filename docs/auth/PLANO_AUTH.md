@@ -1,6 +1,6 @@
 # Plano inicial — contas, login e perfis
 
-> Status: **decisões aceitas (2026-11-30). Fase 0 concluída. Fase 1A implementada, testada e commitada (backend, `944091c`, em `design/v2`, sem push) — detalhes em §4. Próximo: fase 1B, com o OK do usuário.**
+> Status: **decisões aceitas (2026-11-30). Fase 0 concluída. Fase 1A implementada, testada e commitada (backend, `944091c`, na branch `arch/v3`, sem push) — detalhes em §4. Próximo: fase 1B, com o OK do usuário.**
 > Autor: sessão do Claude Desktop, 2026-11-30.
 > Base: `CASOS_DE_USO.md` (18 casos de uso, 17 histórias, escrito por um agente) e `REVISAO_CASOS_DE_USO.md` (32 achados, revisor independente).
 > Interface e mensagens sempre em **inglês**, como o resto da plataforma.
@@ -79,7 +79,7 @@ Cada fase termina com build, testes (frontend e backend), auditoria de responsiv
 - **Nesta fase as rotas atuais continuam abertas**, para não quebrar o app enquanto o resto não existe.
 - Pronto quando: testes de hash, sessão (logout invalida no servidor, troca de senha encerra as outras sessões), token de uso único, limite de tentativas e mensagens que não revelam se o e-mail existe.
 
-**✅ Fase 1A feita em 2026-11-30 (commit `944091c` em `design/v2`, sem push).**
+**✅ Fase 1A feita em 2026-11-30 (commit `944091c` na branch `arch/v3`, sem push).**
 
 Arquivos novos:
 - `backend/app/`: `auth_config.py`, `auth_deps.py`, `cli.py`;
