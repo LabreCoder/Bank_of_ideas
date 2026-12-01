@@ -1,6 +1,6 @@
 # Plano inicial — contas, login e perfis
 
-> Status: **decisões aceitas (2026-11-30). Fase 0 concluída. Fase 1A implementada, testada e commitada (backend, `944091c`, na branch `arch/v3`, sem push) — detalhes em §4. Próximo: fase 1B, com o OK do usuário.**
+> Status: **decisões aceitas (2026-11-30). Fase 0 concluída. Fase 1A implementada, testada e commitada (backend, `944091c`, na branch `arch/v3`, sem push) — detalhes em §4. Próximo: fases 1B + 1C juntas — roteiro em `PROXIMO_PASSO_1B_1C.md`.**
 > Autor: sessão do Claude Desktop, 2026-11-30.
 > Base: `CASOS_DE_USO.md` (18 casos de uso, 17 histórias, escrito por um agente) e `REVISAO_CASOS_DE_USO.md` (32 achados, revisor independente).
 > Interface e mensagens sempre em **inglês**, como o resto da plataforma.

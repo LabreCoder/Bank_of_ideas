@@ -101,7 +101,7 @@ Estado: Etapas 1 e 2 **implementadas, aprovadas ("ficou incrível"), commitadas 
 - **Etapa 3 (funcionalidades, precisam de decisão e algumas de backend):** ideias esquecidas e revisão semanal (precisam de `updated_at`/histórico), captura rápida (`owner_id` obrigatório), modo foco, relações entre ideias.
 - **Manutenção pequena:** trocar `HTTP_422_UNPROCESSABLE_ENTITY` por `HTTP_422_UNPROCESSABLE_CONTENT` em `backend/app/routes/cycle.py:43`; apagar branches remotas antigas `new-design` e `updates/functions` (só com pedido).
 - A auditoria completa (`audit.js`) agora leva mais de 10 min — rode em segundo plano.
-- **Contas, login e perfis (novo foco, 2026-11-30, só planejamento):** `docs/auth/PLANO_AUTH.md` (plano em fases; as 10 decisões foram **aceitas** pelo usuário), `docs/auth/CASOS_DE_USO.md` (versão final da fase 0: 21 UCs, 21 histórias, rastreabilidade dos achados) e `docs/auth/REVISAO_CASOS_DE_USO.md` (32 achados). **Fase 0 concluída. Fase 1A (backend do login) implementada, testada e commitada na branch `arch/v3` (`944091c`) em 2026-11-30, sem push — ver `PLANO_AUTH.md` §4. Próximo: fase 1B, só com o OK do usuário.**
+- **Contas, login e perfis (novo foco, 2026-11-30, só planejamento):** `docs/auth/PLANO_AUTH.md` (plano em fases; as 10 decisões foram **aceitas** pelo usuário), `docs/auth/CASOS_DE_USO.md` (versão final da fase 0: 21 UCs, 21 histórias, rastreabilidade dos achados) e `docs/auth/REVISAO_CASOS_DE_USO.md` (32 achados). **Fase 0 concluída. Fase 1A (backend do login) implementada, testada e commitada na branch `arch/v3` (`944091c`) em 2026-11-30, sem push — ver `PLANO_AUTH.md` §4. **Próximo: fases 1B + 1C juntas (login exigido + telas), roteiro em `docs/auth/PROXIMO_PASSO_1B_1C.md`; começar só com o OK do usuário.**
 - **Tour de boas-vindas e ajuda (futuro, depende do login):** `docs/onboarding/TOUR_PLANEJAMENTO.md`.
 
 ### 4.3 Etapa 2 (nova direção visual) — ✅ implementada e no `main` (`f159401`, merge `e1f25e2`). Histórico abaixo.
@@ -238,3 +238,7 @@ Quando o usuário validar a última etapa que você fizer, **atualize este arqui
     Detalhes e desvios em `PLANO_AUTH.md` §4.
   - Imagem da API reconstruída (`argon2-cffi`). Frontend não foi alterado.
   - Pendente: push/merge (só com pedido); fase 1B (visibilidade por usuário e login exigido em todas as rotas) junto com a 1C (telas), para o app não ficar inacessível no meio.
+- **2026-11-30 — Claude Desktop (continuação): teste prático da `arch/v3` e roteiro do próximo passo.**
+  - Teste no navegador em http://localhost:5173: telas iguais e sem erros; fluxo de login completo funcionando pelo proxy do Vite (detalhes na conversa). As contas de teste `qa-*@example.test` e os owners 3 e 4 foram apagados, e o banco local voltou a 0 contas, com os mesmos dados de antes.
+  - Escrito `docs/auth/PROXIMO_PASSO_1B_1C.md`: o que fazer no backend (1B) e no frontend (1C), arquivo por arquivo, com os textos de tela e o "pronto quando".
+  - Commitado a pedido do usuário ("pode commitar"), na `arch/v3`. Em seguida o usuário autorizou começar 1B + 1C.
