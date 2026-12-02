@@ -143,7 +143,7 @@ export default function CategoriesPanel() {
 
         {/* Formulário de criação (só admin) */}
         {isAdmin && (
-        <>
+        <div data-tour="category-add">
         <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-center">
           <Input
             type="text"
@@ -174,7 +174,7 @@ export default function CategoriesPanel() {
           <CategoryColorPicker label="Color for the new category" value={newDraft.color} onChange={(color) => setNewDraft((d) => ({ ...d, color }))} />
         </div>
         <p className="mt-2 text-xs text-ui-text-muted">Description: up to {DESCRIPTION_MAX} characters. "Automatic" picks a color for you.</p>
-        </>
+        </div>
         )}
 
         {error && (

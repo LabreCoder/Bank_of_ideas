@@ -5,14 +5,19 @@ import MobileTabBar from "../components/MobileTabBar.jsx";
 import NoticeBanner from "../components/auth/NoticeBanner.jsx";
 import SessionExpiredModal from "../components/auth/SessionExpiredModal.jsx";
 import { useAuth } from "../context/AuthContext";
+import { OnboardingProvider } from "../context/OnboardingContext";
+import WelcomeDialog from "../components/onboarding/WelcomeDialog.jsx";
+import Coachmark from "../components/onboarding/Coachmark.jsx";
 
 // This layout wraps every page. <Outlet /> is where React Router
 // renders whichever page component matches the current URL
 // (Dashboard, Ideas, Planning or Settings).
 export default function MainLayout() {
   // Admin trocou "Everyone / Only mine": a key remonta a página e as listas são buscadas de novo.
-  const { scope } = useAuth();
+  const { scope, user } = useAuth();
   return (
+    // Tour de boas-vindas (v1): estado por conta (key = user.id: outra conta, outro tour).
+    <OnboardingProvider key={user?.id ?? "anon"}>
     <div className="min-h-screen bg-ui-page text-ui-text-primary">
       {/* Acessibilidade: primeiro item do Tab. Invisível até receber foco;
           leva direto ao conteúdo sem passar pela navegação do topo. */}
@@ -39,6 +44,9 @@ export default function MainLayout() {
       <MobileTabBar />
       <AmbientAudio />
       <SessionExpiredModal />
+      <WelcomeDialog />
+      <Coachmark />
     </div>
+    </OnboardingProvider>
   );
 }

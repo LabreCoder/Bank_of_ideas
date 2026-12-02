@@ -25,12 +25,14 @@ function DueLabel({ dueDate, stage }) {
 }
 
 // Cartão da ideia (Etapa 2): borda/preenchimento mostram o estágio de maturidade.
-export default function IdeaCard({ idea, stage, planningStatus, dueDate, categoryColor, onOpen }) {
+// `data-tour` (opcional): alvo do tour de boas-vindas (a lista passa só no primeiro card).
+export default function IdeaCard({ idea, stage, planningStatus, dueDate, categoryColor, onOpen, "data-tour": dataTour }) {
   return (
     <button
       type="button"
       onClick={() => onOpen(idea)}
       data-stage={stage}
+      data-tour={dataTour}
       className={`${stageCardClass(stage, { inactive: !idea.is_active })} flex flex-col items-stretch gap-2.5 p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-600`}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

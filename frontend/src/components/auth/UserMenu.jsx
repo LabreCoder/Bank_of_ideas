@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useOnboarding } from "../../context/OnboardingContext";
 
 function initials(name, email) {
   const source = (name || email || "?").trim();
@@ -14,6 +15,7 @@ function initials(name, email) {
 // continua só com os 5 módulos.
 export default function UserMenu() {
   const { user, isAdmin, signOut } = useAuth();
+  const onboarding = useOnboarding();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [signOutError, setSignOutError] = useState(null);
@@ -92,6 +94,33 @@ export default function UserMenu() {
             >
               Users
             </Link>
+          )}
+          {/* Tour de boas-vindas (v1, D-03): reabrir a lista ou recomeçar o tour. */}
+          {onboarding?.data && (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onboarding.showList();
+                }}
+                className="block w-full rounded-md px-3 py-2 text-left text-sm text-ui-text-secondary hover:bg-ui-surface-2 hover:text-ui-text-primary"
+              >
+                Getting started
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onboarding.restart();
+                }}
+                className="block w-full rounded-md px-3 py-2 text-left text-sm text-ui-text-secondary hover:bg-ui-surface-2 hover:text-ui-text-primary"
+              >
+                Restart tour
+              </button>
+            </>
           )}
           <button
             type="button"

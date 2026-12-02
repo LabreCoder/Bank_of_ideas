@@ -206,7 +206,7 @@ export default function Cycles() {
               Assign old cycles
             </Button>
           )}
-          <Button onClick={() => setIsCreateOpen(true)} className="shrink-0">
+          <Button onClick={() => setIsCreateOpen(true)} className="shrink-0" data-tour="new-cycle">
             + New Cycle
           </Button>
         </div>
@@ -233,8 +233,11 @@ export default function Cycles() {
       {loading ? (
         <p className="text-sm text-ui-text-muted">Loading cycles...</p>
       ) : cycles.length === 0 ? (
-        <div className="text-center py-12 bg-ui-surface-2 rounded-lg border border-dashed border-ui-border">
-          <p className="text-sm text-ui-text-muted">No cycles created yet.</p>
+        <div className="text-center py-12 px-4 bg-ui-surface-2 rounded-lg border border-dashed border-ui-border">
+          <p className="text-sm font-medium text-ui-text-secondary">No cycles yet</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-ui-text-muted">
+            A cycle groups the plannings you want to ship in the same stretch of time — a sprint, a month, a quarter.
+          </p>
         </div>
       ) : (
         <>

@@ -10,7 +10,7 @@ import IdeaDetailPanel from "../components/Ideas/IdeaDetailPanel";
 import IdeaFilterBar from "../components/Filters/IdeaFilterBar";
 import NotFoundMessage from "../components/Default/NotFoundMessage";
 import ScopeToggle from "../components/auth/ScopeToggle";
-import { Button, StageGlyph } from "../components/ui";
+import { Button, ButtonLink, StageGlyph } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { buildCategoryColorMap, getCategoryColor } from "../utils/categoryColors";
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
@@ -28,6 +28,40 @@ function filtersFromParams(params) {
   if (owner && /^\d+$/.test(owner)) start.ownerId = owner;
   if (start.categoryId || start.ownerId) start.active = "";
   return start;
+}
+
+// M4 — estado vazio que ensina (docs/onboarding/ESPECIFICACAO_TOUR.md §2.4).
+// kind: "none" (nenhuma ideia, sem filtros) | "inactive" (só há ideias inativas e
+// "Show inactive" está desligado) | "filtered" (os filtros esconderam tudo).
+function IdeasEmptyState({ kind, onClearFilters }) {
+  if (kind === "none") {
+    return (
+      <div className="text-center text-ui-text-muted py-20">
+        <p className="font-medium text-ui-text-secondary">No ideas yet</p>
+        <p className="mx-auto mt-1 max-w-md text-sm">
+          Capture anything worth exploring — a video series, a feature, a post. A name is enough to start.
+        </p>
+        <ButtonLink to="/ideas/new" className="mt-4">
+          + New idea
+        </ButtonLink>
+      </div>
+    );
+  }
+  if (kind === "inactive") {
+    return (
+      <div className="text-center text-ui-text-muted py-20">
+        All your ideas are inactive. Turn on Show inactive to see them.
+      </div>
+    );
+  }
+  return (
+    <div className="text-center text-ui-text-muted py-20">
+      <p className="mb-3">No ideas found with the current filters.</p>
+      <Button variant="accent-text" size="inline" onClick={onClearFilters}>
+        Clear filters
+      </Button>
+    </div>
+  );
 }
 
 // D02: lista (/ideas), criação (/ideas/new) e detalhe (/ideas/:id) vêm da URL.
@@ -144,6 +178,20 @@ export default function Ideas() {
       return matchesIdeaFilters(idea, filters);
     });
   }, [ideas, activeTab, filters, statusByIdea]);
+
+  // Qual estado vazio mostrar quando a lista filtrada fica vazia (M4).
+  const hasFilters = activeCount > 0 || activeTab !== "All";
+  const emptyKind =
+    ideas.length === 0 && !hasFilters
+      ? "none"
+      : ideas.length > 0 && filters.active === "true" && ideas.every((i) => !i.is_active)
+        ? "inactive"
+        : "filtered";
+  // "Clear filters" do estado vazio também volta a aba de estágio para "All".
+  const clearAllFilters = () => {
+    resetFilters();
+    setActiveTab("All");
+  };
 
   // Subtítulo vivo (só ideias ativas; rascunhos = aguardando um plano)
   const summary = useMemo(() => {
@@ -271,12 +319,13 @@ export default function Ideas() {
       {loading ? (
         <div className="text-center text-ui-text-muted py-20">Loading ideas...</div>
       ) : filteredIdeas.length === 0 ? (
-        <div className="text-center text-ui-text-muted py-20">No ideas found with the current filters.</div>
+        <IdeasEmptyState kind={emptyKind} onClearFilters={clearAllFilters} />
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredIdeas.map((idea) => (
+          {filteredIdeas.map((idea, index) => (
             <IdeaCard
               key={idea.id}
+              data-tour={index === 0 ? "idea-card" : undefined}
               idea={idea}
               stage={stageOf(idea)}
               planningStatus={statusByIdea.get(idea.id)}

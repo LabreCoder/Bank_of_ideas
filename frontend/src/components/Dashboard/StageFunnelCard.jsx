@@ -1,11 +1,17 @@
 import { Link } from "react-router-dom";
 import { StageChip } from "../ui";
+import HelpTip from "../onboarding/HelpTip";
 
 export default function StageFunnelCard({ funnel }) {
   return (
-    <section className="panel" aria-labelledby="funnel-title">
+    <section className="panel" aria-labelledby="funnel-title" data-tour="stage-funnel">
       <h3 id="funnel-title" className="panel-title">
-        From draft to shipped <small>where each idea stands</small>
+        From draft to shipped
+        <HelpTip label="About the stages">
+          Draft: no plan yet. Shaping: planned, not started. In progress: being produced. Shipped: done. The stage
+          follows the planning&apos;s status — you never set it by hand.
+        </HelpTip>
+        <small>where each idea stands</small>
         <Link to="/ideas" className="ml-auto text-xs font-normal text-ui-accent hover:underline">
           Explore ideas &rarr;
         </Link>

@@ -168,7 +168,7 @@ export default function OwnersPanel({ onInvite }) {
         ) : owners.length === 0 ? (
           <p className="text-sm text-ui-text-muted">No owners yet.</p>
         ) : (
-          <ul className="divide-y divide-ui-border">
+          <ul className="divide-y divide-ui-border" data-tour="owners">
             {owners.map((o) => (
               <li key={o.id} className="py-2.5">
                 {editingId === o.id ? (

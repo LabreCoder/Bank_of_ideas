@@ -173,7 +173,7 @@ export default function PlanningFormPanel({
           </div>
 
           {/* ---- Initial checklist (full width) ---- */}
-          <div className="border-t border-ui-border p-4 md:p-6">
+          <div className="border-t border-ui-border p-4 md:p-6" data-tour="planning-checklist">
             <div className="flex items-center gap-2 mb-3">
               <h2 className="text-sm font-semibold text-ui-text-primary">Initial checklist</h2>
               <Badge toneClass="border-ui-border text-ui-text-muted">

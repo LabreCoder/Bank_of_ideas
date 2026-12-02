@@ -80,3 +80,48 @@ O revisor mostrou que o pacote completo da especificação (balões dentro de ga
 - **Ferramenta:** `docs/redesign/responsive-audit/*`.
 
 Nada fora dessa lista sem avisar.
+
+## 7. Execução da v1 (2026-12-01, sessão do Claude Desktop)
+
+**Pré-requisito:** o login 1B + 1C foi commitado na `arch/v3` (`8edd5c2` backend, `603d8da` frontend) e trazido para a `arch/v3-tour` por fast-forward.
+
+**Backend:**
+- `models/onboarding.py` e migração `0005_onboarding` (tabela `user_onboarding`, apagada junto com a conta);
+- `services/onboarding_service.py`, com os fatos calculados só sobre os dados da própria pessoa e o "done" fixo quando o fato é visto;
+- `schemas/onboarding.py`;
+- `GET/PUT /auth/me/onboarding` em `routes/auth.py`;
+- `tests/test_onboarding.py`: 14 testes, incluindo passos que não reabrem, isolamento entre contas, cascata e duas abas ao mesmo tempo. **168 testes passando.**
+
+**Frontend:**
+- `context/OnboardingContext.jsx` e `services/onboarding.js`;
+- `components/onboarding/`: `steps.js` (textos, telas e alvos), `WelcomeDialog`, `GettingStarted`, `Coachmark` (balão e ponte) e `HelpTip`;
+- menu do usuário com "Getting started" e "Restart tour";
+- `api.js` avisa o tour depois de cada criação ou edição;
+- alvos `data-tour`, estados vazios (Ideas, Planning, Cycles, ciclo) e 3 (?) (estágios, régua do ciclo, "Overdue").
+
+**Verificação:**
+- **Teste prático na prévia (http://localhost:5174, banco próprio):**
+  - as boas-vindas reconhecem 3 passos já feitos por um owner com dados;
+  - a ponte "Let's go" leva à tela do passo e o balão aponta o alvo;
+  - o passo do ciclo conclui sozinho;
+  - "Got it" avança;
+  - trocar a cor de destaque conclui o passo de aparência;
+  - "Pause tour" e "Restart tour" funcionam.
+- **Revisão independente do código:** 1 achado alto, 6 médios e 6 baixos. Corrigidos:
+  - passo bloqueado pode ser pulado na lista (o tour sempre termina);
+  - "Getting started" funciona depois de "Dismiss";
+  - Esc e ✕ fecham só o balão e devolvem o foco;
+  - o tour relê ao trocar de `?tab=` e depois de cada criação ou edição;
+  - o passo do ciclo vale dentro de `/cycle/:id` ("Add to cycle");
+  - celular: balão com altura máxima e espaço reservado no fim da página;
+  - leitura travada recarrega a linha (`populate_existing`);
+  - cadeia de passos bloqueados;
+  - respostas fora de ordem são descartadas;
+  - o (?) fica dentro da tela e abre para cima perto do pé;
+  - o texto de "Overdue" muda para quem só lê o ciclo;
+  - frase para o admin: "The tour counts your own work…".
+- **Não corrigido (baixo):**
+  - o (?) dentro do título entra no nome acessível da seção;
+  - a busca do alvo desiste em 3 s em página muito lenta (mostra uma dica);
+  - se gravar o passo T-07 falhar, a troca de tema não é reenviada.
+- **Ficaram para a v2 (seção 2):** balão dentro de gaveta/modal, ordem dinâmica dos passos, demais estados vazios e (?).

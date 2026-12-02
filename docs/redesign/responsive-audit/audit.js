@@ -7,10 +7,12 @@ const BASE = process.env.BASE || "http://172.19.0.4:5173";
 const OUT = path.join(__dirname, "shots");
 fs.mkdirSync(OUT, { recursive: true });
 
-function apiResponse(url, method, body) {
+function apiResponse(url, method, body, pg = {}) {
   const p = new URL(url).pathname.replace(/^\/api/, "");
   // Login (1C): sessão simulada de admin; o token dos links é sempre "válido".
   if (p === "/auth/token/check") return { email: fx.me.email, name: fx.me.name };
+  // Tour (v1): progresso simulado (GET e PUT devolvem o mesmo formato).
+  if (p === "/auth/me/onboarding") return pg.onboarding === "new" ? fx.onboardingNew : fx.onboarding;
   if (method === "GET") {
     if (p === "/auth/me") return fx.me;
     if (p === "/auth/status") return { admin_exists: true };
@@ -54,6 +56,9 @@ const PAGES = [
   { name: "accept-invite", url: "/accept-invite#token=audit-token", anonymous: true },
   { name: "reset-password", url: "/reset-password#token=audit-token", anonymous: true },
   { name: "forgot-password", url: "/forgot-password", anonymous: true },
+  // Tour (v1): boas-vindas (as demais telas já mostram a lista e o balão/ponte).
+  { name: "tour-welcome", url: "/dashboard", onboarding: "new" },
+  { name: "tour-show-me-category", url: "/settings?tab=appearance" },
 ];
 
 const WIDTHS = [320, 375, 414, 768, 1024, 1280, 1440, 1920];
@@ -158,7 +163,7 @@ function measure() {
           await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ detail: "Not signed in." }) });
           return;
         }
-        const body = apiResponse(req.url(), req.method(), req.postData());
+        const body = apiResponse(req.url(), req.method(), req.postData(), pg);
         await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body ?? {}) });
       });
       // block audio

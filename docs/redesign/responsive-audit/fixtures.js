@@ -92,4 +92,22 @@ const authEvents = [
   { id: 1, at: "2026-11-20T09:00:00Z", event: "admin_created", actor: "cli", target: me.email, ip: null, user_agent: null, details: null },
 ];
 
-module.exports = { categories, owners, ideas, plannings, cycles, me, users, authEvents };
+// Tour (v1): progresso simulado. "running" mostra a lista no Dashboard e o balão/ponte
+// em todas as telas; "new" mostra as boas-vindas.
+const onboardingSteps = [
+  { id: "T-01", kind: "do", state: "done", reason: null },
+  { id: "T-02", kind: "do", state: "todo", reason: null },
+  { id: "T-03", kind: "do", state: "blocked", reason: "Create a planning first." },
+  { id: "T-04", kind: "read", state: "todo", reason: null },
+  { id: "T-06", kind: "do", state: "skipped", reason: null },
+  { id: "T-07", kind: "confirm", state: "todo", reason: null },
+  { id: "T-08", kind: "confirm", state: "todo", reason: null },
+  { id: "T-09", kind: "read", state: "todo", reason: null },
+];
+const onboarding = {
+  status: "running", welcome_seen: true, checklist_hidden: false, role: "admin",
+  steps: onboardingSteps, done: 1, resolved: 2, total: 8, all_resolved: false, facts: {},
+};
+const onboardingNew = { ...onboarding, status: "new", welcome_seen: false };
+
+module.exports = { categories, owners, ideas, plannings, cycles, me, users, authEvents, onboarding, onboardingNew };

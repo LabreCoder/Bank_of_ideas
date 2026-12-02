@@ -39,7 +39,7 @@ export default function ThemePanel() {
       <div className="grid gap-6">
         <p className="text-sm text-ui-text-muted">Light and dark mode: use the sun/moon switch in the top bar.</p>
 
-        <div role="radiogroup" aria-labelledby="settings-theme-heading">
+        <div role="radiogroup" aria-labelledby="settings-theme-heading" data-tour="appearance">
           <h4 id="settings-theme-heading" className="text-[13px] font-medium text-ui-text-primary">
             Accent color
           </h4>

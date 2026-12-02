@@ -27,6 +27,8 @@ from schemas.auth import (
 )
 from services import auth_service as auth
 from services import user_service
+from services import onboarding_service
+from schemas.onboarding import OnboardingResponse, OnboardingUpdate
 
 router = APIRouter(prefix="/auth", tags=["Auth"], dependencies=[Depends(csrf_protect)])
 
@@ -124,3 +126,27 @@ def reset_password(payload: ResetPasswordRequest, request: Request, response: Re
                                     request_meta(request), session_cookie(request))
     set_session_cookie(response, raw, persistent=False)
     return LoginResponse(user=_me(db, user), notices=["Your password was changed."])
+
+
+# ---------------------------------------------------------------- tour (v1)
+# docs/onboarding/PLANO_TOUR.md: progresso do tour de boas-vindas da própria conta.
+# Não existe rota para ler o tour de outra pessoa.
+
+
+@router.get("/me/onboarding", response_model=OnboardingResponse)
+def get_onboarding(user: AppUser = Depends(current_user), db: Session = Depends(get_db)):
+    return onboarding_service.get_onboarding(db, user)
+
+
+@router.put("/me/onboarding", response_model=OnboardingResponse)
+def update_onboarding(payload: OnboardingUpdate, user: AppUser = Depends(current_user),
+                      db: Session = Depends(get_db)):
+    return onboarding_service.update_onboarding(
+        db,
+        user,
+        status_value=payload.status,
+        welcome_seen=payload.welcome_seen,
+        checklist_hidden=payload.checklist_hidden,
+        steps=payload.steps,
+        restart=payload.restart,
+    )

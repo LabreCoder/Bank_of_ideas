@@ -6,6 +6,7 @@ import { useAuth } from "../../context/AuthContext";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import CycleProgressRing from "./CycleProgressRing";
 import CycleRuler from "./CycleRuler";
+import HelpTip from "../onboarding/HelpTip";
 import { cycleOwnerLabel, hiddenPlanningsLabel, readOnlyCycleMessage } from "./cycleOwner";
 import { Badge, Button, Input, Label, Select, StageGlyph, Textarea } from "../ui";
 import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
@@ -337,9 +338,18 @@ export default function CycleDetailPage({
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ui-text-secondary">
             <Badge toneClass={statusClass}>{cycle.status}</Badge>
             {cycle.is_overdue && (
-              <Badge toneClass={CYCLE_OVERDUE_STYLE} title="The end date has passed and the cycle is not finished">
-                {CYCLE_OVERDUE_LABEL}
-              </Badge>
+              <span className="inline-flex items-center gap-1">
+                <Badge toneClass={CYCLE_OVERDUE_STYLE} title="The end date has passed and the cycle is not finished">
+                  {CYCLE_OVERDUE_LABEL}
+                </Badge>
+                <HelpTip label="What does Overdue mean?">
+                  The cycle&apos;s end date has passed and it isn&apos;t finished. A cycle finishes when all the plannings
+                  you can see in it are completed or cancelled; a cycle with no plannings never finishes.{" "}
+                  {readOnly
+                    ? "Only the cycle's owner can move its end date."
+                    : "Finish them or move the end date."}
+                </HelpTip>
+              </span>
             )}
             <span className="num">{cyclePeriodLabel(cycle)}</span>
             <span>{cycleTimeLabel(cycle)}</span>
@@ -375,7 +385,12 @@ export default function CycleDetailPage({
 
       <section className="panel" aria-labelledby={`${fieldId}-ruler`}>
         <h3 id={`${fieldId}-ruler`} className="panel-title">
-          Cycle ruler <small>due dates across the period</small>
+          Cycle ruler
+          <HelpTip label="About the cycle ruler">
+            The bar runs from the cycle&apos;s start to its end and fills up to today. Each pin is a planning&apos;s due
+            date; red pins fall outside the cycle.
+          </HelpTip>
+          <small>due dates across the period</small>
         </h3>
         <div className="p-4">
           <CycleRuler cycle={cycle} />
@@ -405,6 +420,9 @@ export default function CycleDetailPage({
             {bound.length === 0 ? (
               <p className="rounded-md border border-dashed border-ui-border p-4 text-center text-sm text-ui-text-muted">
                 {hiddenCount > 0 ? "No plannings you can see in this cycle." : "No plannings bound to this cycle yet."}
+                {hiddenCount === 0 && !readOnly && (
+                  <span className="mt-1 block">Pick one below and press Add to cycle.</span>
+                )}
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -480,7 +498,7 @@ export default function CycleDetailPage({
             )}
 
             {!readOnly && (
-              <div className="flex flex-col gap-2 border-t border-ui-border pt-4">
+              <div data-tour="cycle-add-planning" className="flex flex-col gap-2 border-t border-ui-border pt-4">
                 <div className="flex gap-2">
                   <Select
                     value={selectedPlanningId}

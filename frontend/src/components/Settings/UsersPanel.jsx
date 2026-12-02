@@ -430,6 +430,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
             <Button
               variant="primary"
               size="md"
+              data-tour="invite-user"
               onClick={() => {
                 setInviteError(null);
                 setInviteOpen(true);

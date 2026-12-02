@@ -254,3 +254,16 @@ Quando o usuário validar a última etapa que você fizer, **atualize este arqui
     - Já existe `docs/onboarding/ESPECIFICACAO_TOUR.md`; a revisão independente está em andamento.
     - A implementação do tour só começa depois que o login (1B/1C) for commitado na `arch/v3` e trazido para a `arch/v3-tour`.
     - Os containers têm nomes fixos no `docker-compose.yml`, então as duas pastas não sobem ao mesmo tempo.
+- **2026-12-01 — Claude Desktop: login commitado e tour v1 feito.** O usuário pediu: "pode executar… deixar numa branch separada", e vai apontar depois o que não concordar.
+  - **`arch/v3`** (pasta `Bank_of_ideas`): login 1B + 1C commitado **localmente**, `8edd5c2` (backend) e `603d8da` (frontend). Sem push.
+  - **`arch/v3-tour`** (worktree `..\Bank_of_ideas-tour`), a partir da `arch/v3`:
+    - `b069c85`: especificação, revisão e plano do tour;
+    - o commit seguinte: tour v1 (backend + frontend). Sem push.
+    - Detalhes em `docs/onboarding/PLANO_TOUR.md` §7.
+  - **Índice de toda a documentação:** `docs/INDICE.md`, só nesta branch.
+  - **Prévia do tour:** `docs/onboarding/preview-tour.ps1 up` sobe banco, API e frontend próprios em http://localhost:5174 (containers `boi_tour_*`). Não interfere no app da porta 5173.
+  - **Testes do backend da branch do tour:** rodar num container avulso apontando o `DB_HOST` para o **IP** do `bank_ideas_db`; o DNS da rede do Docker não resolveu `db` para containers avulsos nesta máquina.
+  - **Próximo:**
+    - o usuário revisa os resumos e os documentos;
+    - depois, merge da `arch/v3-tour` na `arch/v3` e, com pedido, push e `main`.
+    - Para isso, a migração `0005_onboarding` precisa ser aplicada no banco principal (a API da pasta principal aplica sozinha ao subir com o código da v3-tour).

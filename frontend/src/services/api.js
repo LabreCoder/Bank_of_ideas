@@ -25,6 +25,14 @@ export function setListScope(scope) {
   listScope = scope === "mine" ? "mine" : "all";
 }
 
+// Tour (v1): avisa quando uma criação/edição deu certo, para o tour reler o
+// progresso sem a pessoa precisar trocar de página (revisão do tour, achado 4).
+let mutationListener = null;
+
+export function setMutationListener(listener) {
+  mutationListener = listener;
+}
+
 const PUBLIC_AUTH_PATHS = new Set([
   "/auth/login",
   "/auth/status",
@@ -83,6 +91,8 @@ async function request(path, options = {}) {
     error.detail = detail;
     throw error;
   }
+
+  if (method !== "GET" && mutationListener && !path.startsWith("/auth/")) mutationListener();
 
   if (res.status === 204) return null;
   return res.json();

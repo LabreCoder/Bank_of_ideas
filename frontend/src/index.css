@@ -280,3 +280,20 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Tour de boas-vindas (v1): contorno do elemento que o balão aponta.
+   ui-accent-strong tem contraste suficiente nos 10 temas × 2 modos (RT-07);
+   não briga com o contorno de foco do teclado. */
+.tour-target:not(:focus-visible) {
+  outline: 2px solid rgb(var(--color-ui-accent-strong));
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* Tour (v1), celular: espaço no fim da página enquanto o balão fica fixo embaixo,
+   para ele não cobrir o botão final do formulário do passo. */
+@media (max-width: 767px) {
+  body.tour-balloon-open main#main {
+    padding-bottom: 50vh;
+  }
+}

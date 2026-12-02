@@ -11,7 +11,7 @@ import PlanningDetailPanel from "../components/Planning/PlanningDetailPanel";
 import IdeaFilterBar from "../components/Filters/IdeaFilterBar";
 import NotFoundMessage from "../components/Default/NotFoundMessage";
 import ScopeToggle from "../components/auth/ScopeToggle";
-import { Button, Card } from "../components/ui";
+import { Button, ButtonLink, Card } from "../components/ui";
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
 import { useGoBack } from "../hooks/useGoBack";
 import { matchesIdeaFilters } from "../utils/ideaFilters";
@@ -145,6 +145,9 @@ export default function Planning() {
         : basePlannings.filter((p) => stageFromPlanningStatus(p.status) === activeTab),
     [basePlannings, activeTab]
   );
+
+  // Estado vazio que ensina só quando não há plannings nem filtros (aba, ideia ou ?cycle=).
+  const hasFilters = activeCount > 0 || activeTab !== "All" || Boolean(cycleFilterId);
 
   // Subtítulo vivo: total e o próximo prazo entre os plannings em aberto.
   const subtitle = useMemo(() => {
@@ -311,6 +314,15 @@ export default function Planning() {
       {loading ? (
         <Card className="h-96 flex items-center justify-center text-ui-text-muted">
           Loading plannings...
+        </Card>
+      ) : filteredPlannings.length === 0 && plannings.length === 0 && !hasFilters ? (
+        // M4 — estado vazio que ensina (docs/onboarding/ESPECIFICACAO_TOUR.md §2.4).
+        <Card className="h-96 flex flex-col items-center justify-center text-center text-ui-text-muted">
+          <p className="font-medium text-ui-text-secondary">No plannings yet</p>
+          <p className="mt-1 max-w-md text-sm">A planning turns an idea into dated steps.</p>
+          <ButtonLink to="/planning/new" className="mt-4">
+            + New Planning
+          </ButtonLink>
         </Card>
       ) : filteredPlannings.length === 0 ? (
         <Card className="h-96 flex items-center justify-center text-ui-text-muted">

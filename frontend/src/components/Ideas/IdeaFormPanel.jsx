@@ -78,7 +78,7 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
           <div className="flex flex-col gap-6">
             <h2 className="text-[15px] font-semibold text-ui-text-primary">Idea</h2>
             
-            <div>
+            <div data-tour="idea-name">
               <Label htmlFor={`${fieldId}-name`}>Name</Label>
               <Input id={`${fieldId}-name`}
                 type="text"

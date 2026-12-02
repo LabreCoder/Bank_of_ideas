@@ -15,6 +15,7 @@ import NextDaysCard from "../components/Dashboard/NextDaysCard";
 import IntensityCard from "../components/Dashboard/IntensityCard";
 import EmptyWeekCard from "../components/Dashboard/EmptyWeekCard";
 import CollapsibleSection from "../components/Dashboard/CollapsibleSection";
+import GettingStarted from "../components/onboarding/GettingStarted";
 import { buildCategoryColorMap } from "../utils/categoryColors";
 import {
   CYCLE_FILTER_ALL,
@@ -142,6 +143,9 @@ export default function Dashboard() {
         onNewIdea={handleNewIdea}
         subtitle={subtitle}
       />
+
+      {/* Tour de boas-vindas (v1): some sozinha quando o tour termina ou a pessoa esconde a lista. */}
+      <GettingStarted />
 
       {error && (
         <div className="bg-status-red-bg border border-status-red-border text-status-red-fg text-sm rounded-md p-3">

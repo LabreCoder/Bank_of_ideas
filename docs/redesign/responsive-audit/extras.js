@@ -18,6 +18,8 @@ function api(url, method, body) {
     "/cycle/": fx.cycles,
     // Login (1C): sessão simulada de admin.
     "/auth/me": fx.me, "/auth/status": { admin_exists: true }, "/users/": fx.users, "/auth-events/": fx.authEvents,
+    // Tour (v1): lista e balão/ponte presentes em todas as telas.
+    "/auth/me/onboarding": fx.onboarding,
   };
   if (map[p]) return map[p];
   let m;
