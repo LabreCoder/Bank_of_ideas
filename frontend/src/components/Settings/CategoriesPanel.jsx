@@ -3,6 +3,7 @@ import ConfirmDialog from "../Default/ConfirmDialog";
 import InUseNotice from "./InUseNotice";
 import CategoryColorPicker from "./CategoryColorPicker";
 import { categoriesApi } from "../../services/categories";
+import { useAuth } from "../../context/AuthContext";
 import { buildCategoryColorMap, getCategoryColor } from "../../utils/categoryColors";
 import { Button, IconButton, Input, Label } from "../ui";
 
@@ -28,7 +29,12 @@ function TrashIcon() {
   );
 }
 
+// UC-21: categorias são compartilhadas; só admin cria, edita e remove. Para
+// member o painel fica só leitura, com a trava explicada na tela.
+const CATEGORIES_READ_ONLY_NOTE = "Categories are shared by everyone. Only admins can add or change them.";
+
 export default function CategoriesPanel() {
+  const { isAdmin } = useAuth();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -129,7 +135,15 @@ export default function CategoriesPanel() {
       </h3>
 
       <div className="p-4">
-        {/* Formulário de criação */}
+        {!isAdmin && (
+          <p className="mb-3 rounded-md border border-ui-border bg-ui-surface-2 p-3 text-sm text-ui-text-secondary">
+            {CATEGORIES_READ_ONLY_NOTE}
+          </p>
+        )}
+
+        {/* Formulário de criação (só admin) */}
+        {isAdmin && (
+        <>
         <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-center">
           <Input
             type="text"
@@ -160,6 +174,8 @@ export default function CategoriesPanel() {
           <CategoryColorPicker label="Color for the new category" value={newDraft.color} onChange={(color) => setNewDraft((d) => ({ ...d, color }))} />
         </div>
         <p className="mt-2 text-xs text-ui-text-muted">Description: up to {DESCRIPTION_MAX} characters. "Automatic" picks a color for you.</p>
+        </>
+        )}
 
         {error && (
           <p role="alert" className="mt-3 text-sm text-status-red-fg">
@@ -179,7 +195,7 @@ export default function CategoriesPanel() {
           <ul className="divide-y divide-ui-border">
             {categories.map((c) => (
               <li key={c.id} className="py-2.5">
-                {editingId === c.id ? (
+                {isAdmin && editingId === c.id ? (
                   <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-start">
                     <div>
                       <Label htmlFor={`cat-name-${c.id}`} size="sm">
@@ -251,14 +267,16 @@ export default function CategoriesPanel() {
                         {c.description || "No description"}
                       </p>
                     </div>
-                    <div className="flex shrink-0 gap-1">
-                      <IconButton label={`Edit ${c.name}`} tone="accent" size="md" onClick={() => startEditing(c)}>
-                        <PencilIcon />
-                      </IconButton>
-                      <IconButton label={`Remove ${c.name}`} tone="danger" size="md" onClick={() => setPendingDelete(c)}>
-                        <TrashIcon />
-                      </IconButton>
-                    </div>
+                    {isAdmin && (
+                      <div className="flex shrink-0 gap-1">
+                        <IconButton label={`Edit ${c.name}`} tone="accent" size="md" onClick={() => startEditing(c)}>
+                          <PencilIcon />
+                        </IconButton>
+                        <IconButton label={`Remove ${c.name}`} tone="danger" size="md" onClick={() => setPendingDelete(c)}>
+                          <TrashIcon />
+                        </IconButton>
+                      </div>
+                    )}
                   </div>
                 )}
               </li>

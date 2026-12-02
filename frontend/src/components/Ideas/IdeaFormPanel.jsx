@@ -1,12 +1,20 @@
-import { IDEA_DESCRIPTION_MAX, IDEA_NAME_MAX } from "./IdeaDetailPanel";
+import { CATEGORY_LOCK_HINT, IDEA_DESCRIPTION_MAX, IDEA_NAME_MAX, OWNER_LOCK_HINT } from "./IdeaDetailPanel";
 import { useEffect, useState, useId } from "react";
 import { Button, Card, Input, Label, Select, Textarea } from "../ui";
+import { useAuth } from "../../context/AuthContext";
 
 const EMPTY_FORM = { name: "", description: "", category_id: "", owner_id: "" };
 
 export default function IdeaForm({ categories, owners, onClose, onSubmit, backLabel = "Ideas" }) {
   const fieldId = useId(); // D10: liga <label htmlFor> aos campos
-  const [form, setForm] = useState(EMPTY_FORM);
+  const { user, isAdmin } = useAuth();
+  // UC-15: a ideia nova já vem com o próprio usuário como owner.
+  const [form, setForm] = useState(() => ({
+    ...EMPTY_FORM,
+    owner_id: user?.owner_id ? String(user.owner_id) : "",
+  }));
+  // Owner de conta desativada não recebe ideia nova (a API recusaria com 400).
+  const selectableOwners = owners.filter((o) => o.account_active !== false);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -113,12 +121,18 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
               <Select id={`${fieldId}-category`}
                 value={form.category_id}
                 onChange={(e) => update("category_id", e.target.value)}
+                aria-describedby={isAdmin ? undefined : `${fieldId}-category-hint`}
               >
                 <option value="">No category</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </Select>
+              {!isAdmin && (
+                <p id={`${fieldId}-category-hint`} className="mt-1 text-xs text-ui-text-muted">
+                  {CATEGORY_LOCK_HINT}
+                </p>
+              )}
             </div>
 
             <div>
@@ -126,12 +140,18 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
               <Select id={`${fieldId}-owner`}
                 value={form.owner_id}
                 onChange={(e) => update("owner_id", e.target.value)}
+                aria-describedby={isAdmin ? undefined : `${fieldId}-owner-hint`}
               >
                 <option value="">Select...</option>
-                {owners.map((o) => (
+                {selectableOwners.map((o) => (
                   <option key={o.id} value={o.id}>{o.name}</option>
                 ))}
               </Select>
+              {!isAdmin && (
+                <p id={`${fieldId}-owner-hint`} className="mt-1 text-xs text-ui-text-muted">
+                  {OWNER_LOCK_HINT}
+                </p>
+              )}
             </div>
           </div>
         </form>

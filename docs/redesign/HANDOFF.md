@@ -242,3 +242,15 @@ Quando o usuário validar a última etapa que você fizer, **atualize este arqui
   - Teste no navegador em http://localhost:5173: telas iguais e sem erros; fluxo de login completo funcionando pelo proxy do Vite (detalhes na conversa). As contas de teste `qa-*@example.test` e os owners 3 e 4 foram apagados, e o banco local voltou a 0 contas, com os mesmos dados de antes.
   - Escrito `docs/auth/PROXIMO_PASSO_1B_1C.md`: o que fazer no backend (1B) e no frontend (1C), arquivo por arquivo, com os textos de tela e o "pronto quando".
   - Commitado a pedido do usuário ("pode commitar"), na `arch/v3`. Em seguida o usuário autorizou começar 1B + 1C.
+- **2026-12-01 — Claude Desktop: fases 1B + 1C do login feitas (não commitadas) e início do tour.**
+  - Detalhes em `docs/auth/PROXIMO_PASSO_1B_1C.md` §8.
+  - Verificação:
+    - backend 154 passando, frontend 19/19 e build ok;
+    - responsividade 0 de 252;
+    - teste prático no navegador, com as contas `qa-*` apagadas no fim e o banco igual ao de antes;
+    - `coherence-auditor` e revisão independente do frontend, com os achados corrigidos.
+  - Banco local: 0 contas. O usuário está criando o próprio admin com `docker compose exec -it api python -m cli create-admin`.
+  - **Tour de boas-vindas:** branch nova `arch/v3-tour` (a partir de `arch/v3` em `3e61126`, sem upstream) num **git worktree** em `..\Bank_of_ideas-tour`. Foi assim para não trocar a branch da pasta principal, que o app em Docker lê e onde está o login sem commit.
+    - Já existe `docs/onboarding/ESPECIFICACAO_TOUR.md`; a revisão independente está em andamento.
+    - A implementação do tour só começa depois que o login (1B/1C) for commitado na `arch/v3` e trazido para a `arch/v3-tour`.
+    - Os containers têm nomes fixos no `docker-compose.yml`, então as duas pastas não sobem ao mesmo tempo.

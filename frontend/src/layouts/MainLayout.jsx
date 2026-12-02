@@ -2,11 +2,16 @@ import { Outlet } from "react-router-dom";
 import Topbar from "../components/Topbar.jsx";
 import AmbientAudio from "../components/AmbientAudio.jsx";
 import MobileTabBar from "../components/MobileTabBar.jsx";
+import NoticeBanner from "../components/auth/NoticeBanner.jsx";
+import SessionExpiredModal from "../components/auth/SessionExpiredModal.jsx";
+import { useAuth } from "../context/AuthContext";
 
 // This layout wraps every page. <Outlet /> is where React Router
 // renders whichever page component matches the current URL
 // (Dashboard, Ideas, Planning or Settings).
 export default function MainLayout() {
+  // Admin trocou "Everyone / Only mine": a key remonta a página e as listas são buscadas de novo.
+  const { scope } = useAuth();
   return (
     <div className="min-h-screen bg-ui-page text-ui-text-primary">
       {/* Acessibilidade: primeiro item do Tab. Invisível até receber foco;
@@ -28,10 +33,12 @@ export default function MainLayout() {
         tabIndex={-1}
         className="mx-auto w-full max-w-[1700px] min-w-0 px-4 pb-24 pt-6 focus:outline-none sm:px-6 md:pb-8 lg:px-8 lg:pt-8"
       >
-        <Outlet />
+        <NoticeBanner />
+        <Outlet key={scope} />
       </main>
       <MobileTabBar />
       <AmbientAudio />
+      <SessionExpiredModal />
     </div>
   );
 }

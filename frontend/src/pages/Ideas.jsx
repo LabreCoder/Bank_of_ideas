@@ -9,7 +9,9 @@ import IdeaFormPanel from "../components/Ideas/IdeaFormPanel";
 import IdeaDetailPanel from "../components/Ideas/IdeaDetailPanel";
 import IdeaFilterBar from "../components/Filters/IdeaFilterBar";
 import NotFoundMessage from "../components/Default/NotFoundMessage";
+import ScopeToggle from "../components/auth/ScopeToggle";
 import { Button, StageGlyph } from "../components/ui";
+import { useAuth } from "../context/AuthContext";
 import { buildCategoryColorMap, getCategoryColor } from "../utils/categoryColors";
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
 import { useGoBack } from "../hooks/useGoBack";
@@ -34,6 +36,9 @@ export default function Ideas() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { goBack, hasInternalHistory } = useGoBack("/ideas");
+  const { user, isAdmin } = useAuth();
+  // UC-15: member vê o aviso enquanto houver ideias antigas, sem conta, que só admins veem.
+  const showLegacyNotice = !isAdmin && user?.legacy_ideas_pending === true;
 
   const isCreate = ideaParam === "new";
   const detailId = ideaParam && !isCreate ? Number(ideaParam) : null;
@@ -160,6 +165,15 @@ export default function Ideas() {
     setFetchedIdea((current) => (current?.id === updated.id ? updated : current));
   };
 
+  // Member passou a ideia para outra pessoa e deixou de vê-la (UC-15): sai da
+  // lista (com o planning dela) e volta para Ideas.
+  const handleLostAccess = (idea) => {
+    setIdeas((prev) => prev.filter((i) => i.id !== idea.id));
+    setPlannings((prev) => prev.filter((p) => (p.idea_id ?? p.idea?.id) !== idea.id));
+    setFetchedIdea((current) => (current?.id === idea.id ? null : current));
+    navigate(`/ideas${window.location.search}`);
+  };
+
   const handleToggleActive = async (idea) => {
     try {
       const updated = await ideasApi.toggleActive(idea.id);
@@ -209,6 +223,7 @@ export default function Ideas() {
         onClose={closeDetail}
         onUpdated={handleIdeaUpdated}
         onToggleActive={handleToggleActive}
+        onLostAccess={handleLostAccess}
       />
     ) : null;
 
@@ -217,13 +232,24 @@ export default function Ideas() {
     <div className="animate-fade-in pb-10">
       {/* Cabeçalho */}
       {/* "+ New idea" fica no topo do app (Topbar), como no protótipo. */}
-      <header className="mb-5 min-w-0">
-        <h2 className="text-xl font-semibold text-ui-text-primary">Ideas</h2>
-        <p className="num mt-1 text-sm text-ui-text-secondary" aria-live="polite">
-          {loading ? "Loading ideas..." : summary}
-        </p>
-      </header>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        <header className="min-w-0">
+          <h2 className="text-xl font-semibold text-ui-text-primary">Ideas</h2>
+          <p className="num mt-1 text-sm text-ui-text-secondary" aria-live="polite">
+            {loading ? "Loading ideas..." : summary}
+          </p>
+        </header>
+        <ScopeToggle />
+      </div>
 
+      {showLegacyNotice && (
+        <p
+          role="note"
+          className="mb-4 rounded-md border border-ui-border bg-ui-surface-2 px-3 py-2 text-sm text-ui-text-secondary"
+        >
+          You see ideas you created or own. Ideas from before accounts existed are visible to admins until they're assigned to you.
+        </p>
+      )}
 
       <IdeaFilterBar
         tabs={{ items: tabs, active: activeTab, onChange: setActiveTab }}

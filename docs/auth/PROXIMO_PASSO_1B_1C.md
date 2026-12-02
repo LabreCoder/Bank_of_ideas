@@ -111,3 +111,59 @@ Campos de senha com "Show password" e colar permitido; mensagens de política v�
 - Lista completa de senhas comuns, README e o roteiro de migração dos owners para contas.
 
 Depois vêm a fase 1.1 (e-mail) e o tour de boas-vindas (`docs/onboarding/TOUR_PLANEJAMENTO.md`).
+
+---
+
+## 8. Execução (2026-12-01, sessão do Claude Desktop) — **feito, não commitado**
+
+O usuário autorizou começar ("pode seguir para o desenvolvimento… do front-end"). As fases 1B e 1C foram feitas juntas na `arch/v3`.
+
+**1B — backend:**
+- `services/visibility.py` (novo) concentra as regras de quem vê o quê.
+- Todas as rotas de dados exigem sessão e a checagem anti-CSRF (`main.py`).
+- Ideias, plannings e checklist são filtrados por pessoa; item alheio responde 404.
+- Ciclos têm dono e seguem a regra do UC-19. Rotas novas: `DELETE /cycle/{id}/hidden-plannings` e `POST /cycle/assign-unowned`.
+- Categorias e owners: escrita só para admin. Owner ligado a conta não é excluído. Owner de conta desativada não recebe ideia nova.
+- `?scope=mine` para o admin. `/auth/me` ganhou `legacy_ideas_pending`.
+- O `HTTP_422_UNPROCESSABLE_ENTITY` obsoleto foi trocado.
+- Testes:
+  - os antigos rodam como admin logado (fixture `client`); `anon_client` é o visitante;
+  - `tests/test_visibility.py` é novo;
+  - **154 passando**.
+
+**1C — frontend:**
+- Base:
+  - `services/api.js` envia o cookie e o cabeçalho anti-CSRF, abre o modal no 401 e aplica o escopo;
+  - `services/auth.js`, `services/users.js`, `context/AuthContext.jsx`;
+  - `components/auth/`: `AuthShell`, `RequireAuth`, `SessionExpiredModal`, `UserMenu`, `NoticeBanner`, `ScopeToggle`;
+  - `pages/auth/`: `Login`, `TokenPasswordPage` (convite e reset), `ForgotPassword`, `NoAdmin`;
+  - `App.jsx` (rotas públicas e guarda), `main.jsx`, `MainLayout` e `Topbar` (menu do usuário).
+- Feito por 3 agentes em paralelo, cada um com arquivos exclusivos:
+  - Settings: Profile, Users com Security log, Owners com "Invite as user", Categories só leitura para member;
+  - Cycles: "Cycles with your plannings", ciclo alheio só leitura, "Remove my planning", "{n} planning(s) you can't see", "Cycle owner", "Assign old cycles";
+  - Ideas, Planning e Dashboard: owner padrão, frases de trava, aviso de ideias antigas, confirmação ao perder acesso, `ScopeToggle`.
+- Build ok; testes 19/19.
+
+**Verificação:**
+- **Teste prático no navegador**, com contas `qa-*@example.test` apagadas no fim; o banco voltou ao estado anterior:
+  - login errado e certo, com `next`;
+  - convite pela tela "Users", com owner existente;
+  - aceitar o convite, com o token apagado da barra;
+  - visão de member: 2 ideias + a criada, aviso de ideias antigas, Settings sem Owners/Users, Categories só leitura, ciclo alheio em "Cycles with your plannings";
+  - sessão expirada no meio do formulário: o modal abre, o texto digitado fica e o salvar funciona depois de entrar;
+  - "Sign out" leva a "You have signed out.".
+- **`coherence-auditor`:** 4 achados, nenhum grave. Corrigido: `idea_count` dos owners não vai mais para member. Os demais foram aceitos por desenho: ideias de "Former user" ficam com os admins, que podem reatribuir; o seletor de dono do ciclo já mostra o dono desativado.
+- **Revisão independente do frontend:** 1 achado médio e 6 baixos. Corrigidos:
+  - modal de sessão expirada também no Profile;
+  - `next` não aceita `/\…` nem rotas públicas;
+  - `replaceState` preserva o estado do router;
+  - o token do link fica só nesta aba (`sessionStorage`), para um F5 não "invalidar" o link;
+  - contador de geração contra a corrida entre `refresh` e login, e tela "Couldn't reach Bank of Ideas" com "Try again" quando a API não responde;
+  - "Sign out" só limpa a tela depois de o servidor confirmar.
+- **Não corrigido (registrado):**
+  - se o 401 acontecer no carregamento de uma lista, depois de entrar pelo modal a lista só volta com F5;
+  - o modal entra sem "Keep me signed in".
+- **Auditoria de responsividade:** `audit.js`, `extras.js` e `fixtures.js` ganharam sessão simulada de admin, as abas Profile e Users, as telas públicas (login, convite, reset, esqueci a senha) e o menu do usuário.
+  - Primeira rodada: 34 rolagens, todas causadas pelo avatar novo no topo, em 768px e em 320px com "Extra large".
+  - Correção: `Topbar.jsx` com espaçamentos menores abaixo de `sm` e itens do menu com `px-2` em `md`; avatar com 28px abaixo de `sm`.
+  - Resultado final: **0 de 252** e extras com 0 problemas.

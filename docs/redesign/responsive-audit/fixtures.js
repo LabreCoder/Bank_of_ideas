@@ -74,4 +74,22 @@ const cycles = [
   { id: 3, name: "October webinar cycle", description: "Finished.", start_date: "2026-10-01", due_date: "2026-11-10", status: "Finished", is_overdue: false, completed_plannings: 1, total_plannings: 2, progress_percentage: 100, created_at: "2026-09-20T10:00:00", plannings: [P(7), P(8)] },
 ];
 
-module.exports = { categories, owners, ideas, plannings, cycles };
+// Login (fase 1C): conta logada simulada (admin, para ver todas as telas) e dados de Users.
+const me = {
+  id: 1, email: "admin.with.a.rather.long.address@example.test", name: owners[0].name, role: "admin",
+  owner_id: owners[0].id, created_at: "2026-11-01T10:00:00Z", last_login_at: "2026-11-22T09:00:00Z",
+  legacy_ideas_pending: false,
+};
+const users = [
+  { ...me, is_active: true, status: "Active" },
+  { id: 2, email: "member.one@example.test", name: owners[1] ? owners[1].name : "Member One", role: "member", is_active: true, status: "Invited", owner_id: owners[1] ? owners[1].id : 2, created_at: "2026-11-02T10:00:00Z", last_login_at: null },
+  { id: 3, email: "locked.member.with.long.email@example.test", name: "Supercalifragilisticexpialidocious_unbreakable_name", role: "member", is_active: true, status: "Locked", owner_id: 99, created_at: "2026-11-03T10:00:00Z", last_login_at: "2026-11-20T08:00:00Z" },
+  { id: 4, email: "gone@example.test", name: "Gone Person", role: "member", is_active: false, status: "Deactivated", owner_id: 98, created_at: "2026-11-04T10:00:00Z", last_login_at: null },
+];
+const authEvents = [
+  { id: 3, at: "2026-11-22T09:00:00Z", event: "login_success", actor: me.email, target: me.email, ip: "172.19.0.4", user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/156 Safari/537.36", details: null },
+  { id: 2, at: "2026-11-21T09:00:00Z", event: "reset_link_created", actor: me.email, target: users[2].email, ip: "172.19.0.4", user_agent: null, details: null },
+  { id: 1, at: "2026-11-20T09:00:00Z", event: "admin_created", actor: "cli", target: me.email, ip: null, user_agent: null, details: null },
+];
+
+module.exports = { categories, owners, ideas, plannings, cycles, me, users, authEvents };

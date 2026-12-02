@@ -10,6 +10,7 @@ import PlanningFormPanel from "../components/Planning/PlanningFormPanel";
 import PlanningDetailPanel from "../components/Planning/PlanningDetailPanel";
 import IdeaFilterBar from "../components/Filters/IdeaFilterBar";
 import NotFoundMessage from "../components/Default/NotFoundMessage";
+import ScopeToggle from "../components/auth/ScopeToggle";
 import { Button, Card } from "../components/ui";
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
 import { useGoBack } from "../hooks/useGoBack";
@@ -237,9 +238,13 @@ export default function Planning() {
             {loading ? "Loading plannings..." : subtitle}
           </p>
         </header>
-        <Button onClick={() => navigate("/planning/new")} className="shrink-0">
-          + New Planning
-        </Button>
+        {/* Em telas estreitas o seletor (só admin) e o botão descem para a linha de baixo. */}
+        <div className="flex flex-wrap items-center gap-3">
+          <ScopeToggle />
+          <Button onClick={() => navigate("/planning/new")} className="shrink-0">
+            + New Planning
+          </Button>
+        </div>
       </div>
 
       {cycleFilterId && (

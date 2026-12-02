@@ -1,5 +1,6 @@
 import { CYCLE_FILTER_ALL, CYCLE_FILTER_NONE } from "../../utils/dashboardMetrics";
 import { Select } from "../ui";
+import ScopeToggle from "../auth/ScopeToggle";
 
 export default function DashboardHeader({ cycles, cycleFilter, onCycleFilterChange, onNewIdea, subtitle }) {
   return (
@@ -10,7 +11,9 @@ export default function DashboardHeader({ cycles, cycleFilter, onCycleFilterChan
         <p className="num mt-1 text-sm text-ui-text-secondary">{subtitle}</p>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-3 md:shrink-0">
+        {/* Só admin (UC-16); em telas estreitas quebra para a linha de baixo. */}
+        <ScopeToggle />
         <Select
           value={cycleFilter}
           onChange={(e) => onCycleFilterChange(e.target.value)}

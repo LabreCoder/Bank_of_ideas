@@ -4,9 +4,15 @@ import { Button, ButtonLink, InactiveTag, Input, Label, Select, StageChip, Stage
 import { ideasApi } from "../../services/ideas";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import { formatShortDate, toLocalDate } from "../../utils/dateFormat";
+import { useAuth } from "../../context/AuthContext";
+import ConfirmDialog from "../Default/ConfirmDialog";
 
 export const IDEA_DESCRIPTION_MAX = 200; // VARCHAR(200) no banco
 export const IDEA_NAME_MAX = 200; // VARCHAR(200) no banco (migração Alembic 0002)
+
+// Travas explicadas na tela (UC-15, UC-21): member não mantém owners nem categorias.
+export const OWNER_LOCK_HINT = "Don't see the person? Owners are managed by admins. Ask an admin to add or rename a person.";
+export const CATEGORY_LOCK_HINT = "Categories are shared by everyone. Only admins can add or change them.";
 
 const SAVE_STATE_LABELS = {
   saving: { text: "Saving…", className: "text-ui-text-muted" },
@@ -61,11 +67,16 @@ export default function IdeaDetail({
   onClose,
   onUpdated,
   onToggleActive,
+  onLostAccess,
   planningsLoaded = true,
   stage = "draft",
   showInactive = false,
 }) {
   const fieldId = useId();
+  const { user, isAdmin } = useAuth();
+  // Owner escolhido que tira a ideia da minha vista: espera a confirmação (UC-15).
+  const [pendingOwnerId, setPendingOwnerId] = useState(null);
+  const [changingOwner, setChangingOwner] = useState(false);
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
   const { trapTab } = useDialogFocus(dialogRef, { initialFocusRef: closeRef });
@@ -115,11 +126,13 @@ export default function IdeaDetail({
         setSaveState("saved");
         savedTimer.current = setTimeout(() => setSaveState("idle"), 2500);
       }
+      return updated;
     } catch (err) {
       pendingSaves.current -= 1;
       setSaveState("error");
       revert?.();
       setError(err.message || "It was not possible to update the idea.");
+      return null;
     }
   };
 
@@ -146,10 +159,35 @@ export default function IdeaDetail({
     saveField({ category_id: value ? Number(value) : null }, () => setCategoryId(idea.category?.id ?? ""));
   };
 
+  // Member que não criou a ideia só a vê por ser o owner: passar para outra
+  // pessoa tira a ideia da vista dele, então confirma antes (UC-15).
+  const losesAccessWith = (value) =>
+    !isAdmin &&
+    idea.created_by_user_id !== user?.id &&
+    Number(value) !== user?.owner_id;
+
   const handleOwnerChange = (value) => {
+    if (losesAccessWith(value)) {
+      setPendingOwnerId(value);
+      return;
+    }
     setOwnerId(value);
     saveField({ owner_id: Number(value) }, () => setOwnerId(idea.owner.id));
   };
+
+  const confirmOwnerChange = async () => {
+    const value = pendingOwnerId;
+    setChangingOwner(true);
+    setOwnerId(value);
+    const updated = await saveField({ owner_id: Number(value) }, () => setOwnerId(idea.owner.id));
+    setChangingOwner(false);
+    setPendingOwnerId(null);
+    // Salvo: a ideia já não é visível para mim, volta para a lista de Ideas.
+    if (updated) (onLostAccess ?? onClose)(updated);
+  };
+
+  // Owners de conta desativada não são oferecidos, exceto o owner atual da ideia.
+  const ownerOptions = owners.filter((o) => o.account_active !== false || o.id === idea.owner.id);
 
   const startEdit = () => {
     setSnapshot({
@@ -256,20 +294,42 @@ export default function IdeaDetail({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor={`${fieldId}-category`}>Category</Label>
-                <Select id={`${fieldId}-category`} value={categoryId} onChange={(e) => handleCategoryChange(e.target.value)}>
+                <Select
+                  id={`${fieldId}-category`}
+                  value={categoryId}
+                  onChange={(e) => handleCategoryChange(e.target.value)}
+                  aria-describedby={isAdmin ? undefined : `${fieldId}-category-hint`}
+                >
                   <option value="">No category</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </Select>
+                {!isAdmin && (
+                  <p id={`${fieldId}-category-hint`} className="mt-1 text-xs text-ui-text-muted">
+                    {CATEGORY_LOCK_HINT}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor={`${fieldId}-owner`}>Owner</Label>
-                <Select id={`${fieldId}-owner`} value={ownerId} onChange={(e) => handleOwnerChange(e.target.value)}>
-                  {owners.map((o) => (
-                    <option key={o.id} value={o.id}>{o.name}</option>
+                <Select
+                  id={`${fieldId}-owner`}
+                  value={ownerId}
+                  onChange={(e) => handleOwnerChange(e.target.value)}
+                  aria-describedby={isAdmin ? undefined : `${fieldId}-owner-hint`}
+                >
+                  {ownerOptions.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.account_active === false ? `${o.name} (deactivated)` : o.name}
+                    </option>
                   ))}
                 </Select>
+                {!isAdmin && (
+                  <p id={`${fieldId}-owner-hint`} className="mt-1 text-xs text-ui-text-muted">
+                    {OWNER_LOCK_HINT}
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -324,6 +384,17 @@ export default function IdeaDetail({
           <h3 id={`${fieldId}-timeline`} className="mb-2.5 text-[15px] font-semibold text-ui-text-primary">Timeline</h3>
           <Timeline idea={idea} planning={planning} stage={stage} />
         </section>
+
+        {/* Dentro da gaveta: cliques e Esc do diálogo não fecham a gaveta. */}
+        <ConfirmDialog
+          open={pendingOwnerId !== null}
+          title="Change owner?"
+          message="You won't be able to see this idea after this change. Continue?"
+          confirmLabel="Continue"
+          busy={changingOwner}
+          onConfirm={confirmOwnerChange}
+          onCancel={() => setPendingOwnerId(null)}
+        />
       </aside>
     </div>
   );

@@ -13,7 +13,12 @@ fs.mkdirSync(OUT, { recursive: true });
 function api(url, method, body) {
   const p = new URL(url).pathname.replace(/^\/api/, "");
   if (method !== "GET") { try { return JSON.parse(body || "{}"); } catch { return {}; } }
-  const map = { "/category/": fx.categories, "/owner/": fx.owners, "/ideas/": fx.ideas, "/planning/": fx.plannings, "/cycle/": fx.cycles };
+  const map = {
+    "/category/": fx.categories, "/owner/": fx.owners, "/ideas/": fx.ideas, "/planning/": fx.plannings,
+    "/cycle/": fx.cycles,
+    // Login (1C): sessão simulada de admin.
+    "/auth/me": fx.me, "/auth/status": { admin_exists: true }, "/users/": fx.users, "/auth-events/": fx.authEvents,
+  };
   if (map[p]) return map[p];
   let m;
   if ((m = p.match(/^\/ideas\/(\d+)$/))) return fx.ideas.find((x) => x.id == m[1]);
@@ -87,6 +92,18 @@ async function step(out, key, fn) {
       res.soundpanel = await page.evaluate(metrics);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
+      // Login (1C): menu do usuário no topo.
+      await page.getByRole("button", { name: /Account menu/ }).click();
+      await page.waitForTimeout(200);
+      await page.screenshot({ path: path.join(OUT, `extra__user-menu__${w}.png`) });
+      res.usermenu = await page.evaluate(() => {
+        const vw = innerWidth;
+        const m = document.querySelector('[role="menu"]');
+        const r = m && m.getBoundingClientRect();
+        return { sw: document.documentElement.scrollWidth, vw, dialog: r ? { l: Math.round(r.left), r: Math.round(r.right), out: r.left < -1 || r.right > vw + 1 } : null };
+      });
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(200);
       await page.locator('button[aria-label*="planning(s) due"]:not([disabled])').first().click();
       await page.waitForTimeout(400);
       await page.screenshot({ path: path.join(OUT, `extra__day-modal__${w}.png`) });
@@ -140,7 +157,7 @@ async function step(out, key, fn) {
   };
   for (const [k, v] of Object.entries(out)) {
     if (v && (v.bottombar || v.soundpanel || v.daymodal)) {
-      for (const sub of ["bottombar", "soundpanel", "daymodal"]) check(`${k}/${sub}`, v[sub] && { ...v[sub], errors: v.errors });
+      for (const sub of ["bottombar", "soundpanel", "usermenu", "daymodal"]) check(`${k}/${sub}`, v[sub] && { ...v[sub], errors: v.errors });
     } else check(k, v);
   }
   console.log(`extras: ${Object.keys(out).length} groups, ${issues.length} issue(s)`);

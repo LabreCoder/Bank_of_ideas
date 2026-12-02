@@ -9,7 +9,13 @@ fs.mkdirSync(OUT, { recursive: true });
 
 function apiResponse(url, method, body) {
   const p = new URL(url).pathname.replace(/^\/api/, "");
+  // Login (1C): sessão simulada de admin; o token dos links é sempre "válido".
+  if (p === "/auth/token/check") return { email: fx.me.email, name: fx.me.name };
   if (method === "GET") {
+    if (p === "/auth/me") return fx.me;
+    if (p === "/auth/status") return { admin_exists: true };
+    if (p === "/users/") return fx.users;
+    if (p === "/auth-events/") return fx.authEvents;
     if (p === "/category/") return fx.categories;
     if (p === "/owner/") return fx.owners;
     if (p === "/ideas/") return fx.ideas;
@@ -41,6 +47,13 @@ const PAGES = [
   { name: "settings-owners", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: "Owners" }).click() },
   { name: "settings-theme", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /Appearance|Theme/ }).click() },
   { name: "settings-sound", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: "Sound" }).click() },
+  // Login (fase 1C): abas novas e telas públicas.
+  { name: "settings-profile", url: "/settings?tab=profile" },
+  { name: "settings-users", url: "/settings?tab=users" },
+  { name: "login", url: "/login", anonymous: true },
+  { name: "accept-invite", url: "/accept-invite#token=audit-token", anonymous: true },
+  { name: "reset-password", url: "/reset-password#token=audit-token", anonymous: true },
+  { name: "forgot-password", url: "/forgot-password", anonymous: true },
 ];
 
 const WIDTHS = [320, 375, 414, 768, 1024, 1280, 1440, 1920];
@@ -140,6 +153,11 @@ function measure() {
       await page.clock.setFixedTime(new Date("2026-11-22T10:00:00"));
       await page.route("**/api/**", async (route) => {
         const req = route.request();
+        // Telas públicas: visitante sem sessão (/auth/me responde 401).
+        if (pg.anonymous && new URL(req.url()).pathname.endsWith("/auth/me")) {
+          await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ detail: "Not signed in." }) });
+          return;
+        }
         const body = apiResponse(req.url(), req.method(), req.postData());
         await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body ?? {}) });
       });

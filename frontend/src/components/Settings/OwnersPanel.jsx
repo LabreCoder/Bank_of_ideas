@@ -25,7 +25,15 @@ function TrashIcon() {
   );
 }
 
-export default function OwnersPanel() {
+function ideaCountLabel(count = 0) {
+  return count === 1 ? "1 idea" : `${count} ideas`;
+}
+
+// Aba só de admin (UC-21). Cada owner mostra se está ligado a uma conta e
+// quantas ideias tem (UC-18). Owner ligado a conta não se exclui por aqui:
+// a trava é explicada na tela e, se a API recusar, a mensagem dela aparece.
+// onInvite(owner): "Invite as user" para owners sem conta (abre Users).
+export default function OwnersPanel({ onInvite }) {
   const [owners, setOwners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -63,7 +71,7 @@ export default function OwnersPanel() {
       const created = await ownersApi.create({
         name: newDraft.name.trim(),
       });
-      setOwners((prev) => [created, ...prev]);
+      setOwners((prev) => [{ has_account: false, account_email: null, idea_count: 0, ...created }, ...prev]);
       setNewDraft(EMPTY_DRAFT);
     } catch (err) {
       setError(err.message || "It was not possible to add the owner.");
@@ -89,7 +97,7 @@ export default function OwnersPanel() {
       const updated = await ownersApi.update(id, {
         name: editDraft.name.trim(),
       });
-      setOwners((prev) => prev.map((o) => (o.id === id ? updated : o)));
+      setOwners((prev) => prev.map((o) => (o.id === id ? { ...o, ...updated } : o)));
       cancelEditing();
     } catch (err) {
       setError(err.message || "It was not possible to update the owner.");
@@ -106,8 +114,10 @@ export default function OwnersPanel() {
       await ownersApi.delete(owner.id);
       setOwners((prev) => prev.filter((o) => o.id !== owner.id));
     } catch (err) {
-      // 409: alguma ideia ainda tem esse owner.
-      if (err.status === 409) setBlocked({ id: owner.id, name: owner.name });
+      // 409 "…still linked to one or more ideas": aviso com atalho para as ideias.
+      // Outro 409 (owner ligado a uma conta, UC-21): a mensagem da API explica.
+      if (err.status === 409 && /one or more ideas/i.test(err.message || "")) setBlocked({ id: owner.id, name: owner.name });
+      else if (err.status === 409) setError(err.message);
       else setError(err.message || "It was not possible to remove the owner.");
     }
   };
@@ -138,6 +148,10 @@ export default function OwnersPanel() {
             {saving ? "Adding..." : "+ Add owner"}
           </Button>
         </div>
+        <p className="mt-2 text-xs text-ui-text-muted">
+          Owners linked to an account can&apos;t be deleted here. Delete that account first in Users, or rename the owner
+          instead.
+        </p>
 
         {error && (
           <p role="alert" className="mt-3 text-sm text-status-red-fg">
@@ -191,15 +205,31 @@ export default function OwnersPanel() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-3">
-                    <p className="min-w-0 flex-1 break-words text-sm font-medium text-ui-text-primary">{o.name}</p>
-                    <div className="flex shrink-0 gap-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <div className="min-w-0 flex-1 basis-48">
+                      <p className="break-words text-sm font-medium text-ui-text-primary">{o.name}</p>
+                      <p className="text-xs text-ui-text-muted [overflow-wrap:anywhere]">
+                        {o.has_account
+                          ? `Linked to ${o.account_email || "an account"}${o.account_active === false ? " (deactivated)" : ""}`
+                          : "No account"}
+                        {" · "}
+                        {ideaCountLabel(o.idea_count)}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-1">
+                      {!o.has_account && onInvite && (
+                        <Button variant="secondary" size="xs" onClick={() => onInvite(o)} aria-label={`Invite ${o.name} as user`}>
+                          Invite as user
+                        </Button>
+                      )}
                       <IconButton label={`Edit ${o.name}`} tone="accent" size="md" onClick={() => startEditing(o)}>
                         <PencilIcon />
                       </IconButton>
-                      <IconButton label={`Remove ${o.name}`} tone="danger" size="md" onClick={() => setPendingDelete(o)}>
-                        <TrashIcon />
-                      </IconButton>
+                      {!o.has_account && (
+                        <IconButton label={`Remove ${o.name}`} tone="danger" size="md" onClick={() => setPendingDelete(o)}>
+                          <TrashIcon />
+                        </IconButton>
+                      )}
                     </div>
                   </div>
                 )}

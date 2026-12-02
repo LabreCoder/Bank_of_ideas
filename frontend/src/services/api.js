@@ -4,10 +4,51 @@ import { friendlyValidationMessage } from "../utils/validationMessages.js";
 // em produção). VITE_API_URL continua permitindo apontar para outra API.
 const BASE_URL = import.meta.env.VITE_API_URL || "/api";
 
+// Login (fase 1C, docs/auth/PROXIMO_PASSO_1B_1C.md):
+// - o cookie de sessão (httpOnly) vai junto em toda requisição (credentials);
+// - o cabeçalho X-Requested-With faz parte da proteção anti-CSRF da API (SEC-05);
+// - um 401 fora das rotas /auth avisa o AuthContext, que abre "Your session has
+//   expired" por cima da página, sem perder o que estava digitado (UC-06);
+// - o admin escolhe "Everyone / Only mine": as listas de ideias, plannings e
+//   ciclos ganham ?scope=mine (a API ignora o parâmetro para member).
+const CSRF_HEADERS = { "X-Requested-With": "BankOfIdeas" };
+const SCOPED_LISTS = new Set(["/ideas/", "/planning/", "/cycle/"]);
+
+let unauthorizedHandler = null;
+let listScope = "all";
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
+
+export function setListScope(scope) {
+  listScope = scope === "mine" ? "mine" : "all";
+}
+
+const PUBLIC_AUTH_PATHS = new Set([
+  "/auth/login",
+  "/auth/status",
+  "/auth/logout",
+  "/auth/token/check",
+  "/auth/accept-invite",
+  "/auth/reset-password",
+]);
+
+function isPublicAuthCall(path, method) {
+  return PUBLIC_AUTH_PATHS.has(path) || (path === "/auth/me" && method === "GET");
+}
+
+function withScope(path, method) {
+  if (method !== "GET" || listScope !== "mine" || !SCOPED_LISTS.has(path)) return path;
+  return `${path}?scope=mine`;
+}
+
 async function request(path, options = {}) {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { "Content-Type": "application/json", ...options.headers },
+  const method = (options.method || "GET").toUpperCase();
+  const res = await fetch(`${BASE_URL}${withScope(path, method)}`, {
     ...options,
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", ...CSRF_HEADERS, ...options.headers },
   });
 
   if (!res.ok) {
@@ -17,6 +58,12 @@ async function request(path, options = {}) {
       detail = body.detail || detail;
     } catch {
       // response wasn't JSON, keep statusText
+    }
+
+    // 401 em rota pública de login (ou na checagem inicial de /auth/me) é esperado;
+    // em qualquer outra, inclusive Profile (PUT /auth/me, troca de senha), a sessão venceu.
+    if (res.status === 401 && unauthorizedHandler && !isPublicAuthCall(path, method)) {
+      unauthorizedHandler();
     }
 
     // FastAPI manda 422 de validação como lista de { loc, msg }.
@@ -43,7 +90,7 @@ async function request(path, options = {}) {
 
 export const api = {
   get: (path) => request(path),
-  post: (path, data) => request(path, { method: "POST", body: JSON.stringify(data) }),
+  post: (path, data) => request(path, { method: "POST", body: data === undefined ? undefined : JSON.stringify(data) }),
   put: (path, data) => request(path, { method: "PUT", body: JSON.stringify(data) }),
   patch: (path, data) =>
     request(path, { method: "PATCH", body: data ? JSON.stringify(data) : undefined }),

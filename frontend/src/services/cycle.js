@@ -19,4 +19,7 @@ export const cycleApi = {
   unbindPlanning: (cycleId, planningId) =>
     api.delete(`/cycle/${cycleId}/unbind/${planningId}`),
   delete: (id) => api.delete(`/cycle/${id}`),
+  // Login (1B/1C, UC-19): "Remove plannings you can't see" e "Assign old cycles" (admin).
+  removeHiddenPlannings: (id) => api.delete(`/cycle/${id}/hidden-plannings`),
+  assignUnowned: () => api.post("/cycle/assign-unowned"),
 };

@@ -2,22 +2,34 @@ import { useState, useEffect, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { cycleApi } from "../services/cycle";
 import { planningApi } from "../services/planning";
+import { useAuth } from "../context/AuthContext";
 import CycleRow from "../components/Cycle/CycleRow";
 import CycleFormModal from "../components/Cycle/CycleFormModal";
 import CycleDetailPage from "../components/Cycle/CycleDetailPage";
 import CycleFilterBar from "../components/Cycle/Filters/CycleFilterBar";
+import ScopeToggle from "../components/auth/ScopeToggle";
+import ConfirmDialog from "../components/Default/ConfirmDialog";
 import { useCycleFilters } from "../hooks/useCycleFilters";
 import { applyCycleFilters } from "../utils/cycleFilters";
 import { cycleSubtitle } from "../utils/cycleStatus";
 import { Button } from "../components/ui";
 
+function assignResultMessage({ assigned, still_unassigned: stillUnassigned }) {
+  return `${assigned} ${assigned === 1 ? "cycle" : "cycles"} assigned, ${stillUnassigned} still unassigned.`;
+}
+
 export default function Cycles() {
+  const { isAdmin } = useAuth();
   const [cycles, setCycles] = useState([]);
   const [plannings, setPlannings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // UC-18 passo 5 (admin): "Assign old cycles".
+  const [confirmingAssign, setConfirmingAssign] = useState(false);
+  const [assigning, setAssigning] = useState(false);
+  const [assignResult, setAssignResult] = useState(null);
   // /cycle/:cycleId abre o detalhe do ciclo (tela de trabalho, não modal).
   const { cycleId } = useParams();
 
@@ -64,14 +76,30 @@ export default function Cycles() {
     return map;
   }, [cycles]);
 
-  const activeCycles = useMemo(
-    () => visibleCycles.filter((c) => c.status !== "Finished"),
+  // UC-19: ciclos de outra pessoa que contêm planning meu ficam à parte, só leitura.
+  const ownCycles = useMemo(
+    () => visibleCycles.filter((c) => c.can_edit !== false),
     [visibleCycles]
   );
 
-  const finishedCycles = useMemo(
-    () => visibleCycles.filter((c) => c.status === "Finished"),
+  const othersCycles = useMemo(
+    () => visibleCycles.filter((c) => c.can_edit === false),
     [visibleCycles]
+  );
+
+  const activeCycles = useMemo(
+    () => ownCycles.filter((c) => c.status !== "Finished"),
+    [ownCycles]
+  );
+
+  const finishedCycles = useMemo(
+    () => ownCycles.filter((c) => c.status === "Finished"),
+    [ownCycles]
+  );
+
+  const unassignedCount = useMemo(
+    () => cycles.filter((c) => c.owner_user_id == null).length,
+    [cycles]
   );
 
   const handleCreated = (newCycle) => {
@@ -85,8 +113,24 @@ export default function Cycles() {
     );
   };
 
+  // Excluído, ou ciclo alheio do qual saiu o último planning meu: some da lista.
   const handleDeleted = (deletedId) => {
     setCycles((prev) => prev.filter((c) => c.id !== deletedId));
+  };
+
+  const handleAssign = async () => {
+    setAssigning(true);
+    setError(null);
+    try {
+      const result = await cycleApi.assignUnowned();
+      setAssignResult(result);
+      setCycles(await cycleApi.list());
+    } catch (err) {
+      setError(err.message || "Failed to assign old cycles.");
+    } finally {
+      setAssigning(false);
+      setConfirmingAssign(false);
+    }
   };
 
   if (cycleId) {
@@ -113,16 +157,17 @@ export default function Cycles() {
     );
   }
 
-  const renderSection = (title, sectionCycles, emptyMessage) => (
+  const renderSection = (title, sectionCycles, emptyMessage, note = null) => (
     <div className="mb-8">
-      <div className="mb-1 flex items-center justify-between">
+      <div className="mb-1 flex items-center justify-between gap-3">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-ui-text-muted">
           {title}
         </h3>
-        <span className="text-xs text-ui-text-muted">
+        <span className="shrink-0 text-xs text-ui-text-muted">
           {sectionCycles.length} {sectionCycles.length === 1 ? "cycle" : "cycles"}
         </span>
       </div>
+      {note && <p className="mb-2 text-xs text-ui-text-muted">{note}</p>}
 
       {sectionCycles.length === 0 ? (
         <div className="text-center py-8 bg-ui-surface-2 rounded-lg border border-dashed border-ui-border">
@@ -131,7 +176,7 @@ export default function Cycles() {
       ) : (
         <div className="flex flex-col gap-3">
           {sectionCycles.map((cycle) => (
-            <CycleRow key={cycle.id} cycle={cycle} />
+            <CycleRow key={cycle.id} cycle={cycle} showOwner={isAdmin} />
           ))}
         </div>
       )}
@@ -149,14 +194,39 @@ export default function Cycles() {
             {loading ? "Loading cycles..." : cycleSubtitle(cycles)}
           </p>
         </header>
-        <Button onClick={() => setIsCreateOpen(true)} className="shrink-0">
-          + New Cycle
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <ScopeToggle />
+          {isAdmin && unassignedCount > 0 && (
+            <Button
+              variant="secondary"
+              onClick={() => setConfirmingAssign(true)}
+              disabled={assigning}
+              className="shrink-0"
+            >
+              Assign old cycles
+            </Button>
+          )}
+          <Button onClick={() => setIsCreateOpen(true)} className="shrink-0">
+            + New Cycle
+          </Button>
+        </div>
       </div>
 
       {error && (
         <div className="bg-status-red-bg border border-status-red-border text-status-red-fg text-sm rounded-md p-3 mb-4">
           {error}
+        </div>
+      )}
+
+      {assignResult && (
+        <div
+          role="status"
+          className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-status-blue-border bg-status-blue-bg p-3 text-sm text-status-blue-fg"
+        >
+          <span className="min-w-0 flex-1 basis-56">{assignResultMessage(assignResult)}</span>
+          <Button variant="secondary" size="xs" onClick={() => setAssignResult(null)}>
+            Dismiss
+          </Button>
         </div>
       )}
 
@@ -186,11 +256,21 @@ export default function Cycles() {
             </div>
           ) : (
             <>
-              {renderSection("On Course", activeCycles, "No cycles currently in progress.")}
+              {/* Quem só tem ciclos alheios não vê um "On Course" vazio em cima. */}
+              {(ownCycles.length > 0 || othersCycles.length === 0) &&
+                renderSection("On Course", activeCycles, "No cycles currently in progress.")}
 
               {/* A seção "Previous" some quando não há ciclos finalizados:
                   não faz sentido mostrar um cabeçalho vazio. */}
               {finishedCycles.length > 0 && renderSection("Previous", finishedCycles, "")}
+
+              {othersCycles.length > 0 &&
+                renderSection(
+                  "Cycles with your plannings",
+                  othersCycles,
+                  "",
+                  "Cycles owned by other people that include your plannings. They are read-only for you; open one to remove your planning from it."
+                )}
             </>
           )}
         </>
@@ -202,6 +282,24 @@ export default function Cycles() {
           onCreated={handleCreated}
         />
       )}
+
+      <ConfirmDialog
+        open={confirmingAssign}
+        title="Assign old cycles?"
+        message={
+          <>
+            <p>
+              Each unassigned cycle goes to the person who owns most of the plannings in it.
+            </p>
+            <p className="mt-2">Cycles with a tie, or with no plannings owned by a user, stay "Unassigned".</p>
+          </>
+        }
+        confirmLabel="Assign cycles"
+        tone="primary"
+        busy={assigning}
+        onConfirm={handleAssign}
+        onCancel={() => setConfirmingAssign(false)}
+      />
     </div>
   );
 }
