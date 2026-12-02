@@ -7,6 +7,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+import auth_config
+from auth_deps import csrf_protect, current_user
 from database.connection import get_db
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -21,7 +23,9 @@ from routes.users import router as users_router
 
 API_VERSION = "1.0.0"
 
-app = FastAPI(title="Bank of Ideas API", version=API_VERSION)
+# SEC-12: em produção, sem /docs, /redoc e /openapi.json.
+_docs = {} if not auth_config.IS_PRODUCTION else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title="Bank of Ideas API", version=API_VERSION, **_docs)
 
 # E01: origens permitidas vindas do ambiente (lista separada por vírgula).
 # Com o proxy /api do frontend, o navegador nem precisa de CORS; isto só vale
@@ -40,14 +44,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(ideas_router)
-app.include_router(category_router)
-app.include_router(owner_router)
-app.include_router(planning_router)
-app.include_router(checklist_router)
-app.include_router(cycle_router)
-# Login, fase 1A (docs/auth/PLANO_AUTH.md): rotas novas; as antigas continuam
-# abertas até a fase 1B.
+# Login, fase 1B (SEC-05, SEC-12): todas as rotas de dados exigem sessão e a
+# checagem anti-CSRF. As exceções públicas ficam só em /auth (status, login,
+# logout, token/check, accept-invite, reset-password) e /health.
+_SIGNED_IN = [Depends(current_user), Depends(csrf_protect)]
+for _router in (ideas_router, category_router, owner_router, planning_router, checklist_router, cycle_router):
+    app.include_router(_router, dependencies=_SIGNED_IN)
 app.include_router(auth_router)
 app.include_router(users_router)
 
@@ -62,7 +64,7 @@ async def no_store_for_auth(request, call_next):
         response.headers["Cache-Control"] = "no-store"
     return response
 
-@app.get("/")
+@app.get("/", dependencies=[Depends(current_user)])
 def home():
     return {"message": "API Online"}
 

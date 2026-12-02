@@ -92,9 +92,17 @@ def _clean_tables():
 
 
 @pytest.fixture
-def client():
+def anon_client():
+    """Visitante: sem sessão e sem os cabeçalhos anti-CSRF."""
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture
+def client(admin_client):
+    """Login (1B): as rotas de dados exigem sessão. Os testes que não tratam de
+    permissões usam um admin logado (vê tudo, como o app antes das contas)."""
+    return admin_client
 
 
 # ---------- fábricas simples via API ----------

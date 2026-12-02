@@ -36,6 +36,9 @@ class MeResponse(BaseModel):
     owner_id: int
     created_at: datetime
     last_login_at: Optional[datetime] = None
+    # UC-15: há ideias de antes das contas (owner sem conta) que só admins veem?
+    # O frontend mostra o aviso fixo em Ideas para o member enquanto for True.
+    legacy_ideas_pending: bool = False
 
 
 class LoginResponse(BaseModel):

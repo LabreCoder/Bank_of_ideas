@@ -25,6 +25,9 @@ class CycleUpdate(BaseModel):
     # null explícito limpa a data final; omitir mantém a atual.
     due_date: Optional[date] = None
 
+    # Login (1B): só admin muda o dono ("Cycle owner"); null = "Unassigned".
+    owner_user_id: Optional[int] = None
+
     # name e start_date são NOT NULL no banco: null explícito -> 422.
     _not_null = field_validator("name", "start_date")(reject_null)
 
@@ -75,5 +78,16 @@ class CycleResponse(BaseModel):
     progress_percentage: float
     created_at: datetime
     plannings: List[PlanningResponse] = []
+    # Login (1B, UC-19). Os números acima (status, progresso, totais) contam só os
+    # plannings que quem pediu consegue ver; os outros aparecem só como contagem.
+    owner_user_id: Optional[int] = None
+    owner_name: Optional[str] = None  # None = "Unassigned"
+    can_edit: bool = True  # False = ciclo de outra pessoa com planning meu (só leitura)
+    hidden_plannings: int = 0  # "{n} planning(s) you can't see"
 
     model_config = ORM_CONFIG
+
+
+class AssignUnownedResult(BaseModel):
+    assigned: int
+    still_unassigned: int

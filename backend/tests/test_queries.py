@@ -13,6 +13,10 @@ def count_selects():
 
     def _before(conn, cursor, statement, *args):
         if statement.lstrip().upper().startswith("SELECT"):
+            # Login (1B): toda requisição confere a sessão (user_session + app_user).
+            # Custo fixo por requisição, fora do que este teste mede (N+1 nas listas).
+            if "FROM user_session" in statement or ("FROM app_user" in statement and "app_user.id = " in statement):
+                return
             statements.append(statement)
 
     event.listen(engine, "before_cursor_execute", _before)
@@ -59,4 +63,10 @@ def test_list_cycles_constant_queries(client, plannings_with_distinct_relations)
         r = client.get("/cycle/")
     assert r.status_code == 200
     assert len(r.json()[0]["plannings"]) == 4
-    assert len(selects) == 1, f"{len(selects)} SELECTs"
+    # 1 consulta para ciclos + plannings e 1, fixa, para os nomes dos donos (login 1B).
+    assert len(selects) == 2, f"{len(selects)} SELECTs"
+    # Mais ciclos não aumentam o número de consultas.
+    client.post("/cycle/", json={"name": "C2", "start_date": "2026-01-01"})
+    with count_selects() as selects2:
+        client.get("/cycle/")
+    assert len(selects2) == 2, f"{len(selects2)} SELECTs"

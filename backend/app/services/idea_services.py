@@ -4,7 +4,12 @@ from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.exc import IntegrityError
 
 from models.idea import Idea
+from models.owner import Owner
+from models.user import AppUser
 from schemas.idea import IdeaCreate, IdeaUpdate, IdeaResponse
+from services import visibility as vis
+
+MSG_OWNER_DEACTIVATED = "This owner's account is deactivated."
 
 
 def _serialize_idea(idea: Idea) -> IdeaResponse:
@@ -21,42 +26,57 @@ def _serialize_idea(idea: Idea) -> IdeaResponse:
     return IdeaResponse.model_validate(idea)
 
 
-def list_ideas(db: Session, active: Optional[bool] = None) -> List[IdeaResponse]:
-    query = db.query(Idea).options(
-        joinedload(Idea.category),
-        joinedload(Idea.owner),
-        joinedload(Idea.planning),
-    )
+def _load_options():
+    return (joinedload(Idea.category), joinedload(Idea.owner), joinedload(Idea.planning))
+
+
+def _get_visible_or_404(db: Session, user: AppUser, idea_id: int) -> Idea:
+    """Ideia de outra pessoa responde 404, igual a uma que não existe (UC-15)."""
+    idea = db.query(Idea).options(*_load_options()).filter(Idea.id == idea_id).first()
+    if idea is None or not vis.idea_visible(user, idea):
+        raise vis.not_found("Idea")
+    return idea
+
+
+def _check_owner_usable(db: Session, owner_id: int) -> None:
+    """Owner precisa existir; owner de conta desativada não recebe ideia (UC-12)."""
+    if db.get(Owner, owner_id) is None:
+        raise HTTPException(status_code=400, detail="Invalid category_id or owner_id")
+    account = db.query(AppUser).filter(AppUser.owner_id == owner_id).first()
+    if account is not None and not account.is_active:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=MSG_OWNER_DEACTIVATED)
+
+
+def list_ideas(db: Session, user: AppUser, active: Optional[bool] = None,
+               scope: Optional[str] = None) -> List[IdeaResponse]:
+    query = db.query(Idea).options(*_load_options())
+    clause = vis.idea_clause(user, scope)
+    if clause is not None:
+        query = query.filter(clause)
     if active is not None:
         query = query.filter(Idea.is_active.is_(active))
     ideas = query.order_by(Idea.created_at.desc()).all()
     return [_serialize_idea(idea) for idea in ideas]
 
 
-def get_idea(db: Session, idea_id: int) -> IdeaResponse:
-    idea = (
-        db.query(Idea)
-        .options(
-            joinedload(Idea.category),
-            joinedload(Idea.owner),
-            joinedload(Idea.planning),
-        )
-        .filter(Idea.id == idea_id)
-        .first()
-    )
-    if idea is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found")
-    return _serialize_idea(idea)
+def get_idea(db: Session, user: AppUser, idea_id: int) -> IdeaResponse:
+    return _serialize_idea(_get_visible_or_404(db, user, idea_id))
 
 
-def create_idea(db: Session, payload: IdeaCreate) -> IdeaResponse:
+def create_idea(db: Session, user: AppUser, payload: IdeaCreate) -> IdeaResponse:
+    # Sem owner informado, a ideia fica com o owner de quem criou.
+    owner_id = payload.owner_id if payload.owner_id is not None else user.owner_id
+    _check_owner_usable(db, owner_id)
     idea = Idea(
         name=payload.name,
         description=payload.description,
         category_id=payload.category_id,
-        owner_id=payload.owner_id,
-        # Simplified: no auth yet, so "created_by" mirrors the chosen owner.
-        created_by=payload.owner_id,
+        owner_id=owner_id,
+        # Coluna antiga (removida na 1.1): continua copiando o owner.
+        created_by=owner_id,
+        # Login (1B): quem criou. A ideia continua visível para essa conta
+        # mesmo se o owner for outra pessoa (decisão 4).
+        created_by_user_id=user.id,
     )
     db.add(idea)
     try:
@@ -68,14 +88,14 @@ def create_idea(db: Session, payload: IdeaCreate) -> IdeaResponse:
     return _serialize_idea(idea)
 
 
-def update_idea(db: Session, idea_id: int, payload: IdeaUpdate) -> IdeaResponse:
-    idea = db.query(Idea).filter(Idea.id == idea_id).first()
-    if idea is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found")
+def update_idea(db: Session, user: AppUser, idea_id: int, payload: IdeaUpdate) -> IdeaResponse:
+    idea = _get_visible_or_404(db, user, idea_id)
 
     # exclude_unset=True: only fields the client actually sent get overwritten,
     # so a partial edit can't accidentally wipe out untouched fields.
     updates = payload.model_dump(exclude_unset=True)
+    if "owner_id" in updates and updates["owner_id"] != idea.owner_id:
+        _check_owner_usable(db, updates["owner_id"])
     for field, value in updates.items():
         setattr(idea, field, value)
 
@@ -88,11 +108,8 @@ def update_idea(db: Session, idea_id: int, payload: IdeaUpdate) -> IdeaResponse:
     return _serialize_idea(idea)
 
 
-def toggle_active(db: Session, idea_id: int) -> IdeaResponse:
-    idea = db.query(Idea).filter(Idea.id == idea_id).first()
-    if idea is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found")
-
+def toggle_active(db: Session, user: AppUser, idea_id: int) -> IdeaResponse:
+    idea = _get_visible_or_404(db, user, idea_id)
     idea.is_active = not idea.is_active
     db.commit()
     db.refresh(idea)

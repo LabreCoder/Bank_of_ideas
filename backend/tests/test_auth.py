@@ -43,7 +43,8 @@ def login(client, email, password, remember=False):
 
 # ------------------------------------------------------------------ US-01
 
-def test_status_and_create_admin(client, db_session):
+def test_status_and_create_admin(anon_client, db_session):
+    client = anon_client
     assert client.get("/auth/status").json() == {"admin_exists": False}
     user_service.create_admin(db_session, email=ADMIN_EMAIL, password=ADMIN_PASSWORD, name="Root Person")
     assert client.get("/auth/status").json() == {"admin_exists": True}
@@ -168,7 +169,8 @@ def test_logout_all_devices(make_client, admin_user):
 
 # ------------------------------------------------------------------ US-21 (CSRF)
 
-def test_csrf_rules_on_auth_routes(client, admin_user):
+def test_csrf_rules_on_auth_routes(anon_client, admin_user):
+    client = anon_client
     body = {"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD}
     assert client.post("/auth/login", json=body).status_code == 403
     assert client.post("/auth/login", json=body, headers={"X-Requested-With": "BankOfIdeas"}).status_code == 403
@@ -180,8 +182,8 @@ def test_csrf_rules_on_auth_routes(client, admin_user):
     assert ok.status_code == 200
 
 
-def test_auth_responses_are_not_cached(client):
-    assert client.get("/auth/status").headers["cache-control"] == "no-store"
+def test_auth_responses_are_not_cached(anon_client):
+    assert anon_client.get("/auth/status").headers["cache-control"] == "no-store"
 
 
 # ------------------------------------------------------------------ US-02 / US-03
@@ -552,9 +554,12 @@ def test_security_log_is_admin_only_and_has_no_secrets(admin_client, member, mak
 
 # ------------------------------------------------------------------ fase 1A
 
-def test_old_routes_stay_open_in_phase_1a(client):
-    assert client.get("/ideas/").status_code == 200
-    assert client.post("/owner/", json={"name": "Still open"}).status_code == 201
+def test_data_routes_require_session_since_phase_1b(anon_client):
+    for path in ("/ideas/", "/ideas/list", "/planning/", "/planning/plannings", "/cycle/", "/category/",
+                 "/owner/", "/owner/owners", "/"):
+        assert anon_client.get(path).status_code == 401, path
+    assert anon_client.get("/health").status_code == 200
+    assert anon_client.get("/auth/status").status_code == 200
 
 
 def test_cleanup_removes_expired(db_session, make_client, admin_user):

@@ -31,8 +31,18 @@ from services import user_service
 router = APIRouter(prefix="/auth", tags=["Auth"], dependencies=[Depends(csrf_protect)])
 
 
+def _legacy_ideas_pending(db: Session, user: AppUser) -> bool:
+    if user.role == "admin":
+        return False
+    from models.idea import Idea
+
+    has_account = db.query(AppUser.id).filter(AppUser.owner_id == Idea.owner_id).exists()
+    return db.query(Idea.id).filter(Idea.created_by_user_id.is_(None), ~has_account).first() is not None
+
+
 def _me(db: Session, user: AppUser) -> MeResponse:
     return MeResponse(
+        legacy_ideas_pending=_legacy_ideas_pending(db, user),
         id=user.id,
         email=user.email,
         name=auth.owner_name(db, user),
