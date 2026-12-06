@@ -74,7 +74,7 @@ const cycles = [
   { id: 3, name: "October webinar cycle", description: "Finished.", start_date: "2026-10-01", due_date: "2026-11-10", status: "Finished", is_overdue: false, completed_plannings: 1, total_plannings: 2, progress_percentage: 100, created_at: "2026-09-20T10:00:00", plannings: [P(7), P(8)] },
 ];
 
-// Login (fase 1C): conta logada simulada (admin, para ver todas as telas) e dados de Users.
+// Login (phase 1C): simulated signed-in account (admin, to see every screen) and Users data.
 const me = {
   id: 1, email: "admin.with.a.rather.long.address@example.test", name: owners[0].name, role: "admin",
   owner_id: owners[0].id, created_at: "2026-11-01T10:00:00Z", last_login_at: "2026-11-22T09:00:00Z",
@@ -92,22 +92,22 @@ const authEvents = [
   { id: 1, at: "2026-11-20T09:00:00Z", event: "admin_created", actor: "cli", target: me.email, ip: null, user_agent: null, details: null },
 ];
 
-// Tour (v1): progresso simulado. "running" mostra a lista no Dashboard e o balão/ponte
-// em todas as telas; "new" mostra as boas-vindas.
-const onboardingSteps = [
-  { id: "T-01", kind: "do", state: "done", reason: null },
-  { id: "T-02", kind: "do", state: "todo", reason: null },
-  { id: "T-03", kind: "do", state: "blocked", reason: "Create a planning first." },
-  { id: "T-04", kind: "read", state: "todo", reason: null },
-  { id: "T-06", kind: "do", state: "skipped", reason: null },
-  { id: "T-07", kind: "confirm", state: "todo", reason: null },
-  { id: "T-08", kind: "confirm", state: "todo", reason: null },
-  { id: "T-09", kind: "read", state: "todo", reason: null },
-];
-const onboarding = {
-  status: "running", welcome_seen: true, checklist_hidden: false, role: "admin",
-  steps: onboardingSteps, done: 1, resolved: 2, total: 8, all_resolved: false, facts: {},
+// Tours (docs/tours-and-help/04-plan-and-execution.md §9): platform tour open at the Dashboard step. On the other
+// screens the "bridge" appears (balloon in the corner); on the Dashboard, the balloon next to its target.
+// "new" shows the welcome; "account" opens the account menu step (works on any screen).
+const onboardingTours = {
+  platform: ["P-01", "P-02", "P-03", "P-04", "P-05", "P-06", "P-07", "P-08", "P-09"],
+  dashboard: ["D-01", "D-02", "D-03", "D-04", "D-05", "D-06"],
+  ideas: ["I-01", "I-02", "I-03", "I-04", "I-05"],
+  planning: ["L-01", "L-02", "L-03", "L-04", "L-05", "L-06"],
+  cycles: ["C-01", "C-02", "C-03", "C-04"],
+  settings: ["S-01", "S-02", "S-03", "S-04", "S-05", "S-06", "S-07"],
 };
-const onboardingNew = { ...onboarding, status: "new", welcome_seen: false };
+const onboarding = {
+  role: "admin", welcome_seen: true, active: true, current_tour: "platform", current_step: "P-02",
+  tours: onboardingTours,
+};
+const onboardingNew = { ...onboarding, welcome_seen: false, active: false, current_tour: null, current_step: null };
+const onboardingAccount = { ...onboarding, current_step: "P-09" };
 
-module.exports = { categories, owners, ideas, plannings, cycles, me, users, authEvents, onboarding, onboardingNew };
+module.exports = { categories, owners, ideas, plannings, cycles, me, users, authEvents, onboarding, onboardingNew, onboardingAccount };

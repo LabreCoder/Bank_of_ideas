@@ -143,7 +143,7 @@ Once everything is up:
 | API (direct) | http://localhost:8000 | Backend REST API |
 | API Docs | http://localhost:8000/docs | Interactive Swagger UI |
 
-All ports are published on **127.0.0.1 only** (database, API and frontend): the API has no authentication yet, so it is not reachable from other machines on the network. The frontend's Vite dev server proxies `/api/*` to the `api` service (see `frontend/vite.config.js`). Extra CORS origins for direct API calls can be set with `CORS_ORIGINS` (comma-separated) in `.env`.
+All ports are published on **127.0.0.1 only** (database, API and frontend), so nothing is reachable from other machines on the network. The API requires a signed-in account (on the branches with the login, `arch/v3` and later); the production hardening (HTTPS, real client IP, secrets) is not done yet. The first admin is created on the server with `docker compose exec -it api python -m cli create-admin`. The frontend's Vite dev server proxies `/api/*` to the `api` service (see `frontend/vite.config.js`). Extra CORS origins for direct API calls can be set with `CORS_ORIGINS` (comma-separated) in `.env`.
 
 ### Running the backend tests
 
@@ -171,7 +171,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 The app is served at http://127.0.0.1:8080 (set `WEB_BIND` / `WEB_PORT` / `UVICORN_WORKERS` in `.env` to change). The database port is not published.
 
-> ⚠️ The API has no authentication yet. Only set `WEB_BIND=0.0.0.0` (reachable from other machines) on a trusted network.
+> ⚠️ The login exists, but the production setup is not finished (`APP_ENV=production`, `APP_ORIGIN`, `AUTH_SECRET_KEY`, real client IP behind nginx, HTTPS). Only set `WEB_BIND=0.0.0.0` (reachable from other machines) on a trusted network.
 
 To stop it (data is kept in the volume): `docker compose -f docker-compose.prod.yml down`.
 
@@ -180,6 +180,7 @@ To stop it (data is kept in the volume): `docker compose -f docker-compose.prod.
 ## 📡 API Examples
 
 > These are illustrative examples of how the Ideas endpoints are consumed. Refer to `/docs` for the full, up-to-date contract across all resources (Ideas, Planning, Cycles, Categories, Owners).
+> With the login (branch `arch/v3` and later) every call needs the session cookie from `POST /auth/login`, and writes also need the header `X-Requested-With: BankOfIdeas` and an `Origin` (or `Referer`) matching `APP_ORIGIN`; the plain `curl` calls below only work on versions without the login.
 
 **Create a new idea**
 
@@ -211,7 +212,7 @@ curl -X PATCH http://localhost:8000/ideas/14/toggle-active
 ## 🗺️ Roadmap
 
 - [ ] Drag-and-drop calendar for rescheduling posts
-- [ ] Multi-user support with authentication
+- [x] Multi-user support with authentication (accounts, login and per-person visibility; branch `arch/v3`, production setup pending)
 - [ ] Notifications for upcoming post deadlines
 - [ ] Kanban view for Cycles (alternative to the current timeline view)
 

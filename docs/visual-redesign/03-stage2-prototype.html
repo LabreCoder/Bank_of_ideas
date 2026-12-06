@@ -1,17 +1,17 @@
-<title>Bank of Ideas Etapa 2</title>
+<title>Bank of Ideas Stage 2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Source+Sans+3:wght@400;600&display=swap">
 <style>
-/* Layout: barra de controles do protótipo no topo, uma "janela" do app embaixo
-   (container query: o app se reorganiza pela largura da janela, não da tela). */
+/* Layout: prototype control bar at the top, an app "window" below
+   (container query: the app rearranges itself by the width of the window, not of the screen). */
 :root {
-  /* Moldura do protótipo (não faz parte do app) */
+  /* Prototype frame (not part of the app) */
   --pg: #eef0f3; --pg-ink: #1d2129; --pg-ink-2: #5b6270; --pg-line: #d9dde3; --pg-panel: #ffffff;
   --pg-font: "IBM Plex Sans", system-ui, sans-serif;
 
-  /* App — variação A (padrão), modo claro */
+  /* App — variation A (default), light mode */
   --page: #f4f5f7; --surface: #ffffff; --line: #e3e5ea; --line-strong: #b9bec8;
   --ink: #1b1f27; --ink-2: #4a515e; --ink-3: #6f7684;
   --font-body: "IBM Plex Sans", system-ui, sans-serif;
@@ -20,11 +20,11 @@
   --title-weight: 600; --radius: 8px; --pad: 16px; --gap: 16px;
   --shadow: none;
 
-  /* Cor do tema (troca em runtime, como no app real) */
+  /* Theme color (swapped at runtime, as in the real app) */
   --accent: #0e7490; --accent-hi: #22d3ee; --accent-ink: var(--accent);
   --danger: #b42318; --warn: #b54708;
 
-  /* Categorias */
+  /* Categories */
   --cat-video: #7c3aed; --cat-news: #0d9488; --cat-linkedin: #2563eb; --cat-podcast: #db2777;
   color-scheme: light;
 }
@@ -38,7 +38,7 @@
   --font-data: "Inter", system-ui, sans-serif;
   --radius: 6px; --pad: 12px; --gap: 12px;
 }
-/* Híbrida: base da B, cards da A (um pouco mais de respiro dentro do card) */
+/* Hybrid: B's base, A's cards (a little more breathing room inside the card) */
 .app[data-variant="h"] { --pad: 14px; }
 .app[data-variant="c"] {
   --page: #f2f0eb; --surface: #fbfaf7; --line: #e2ddd3; --line-strong: #b8b0a2;
@@ -86,7 +86,7 @@
   --shadow: 0 1px 0 var(--line), 0 10px 24px -16px rgb(0 0 0 / 0.7);
 }
 
-/* ---------- Moldura do protótipo ---------- */
+/* ---------- Prototype frame ---------- */
 * { box-sizing: border-box; }
 body { background: var(--pg); color: var(--pg-ink); font-family: var(--pg-font); font-size: 14px; line-height: 1.5; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--pg-panel); }
@@ -147,11 +147,11 @@ button:focus-visible, .card:focus-visible, .row:focus-visible { outline: 2px sol
 .grid-2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gap); }
 @container (max-width: 820px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
 
-/* ---------- Escala de maturidade (forma + rótulo + ícone) ---------- */
+/* ---------- Maturity scale (shape + label + icon) ---------- */
 .glyph { width: 14px; height: 14px; flex: none; display: block; }
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
 .chip.s-progress, .chip.s-shipped { color: var(--accent-ink); }
-/* Nome de status longo não empurra a caixa: o texto encolhe com reticências. */
+/* A long status name does not push the box: the text shrinks with an ellipsis. */
 .chip { min-width: 0; max-width: 100%; }
 .chip .st { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-weight: 400; }
 .meter { display: inline-flex; gap: 3px; }
@@ -178,7 +178,7 @@ button:focus-visible, .card:focus-visible, .row:focus-visible { outline: 2px sol
 .who { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; font-weight: 600; color: var(--ink-2); border: 1px solid var(--line-strong); flex: none; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--gap); }
 
-/* Variação B: linhas com divisórias em vez de cards */
+/* Variation B: rows with dividers instead of cards */
 .rows { display: grid; }
 .row { display: grid; grid-template-columns: 20px minmax(0, 1fr) 130px 110px 90px; align-items: center; gap: 12px; padding: 10px 4px; border-top: 1px solid var(--line); font: inherit; color: inherit; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; cursor: pointer; width: 100%; }
 .row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
@@ -188,7 +188,7 @@ button:focus-visible, .card:focus-visible, .row:focus-visible { outline: 2px sol
 .row .t small { color: var(--ink-3); }
 @container (max-width: 640px) { .row { grid-template-columns: 20px minmax(0, 1fr) auto; } .row .c-cat, .row .c-due { display: none; } }
 
-/* Funil */
+/* Funnel */
 .funnel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .fstep { border-radius: calc(var(--radius) - 2px); padding: 12px; display: grid; gap: 6px; min-width: 0; }
 .fstep.s-draft { border: 1.5px dashed var(--line-strong); }
@@ -199,7 +199,7 @@ button:focus-visible, .card:focus-visible, .row:focus-visible { outline: 2px sol
 .app[data-variant="c"] .fstep .big { font-family: var(--font-title); font-size: 34px; }
 @container (max-width: 560px) { .funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* Mosaico de energia */
+/* Energy mosaic */
 .mosaic { display: grid; gap: 10px; }
 .mrow { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 10px; }
 .mrow > span { font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -210,7 +210,7 @@ button:focus-visible, .card:focus-visible, .row:focus-visible { outline: 2px sol
 .tile.s-progress { border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 35%, transparent); }
 .tile.s-shipped { background: var(--c); }
 
-/* Calendário de intensidade */
+/* Intensity calendar */
 .heat { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 11px; }
 .heat .wd, .heat .wk { color: var(--ink-3); display: grid; place-items: center; }
 .heat .wk { justify-items: start; }
@@ -223,7 +223,7 @@ button:focus-visible, .card:focus-visible, .row:focus-visible { outline: 2px sol
 .heatkey { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 11px; color: var(--ink-3); }
 .heatkey .cell { width: 14px; aspect-ratio: 1; }
 
-/* Próximas entregas */
+/* Upcoming deliveries */
 .due { display: grid; }
 .due li { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .due li:first-child { border-top: 0; }
@@ -232,17 +232,17 @@ button:focus-visible, .card:focus-visible, .row:focus-visible { outline: 2px sol
 .late { color: var(--danger); font-weight: 500; }
 .soon { color: var(--warn); font-weight: 500; }
 
-/* Estado vazio que convida */
+/* Inviting empty state */
 .empty { display: grid; gap: 10px; }
 .sugs { display: flex; flex-wrap: wrap; gap: 8px; }
 .sug { font: inherit; font-size: 13px; border: 1px dashed var(--line-strong); background: transparent; color: var(--ink-2); padding: 6px 10px; border-radius: 999px; cursor: pointer; }
 
-/* Filtros */
+/* Filters */
 .filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .filters button { font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); padding: 5px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
 .filters button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 500; }
 
-/* Detalhe com linha do tempo */
+/* Detail with timeline */
 .drawer-bg { position: absolute; inset: 0; background: rgb(0 0 0 / .35); display: flex; justify-content: flex-end; }
 .drawer { width: min(420px, 100%); height: 100%; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); padding: 20px; display: grid; align-content: start; gap: 16px; }
 .drawer h3 { font-size: 20px; overflow-wrap: anywhere; }
@@ -255,7 +255,7 @@ button:focus-visible, .card:focus-visible, .row:focus-visible { outline: 2px sol
 .tl small { color: var(--ink-3); display: block; }
 .app-shell { position: relative; }
 
-/* App estreito (celular) */
+/* Narrow app (mobile) */
 @container (max-width: 700px) {
   .topbar { flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px; }
   .nav { display: none; }
@@ -266,7 +266,7 @@ button:focus-visible, .card:focus-visible, .row:focus-visible { outline: 2px sol
   .screen { padding: 20px 16px 28px; }
   .mrow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
-/* Planning: datas em grade (corrige o rodapé "Start/End" colado) e checklist */
+/* Planning: dates in a grid (fixes the cramped "Start/End" footer) and checklist */
 .dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 12px; }
 .dates span { display: grid; gap: 1px; min-width: 0; }
 .dates small { color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; font-size: 10px; }
@@ -306,7 +306,7 @@ button:focus-visible, .card:focus-visible, .row:focus-visible { outline: 2px sol
 .field-label { font-size: 12px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; margin: 14px 0 6px; }
 .field-label:first-child { margin-top: 0; }
 
-/* Campos de formulário do app */
+/* App form fields */
 .fld { display: grid; gap: 4px; min-width: 0; }
 .fld > label, .fld > .lbl { font-size: 12px; color: var(--ink-3); }
 .app input[type="text"], .app input[type="date"], .app select, .app textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 7px 9px; width: 100%; min-width: 0; }
@@ -324,7 +324,7 @@ button:focus-visible, .card:focus-visible, .row:focus-visible { outline: 2px sol
 .sw span { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: transform .15s; }
 .sw[aria-checked="true"] { background: var(--accent); }
 .sw[aria-checked="true"] span { transform: translateX(16px); }
-/* Interruptor claro/escuro: arraste o sol até a lua (e de volta). --p vai de 0 (claro) a 1 (escuro). */
+/* Light/dark switch: drag the sun to the moon (and back). --p goes from 0 (light) to 1 (dark). */
 .modesw { --p: 0; position: relative; width: 64px; height: 32px; flex-shrink: 0; border-radius: 999px; border: 1px solid var(--line-strong); padding: 0; cursor: grab; touch-action: none; background: color-mix(in srgb, #1e293b calc(var(--p) * 100%), #bae6fd); transition: background .2s; }
 .modesw:active { cursor: grabbing; }
 .modesw .thumb { position: absolute; top: 3px; left: calc(3px + var(--p) * 32px); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, #0f172a calc(var(--p) * 100%), #fff); color: color-mix(in srgb, #e2e8f0 calc(var(--p) * 100%), #f59e0b); box-shadow: 0 1px 3px rgb(0 0 0 / .35); transition: left .2s ease; }
@@ -342,7 +342,7 @@ button.cyc { font: inherit; font-size: 13px; cursor: pointer; }
 button.cyc:hover { border-color: var(--ink-3); }
 @container (max-width: 700px) { .set-form, .set-form.one { grid-template-columns: minmax(0, 1fr); } }
 
-/* Detalhe do Planning: tela de trabalho */
+/* Planning detail: work screen */
 .crumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); min-width: 0; }
 .crumb button { font: inherit; border: 0; background: none; color: var(--ink-2); cursor: pointer; padding: 0; }
 .crumb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -380,13 +380,13 @@ button.cyc:hover { border-color: var(--ink-3); }
 .warnbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--warn); color: var(--ink); background: color-mix(in srgb, var(--warn) 10%, var(--surface)); }
 .warnbar span { margin-right: auto; }
 
-/* Barra de navegação de baixo (só em telas estreitas) */
+/* Bottom navigation bar (narrow screens only) */
 .tabbar { display: none; grid-template-columns: repeat(5, minmax(0, 1fr)); position: sticky; bottom: 0; z-index: 3; background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); }
 .tabbar button { font: inherit; font-size: 11px; border: 0; background: none; color: var(--ink-3); display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; cursor: pointer; border-radius: var(--radius); }
 .tabbar button[aria-current="page"] { color: var(--accent-ink); font-weight: 600; }
 .tabbar button[aria-current="page"] svg { stroke-width: 1.8; }
-/* Sem touch-action aqui: ele é herdado por interseção e travava a rolagem lateral dos filtros e das abas no toque. */
-/* Celular simulado: o "aparelho" tem altura fixa, só a tela rola e a barra de baixo fica sempre visível. */
+/* No touch-action here: it is inherited by intersection and was locking the sideways scrolling of the filters and tabs on touch. */
+/* Simulated phone: the "device" has a fixed height, only the screen scrolls and the bottom bar is always visible. */
 .frame.mobile { height: min(780px, calc(100vh - 150px)); min-height: 520px; }
 .frame.mobile .app { height: 100%; min-height: 0; display: flex; flex-direction: column; }
 .frame.mobile .screen { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; }
@@ -394,7 +394,7 @@ button.cyc:hover { border-color: var(--ink-3); }
 .cycle .cname { font-family: var(--font-title); font-weight: var(--title-weight); font-size: 16px; }
 .cycle .meta { display: flex; }
 
-/* Cycles: lista clicável e tela de detalhe */
+/* Cycles: clickable list and detail screen */
 .cycle-btn { font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; }
 .cycle-btn:hover { background: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
 .cstat.late-b { border-color: var(--danger); color: var(--danger); }
@@ -428,28 +428,28 @@ button.cyc:hover { border-color: var(--ink-3); }
 </style>
 
 <div class="bar"><div class="bar-in wrap">
-  <h1>Bank of Ideas <span>· protótipo da Etapa 2</span></h1>
-  <div class="ctl"><span>Variação</span><div class="seg" data-ctl="variant">
-    <button data-v="h">Híbrida · B+A</button><button data-v="a">A · Caderno</button><button data-v="b">B · Painel</button><button data-v="c">C · Papel</button></div></div>
-  <div class="ctl"><span>Tela</span><div class="seg" data-ctl="screen">
+  <h1>Bank of Ideas <span>· Stage 2 prototype</span></h1>
+  <div class="ctl"><span>Variation</span><div class="seg" data-ctl="variant">
+    <button data-v="h">Hybrid · B+A</button><button data-v="a">A · Notebook</button><button data-v="b">B · Dashboard</button><button data-v="c">C · Paper</button></div></div>
+  <div class="ctl"><span>Screen</span><div class="seg" data-ctl="screen">
     <button data-v="dashboard">Dashboard</button><button data-v="ideas">Ideas</button><button data-v="planning">Planning</button><button data-v="cycles">Cycles</button><button data-v="settings">Settings</button></div></div>
-  <div class="ctl"><span>Tema</span><div class="seg" data-ctl="accent">
+  <div class="ctl"><span>Theme</span><div class="seg" data-ctl="accent">
     <button data-v="cyan">Cyan</button><button data-v="indigo">Blue</button><button data-v="orange">Orange</button></div></div>
-  <div class="ctl"><span>Modo</span><div class="seg" data-ctl="mode">
-    <button data-v="auto">Auto</button><button data-v="light">Claro</button><button data-v="dark">Escuro</button></div></div>
-  <div class="ctl"><span>Largura</span><div class="seg" data-ctl="device">
-    <button data-v="desktop">Desktop</button><button data-v="mobile">Celular</button></div></div>
+  <div class="ctl"><span>Mode</span><div class="seg" data-ctl="mode">
+    <button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+  <div class="ctl"><span>Width</span><div class="seg" data-ctl="device">
+    <button data-v="desktop">Desktop</button><button data-v="mobile">Mobile</button></div></div>
 </div></div>
 
 <div class="wrap">
-  <section class="notes" aria-label="Sobre o protótipo">
+  <section class="notes" aria-label="About the prototype">
     <div class="note" id="variant-note"></div>
     <div class="note">
-      <h2>Escala de maturidade</h2>
+      <h2>Maturity scale</h2>
       <ul>
-        <li>O estágio é mostrado pela <b>forma</b> do card, junto com o ícone e o rótulo, nunca só pela cor.</li>
-        <li>É calculado a partir dos status que já existem (ideia sem planning, status do planning), sem mudar o backend.</li>
-        <li>Troque o <b>Tema</b>: a escala continua legível em qualquer cor de destaque e nos dois modos.</li>
+        <li>The stage is shown by the card's <b>shape</b>, together with the icon and the label, never by color alone.</li>
+        <li>It is calculated from statuses that already exist (idea without planning, planning status), without changing the backend.</li>
+        <li>Switch the <b>Theme</b>: the scale stays readable in any accent color and in both modes.</li>
       </ul>
       <div class="stagekey" id="stagekey"></div>
     </div>
@@ -461,11 +461,11 @@ button.cyc:hover { border-color: var(--ink-3); }
 
 <script>
 const STAGES = {
-  draft:    { label: "Draft",       lv: 1, note: "Ideia sem planning" },
+  draft:    { label: "Draft",       lv: 1, note: "Idea without planning" },
   shaping:  { label: "Shaping",     lv: 2, note: "Not Started / Under Review" },
   progress: { label: "In progress", lv: 3, note: "Started / In Development" },
   shipped:  { label: "Shipped",     lv: 4, note: "Completed" },
-  archived: { label: "Archived",    lv: 0, note: "Cancelled ou inativa" },
+  archived: { label: "Archived",    lv: 0, note: "Cancelled or inactive" },
 };
 const CATS = {
   video: { name: "Video", desc: "Short and long videos for the channel.", c: "var(--cat-video)" },
@@ -473,7 +473,7 @@ const CATS = {
   linkedin: { name: "LinkedIn", desc: "Posts and carousels.", c: "var(--cat-linkedin)" },
   podcast: { name: "Podcast", desc: "", c: "var(--cat-podcast)" },
 };
-// Cor da categoria: atribuída automaticamente (não é um campo que o usuário preenche).
+// Category color: assigned automatically (it is not a field the user fills in).
 const CAT_COLORS = ["var(--cat-video)", "var(--cat-news)", "var(--cat-linkedin)", "var(--cat-podcast)"];
 const OWNERS = { AS: "Ana Souza", BL: "Bruno Lima", CM: "Carla Mendes" };
 const TODAY = new Date(2026, 10, 28);
@@ -489,7 +489,7 @@ const IDEAS = [
   { id: 8, name: "Live Q&A about the roadmap", desc: "Open session with the product lead; questions collected a week before.", cat: "video", own: "BL", stage: "draft", created: d(11, 26) },
   { id: 9, name: "Glossary post for new followers", desc: "Definitions of the ten terms we use the most.", cat: "linkedin", own: "CM", stage: "archived", status: "Cancelled", created: d(9, 12), plan: d(9, 20) },
 ];
-// Planning de cada ideia: detalhes e checklist (itens com prazo opcional).
+// Each idea's planning: details and checklist (items with an optional due date).
 const it = (t, done, due) => ({ t, done: !!done, due: due || null });
 const PLANS = {
   1: { details: "Film on Monday, edit Tuesday. Keep it under four minutes.", items: [it("Write script", 1), it("Book the room", 1), it("Record", 1), it("Edit first cut", 1), it("Review with the team", 1), it("Publish", 1, d(11, 26))] },
@@ -505,7 +505,7 @@ function planInfo(id) {
   if (!p) return { done: 0, total: 0, next: null };
   return { done: p.items.filter((x) => x.done).length, total: p.items.length, next: p.items.find((x) => !x.done) || null };
 }
-// Ciclos: status, progresso e atraso são calculados (como no app real).
+// Cycles: status, progress and delay are calculated (as in the real app).
 const CYCLES = [
   { id: 1, name: "Q4 Sprint", desc: "Close the year strong: one flagship video, the newsletter and two LinkedIn pieces.", start: d(11, 9), end: d(12, 4), ids: [1, 2, 3, 4] },
   { id: 2, name: "December push", desc: "Holiday-season content. Keep production light.", start: d(12, 7), end: d(12, 23), ids: [5] },
@@ -514,16 +514,16 @@ const CYCLES = [
 function cycStatus(c) { if (TODAY < c.start) return "Waiting Start"; if (c.end && TODAY > c.end) return "Finished"; return "In Progress"; }
 function cycPct(c) { let dn = 0, t = 0; c.ids.forEach((id) => { const p = planInfo(id); dn += p.done; t += p.total; }); return t ? Math.round((dn / t) * 100) : 0; }
 function cycWhen(c) { const s = cycStatus(c); if (s === "Waiting Start") return `starts in ${dayDiff(c.start)} days`; if (s === "Finished") return `ended ${fmt(c.end)}`; return c.end ? `${dayDiff(c.end)} days left` : "no end date"; }
-// "Overdue" é regra nova, só de frontend: ciclo terminado com algum planning ainda não entregue.
+// "Overdue" is a new, frontend-only rule: a finished cycle with some planning not yet delivered.
 function cycOverdue(c) { return cycStatus(c) === "Finished" && c.ids.some((id) => { const i = IDEAS.find((x) => x.id === id); return i && i.stage !== "shipped" && i.stage !== "archived"; }); }
-// Plannings cujo prazo cai fora do período do ciclo (o backend responde 409 com "conflicts").
+// Plannings whose due date falls outside the cycle period (the backend responds 409 with "conflicts").
 function cycConflicts(start, end, ids) { return ids.map((id) => IDEAS.find((x) => x.id === id)).filter((i) => i && i.due && (i.due < start || (end && i.due > end))); }
 const EVENTS = { "2026-11-26": 1, "2026-11-27": 1, "2026-12-01": 1, "2026-12-04": 2, "2026-12-08": 1, "2026-12-11": 1, "2026-12-15": 3, "2026-12-18": 1 };
 const NOTES = {
-  h: { t: "Híbrida · base da B + cards da A", li: ["Fonte única, títulos pequenos e painéis com divisórias, como no Dashboard da B.", "Ideas é para acompanhar (com botão Edit, ativar/desativar e link para o planning). Clique num card.", "Planning e Cycles abrem telas de trabalho com todas as funções atuais (Save, aviso de alterações não salvas, conflitos de data, exclusão com confirmação).", "Em Largura → Celular: navegação na barra de baixo e deslize para os lados para trocar de módulo.", "Settings: categorias e responsáveis com adicionar, editar e remover (com aviso quando estão em uso). O tamanho do texto já funciona."] },
-  a: { t: "A · Caderno de trabalho (recomendada)", li: ["Sans legível no corpo; datas e números em fonte mono.", "Bordas finas, quase sem sombra, cantos de 8px, densidade média.", "Cards mostram o estágio pela borda e pelo preenchimento."] },
-  b: { t: "B · Painel calmo", li: ["Uma fonte só, títulos pequenos, densidade alta.", "Divisórias em vez de cards: Ideas vira uma lista em linhas.", "O estágio aparece pelo ícone de forma no início de cada linha."] },
-  c: { t: "C · Papel", li: ["Fundo quente, sombra de papel, mais respiro.", "Serifa só nos títulos (é a variação com mais risco de lembrar o UX01).", "Mesma escala de maturidade, com cards maiores."] },
+  h: { t: "Hybrid · B's base + A's cards", li: ["Single font, small headings and panels with dividers, as in B's Dashboard.", "Ideas is for tracking (with an Edit button, activate/deactivate and a link to the planning). Click a card.", "Planning and Cycles open work screens with all the current functions (Save, unsaved-changes warning, date conflicts, deletion with confirmation).", "In Width → Mobile: navigation in the bottom bar, and swipe sideways to switch modules.", "Settings: categories and owners with add, edit and remove (with a warning when they are in use). Text size already works."] },
+  a: { t: "A · Work notebook (recommended)", li: ["Readable sans in the body; dates and numbers in a mono font.", "Thin borders, almost no shadow, 8px corners, medium density.", "Cards show the stage through the border and the fill."] },
+  b: { t: "B · Calm dashboard", li: ["A single font, small headings, high density.", "Dividers instead of cards: Ideas becomes a list of rows.", "The stage appears through the shape icon at the start of each row."] },
+  c: { t: "C · Paper", li: ["Warm background, paper shadow, more breathing room.", "Serif only in the headings (it is the variation most at risk of recalling UX01).", "Same maturity scale, with larger cards."] },
 };
 
 const fmt = (dt) => dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -554,7 +554,7 @@ function dueLabel(i) {
 }
 
 const state = { variant: "h", screen: "dashboard", accent: "cyan", mode: "auto", device: "desktop", filter: "all", pfilter: "all", tab: "categories", open: null, showInactive: false, textSize: "default", sound: "none" };
-// Estado de trabalho (não persiste): detalhe aberto, rascunho, edição.
+// Working state (not persisted): open detail, draft, editing.
 const ui = { iedit: false, pdetail: null, pdraft: null, editItem: null, confirmDel: false, leaveWarn: false, toast: "",
   cdetail: null, cdraft: null, cconflict: null, bindPrompt: null, cdel: false, leaveWarnC: false, pcyc: null,
   isnap: null, ifilt: null, setEdit: null, setDel: null };
@@ -567,15 +567,15 @@ const NAV = [
   ["cycles", "Cycles", '<path d="M13.5 8A5.5 5.5 0 1 1 8 2.5c1.6 0 3 .7 4 1.8"/><path d="M12.5 1.5v3h-3"/>'],
   ["settings", "Settings", '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>'],
 ];
-// Celular: barra de navegação embaixo (alcance do polegar).
-// Modo efetivo: "auto" segue o sistema operacional (como o app, que também começa pelo sistema ou pelo último valor salvo).
+// Mobile: navigation bar at the bottom (within thumb reach).
+// Effective mode: "auto" follows the operating system (like the app, which also starts from the system or from the last saved value).
 const isDark = () => state.mode === "dark" || (state.mode === "auto" && typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches);
 function tabbar() {
   return `<nav class="tabbar" aria-label="Main (mobile)">${NAV.map(([k, l, svg]) => `<button data-go="${k}" ${state.screen === k ? 'aria-current="page"' : ""}><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svg}</svg>${l}</button>`).join("")}</nav>`;
 }
 
 function topbar() {
-  // Anel do ciclo em andamento: clicar abre o ciclo. Sem ciclo em andamento, o anel some.
+  // Ring for the cycle in progress: clicking opens the cycle. With no cycle in progress, the ring disappears.
   const ac = CYCLES.find((c) => cycStatus(c) === "In Progress");
   let ring = "";
   if (ac) {
@@ -599,7 +599,7 @@ function topbar() {
 }
 
 function dashboard() {
-  const active = IDEAS.filter((i) => i.stage !== "archived" && !i.inactive); // como no app: inativas ficam fora do Dashboard
+  const active = IDEAS.filter((i) => i.stage !== "archived" && !i.inactive); // as in the app: inactive ones stay out of the Dashboard
   const count = (s) => active.filter((i) => i.stage === s).length;
   const funnel = ["draft", "shaping", "progress", "shipped"].map((s) => `<div class="fstep s-${s}">${chip(s)}<span class="big num">${count(s)}</span><small class="muted">${s === "draft" ? "waiting for a plan" : s === "shaping" ? "planned, not started" : s === "progress" ? "being produced" : "this cycle"}</small></div>`).join("");
 
@@ -645,7 +645,7 @@ function dashboard() {
 
 function ideas() {
   const order = ["all", "draft", "shaping", "progress", "shipped", "archived"];
-  // Como no app: ideias inativas ficam escondidas até ligar "Show inactive".
+  // As in the app: inactive ideas stay hidden until "Show inactive" is turned on.
   const fl = ui.ifilt;
   const base = IDEAS.filter((i) => (state.showInactive || !i.inactive) && (!fl || i[fl.by] === fl.k));
   const n = (s) => (s === "all" ? base.length : base.filter((i) => i.stage === s).length);
@@ -653,7 +653,7 @@ function ideas() {
   const flLabel = !fl ? "" : fl.by === "cat" ? "Category: " + (CATS[fl.k] ? CATS[fl.k].name : "—") : "Owner: " + (OWNERS[fl.k] || "—");
   const filters = order.map((s) => `<button data-filter="${s}" aria-pressed="${state.filter === s}">${s === "all" ? "All" : glyph(s) + STAGES[s].label} <span class="num muted">${n(s)}</span></button>`).join("")
     + (fl ? `<button data-clearifilt="1" aria-pressed="true">${esc(flLabel)} ✕</button>` : "");
-  // Mesmo componente do app: interruptor "Show inactive" ao lado dos filtros.
+  // Same component as the app: "Show inactive" switch next to the filters.
   const inactiveSw = `<label class="sw-l"><button type="button" role="switch" class="sw" data-showinactive="1" aria-checked="${!!state.showInactive}"><span></span></button>Show inactive${offCount ? ` <span class="num muted">(${offCount})</span>` : ""}</label>`;
   const list = base.filter((i) => state.filter === "all" || i.stage === state.filter);
   const lbl = (i) => `${esc(i.name)}, ${STAGES[i.stage].label}${i.inactive ? ", inactive" : ""}`;
@@ -719,7 +719,7 @@ function cycleDetail() {
   const bound = c.ids.map((id) => IDEAS.find((x) => x.id === id)).filter(Boolean);
   const big = (() => { const r = 26, cc = 2 * Math.PI * r; return `<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(cc * pct) / 100} ${cc}" transform="rotate(-90 32 32)"/></svg>`; })();
 
-  // Régua do ciclo: período, hoje e o prazo de cada planning.
+  // Cycle ruler: period, today and each planning's due date.
   const span = c.end ? c.end - c.start : 1;
   const pos = (dt) => Math.max(0, Math.min(100, ((dt - c.start) / span) * 100));
   const todayIn = c.end && TODAY >= c.start && TODAY <= c.end;
@@ -741,7 +741,7 @@ function cycleDetail() {
   };
   const kan = groups.map(([s, l]) => { const g = bound.filter((i) => i.stage === s); return `<div class="kcol"><p class="kh">${glyph(s)} ${l} <span class="num muted">${g.length}</span></p>${g.map(mini).join("") || '<p class="muted kempty">—</p>'}</div>`; }).join("");
   const others = bound.filter((i) => i.stage === "archived" || i.stage === "draft");
-  // Como no app: plannings concluídos ou cancelados não entram em ciclo.
+  // As in the app: completed or cancelled plannings do not go into a cycle.
   const unbound = IDEAS.filter((i) => (i.stage === "shaping" || i.stage === "progress") && !c.ids.includes(i.id));
   const bindUi = ui.bindPrompt
     ? ui.bindPrompt.type === "candidate"
@@ -787,7 +787,7 @@ function settings() {
   const tabBar = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${state.tab === k}">${l}</button>`).join("")}</div>`;
   let body = "";
   if (state.tab === "categories" || state.tab === "owners") {
-    // Como no app: criar, editar (nome; a categoria também tem descrição) e remover só quando nenhuma ideia usa.
+    // As in the app: create, edit (name; the category also has a description) and remove only when no idea uses it.
     const isCat = state.tab === "categories", by = isCat ? "cat" : "own", noun = isCat ? "category" : "owner";
     const entries = isCat ? Object.entries(CATS).map(([k, v]) => ({ k, name: v.name, desc: v.desc, c: v.c })) : Object.entries(OWNERS).map(([k, v]) => ({ k, name: v }));
     const used = (k) => IDEAS.filter((i) => i[by] === k).length;
@@ -917,7 +917,7 @@ function render() {
   document.getElementById("frame").classList.toggle("mobile", state.device === "mobile");
   const app = document.getElementById("app");
   app.dataset.variant = state.variant;
-  // Tamanho do texto: no app real é o font-size da raiz (tudo em rem); aqui o zoom dá o mesmo efeito.
+  // Text size: in the real app it is the root font-size (everything in rem); here zoom gives the same effect.
   app.style.zoom = ({ large: "1.125", xlarge: "1.25" })[state.textSize] || "";
   const SCREENS = { dashboard, ideas, planning, cycles, settings };
   const main = state.screen === "planning" && ui.pdetail ? planningDetail()
@@ -941,7 +941,7 @@ const findIdea = (id) => IDEAS.find((x) => x.id === Number(id));
 const leavePlanning = () => { if (ui.pdraft) { ui.leaveWarn = true; render(); return false; } ui.pdetail = null; ui.editItem = null; ui.confirmDel = false; return true; };
 const leaveCycle = () => { if (ui.cdraft) { ui.leaveWarnC = true; render(); return false; } ui.cdetail = null; ui.cconflict = null; ui.bindPrompt = null; ui.cdel = false; return true; };
 const curCycle = () => CYCLES.find((x) => x.id === ui.cdetail);
-// Settings: nome obrigatório (como no app). O erro aparece sem redesenhar, para não perder o que foi digitado.
+// Settings: name is required (as in the app). The error appears without re-rendering, so as not to lose what was typed.
 const nameError = (raw) => (raw.trim() ? null : "Name is required.");
 const setMsg = (txt) => { const m = document.getElementById("set-msg"); if (m) { m.textContent = txt; m.classList.add("err"); } };
 let suppressClick = false;
@@ -949,11 +949,11 @@ document.getElementById("app").addEventListener("click", (e) => {
   if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
   const q = (sel) => e.target.closest(sel);
   let t;
-  // Interruptor claro/escuro: o mouse e o toque são tratados no arraste; aqui só o teclado (Espaço/Enter, detail 0).
+  // Light/dark switch: mouse and touch are handled in the drag; here only the keyboard (Space/Enter, detail 0).
   if (q("[data-modesw]")) { if (e.detail === 0) { state.mode = isDark() ? "light" : "dark"; render(); document.querySelector("[data-modesw]")?.focus(); } return; }
-  // Atalho para um ciclo específico (anel do topo, link no planning), respeitando alterações não salvas.
+  // Shortcut to a specific cycle (top ring, link in the planning), respecting unsaved changes.
   if ((t = q("[data-gocyc]"))) { const id = Number(t.dataset.gocyc); if (!goScreen("cycles")) return; ui.cdetail = id; ui.cdraft = null; return render(); }
-  // Detalhe do Cycle
+  // Cycle detail
   if ((t = q("[data-cyc]"))) { ui.cdetail = Number(t.dataset.cyc); ui.cdraft = null; return render(); }
   if (q("[data-cback]")) { if (leaveCycle()) render(); return; }
   if (q("[data-cstay]")) { ui.leaveWarnC = false; return render(); }
@@ -979,7 +979,7 @@ document.getElementById("app").addEventListener("click", (e) => {
   if (q("[data-cdelcancel]")) { ui.cdel = false; return render(); }
   if (q("[data-cdelok]")) { const idx = CYCLES.findIndex((x) => x.id === ui.cdetail); CYCLES.splice(idx, 1); ui.cdetail = null; ui.cdraft = null; ui.cdel = false; return render(); }
   if (q("[data-clearcyc]")) { ui.pcyc = null; return render(); }
-  // Detalhe do Planning
+  // Planning detail
   if ((t = q("[data-plan]"))) { if (ui.cdetail && !leaveCycle()) return; ui.cdetail = null; state.screen = "planning"; ui.pdetail = Number(t.dataset.plan); ui.pdraft = null; return render(); }
   if (q("[data-pback]")) { if (leavePlanning()) render(); return; }
   if (q("[data-stay]")) { ui.leaveWarn = false; return render(); }
@@ -995,7 +995,7 @@ document.getElementById("app").addEventListener("click", (e) => {
   if (q("[data-pdelcancel]")) { ui.confirmDel = false; return render(); }
   if (q("[data-pdelok]")) { const i = findIdea(ui.pdetail); i.stage = "draft"; delete i.status; delete PLANS[i.id]; ui.pdetail = null; ui.pdraft = null; ui.confirmDel = false; return render(); }
   if ((t = q("[data-openidea]"))) { if (!leavePlanning()) return; state.screen = "ideas"; state.open = Number(t.dataset.openidea); ui.iedit = false; return render(); }
-  // Detalhe da Ideia
+  // Idea detail
   if (q("[data-iedit]")) { const i = findIdea(state.open); ui.isnap = { name: i.name, desc: i.desc, cat: i.cat, own: i.own }; ui.iedit = true; render(); document.getElementById("ie-name")?.focus(); return; }
   if (q("[data-iundo]")) { const i = findIdea(state.open); if (ui.isnap) Object.assign(i, ui.isnap); ui.toast = "Changes undone."; render(); document.getElementById("ie-name")?.focus(); return; }
   if (q("[data-idone]")) { const i = findIdea(state.open); i.name = i.name.trim(); ui.iedit = false; ui.isnap = null; return render(); }
@@ -1010,10 +1010,10 @@ document.getElementById("app").addEventListener("click", (e) => {
   const f = e.target.closest("[data-filter]"); if (f) { state.filter = f.dataset.filter; return render(); }
   const pf = e.target.closest("[data-pfilter]"); if (pf) { state.pfilter = pf.dataset.pfilter; return render(); }
   const tb = e.target.closest("[data-tab]"); if (tb) { state.tab = tb.dataset.tab; ui.setEdit = null; ui.setDel = null; return render(); }
-  // Ideas: inativas e filtro vindo de Settings
+  // Ideas: inactive ones and filter coming from Settings
   if (q("[data-showinactive]")) { state.showInactive = !state.showInactive; return render(); }
   if (q("[data-clearifilt]")) { ui.ifilt = null; return render(); }
-  // Settings: tamanho do texto, som, categorias e responsáveis
+  // Settings: text size, sound, categories and owners
   if ((t = q("[data-textsize]"))) { state.textSize = t.dataset.textsize; return render(); }
   if ((t = q("[data-sound]"))) { state.sound = t.dataset.sound; return render(); }
   if ((t = q("[data-setedit]"))) { ui.setEdit = t.dataset.setedit; ui.setDel = null; render(); document.getElementById("set-ed-name")?.focus(); return; }
@@ -1043,7 +1043,7 @@ document.getElementById("app").addEventListener("click", (e) => {
   const o = e.target.closest("[data-open]"); if (o) { state.open = Number(o.dataset.open); render(); document.querySelector(".drawer button")?.focus(); return; }
   if (e.target.closest("[data-close]") && (e.target.dataset.close || e.target.closest("button[data-close]"))) { state.open = null; ui.iedit = false; render(); }
 });
-// Troca de módulo respeitando alterações não salvas.
+// Module switch respecting unsaved changes.
 function goScreen(s) {
   if (state.screen === "planning" && ui.pdetail && !leavePlanning()) return false;
   if (state.screen === "cycles" && ui.cdetail && !leaveCycle()) return false;
@@ -1051,8 +1051,8 @@ function goScreen(s) {
   state.screen = s; state.open = null; ui.iedit = false;
   return true;
 }
-// Celular: deslizar para os lados troca de módulo (na ordem da barra de baixo).
-// Não dispara a partir de áreas que já rolam na horizontal, campos ou telas de detalhe.
+// Mobile: swiping sideways switches modules (in the order of the bottom bar).
+// Does not fire from areas that already scroll horizontally, fields or detail screens.
 let sw = null;
 const appEl = document.getElementById("app");
 const isNarrow = () => appEl.getBoundingClientRect().width <= 700;
@@ -1072,7 +1072,7 @@ appEl.addEventListener("pointerup", (e) => {
   if (goScreen(next)) { ui.toast = ""; render(); appEl.querySelector(".tabbar [aria-current]")?.scrollIntoView({ block: "nearest" }); }
 });
 appEl.addEventListener("pointercancel", () => { sw = null; md = null; });
-// Arrastar o sol até a lua. Durante o arraste só mexemos no CSS (--p); ao soltar, vai para o lado mais próximo.
+// Drag the sun to the moon. During the drag we only touch the CSS (--p); on release, it goes to the nearest side.
 let md = null;
 appEl.addEventListener("pointerdown", (e) => {
   const el = e.target.closest("[data-modesw]"); if (!el) return;
@@ -1089,11 +1089,11 @@ appEl.addEventListener("pointermove", (e) => {
 });
 appEl.addEventListener("pointerup", () => {
   if (!md) return;
-  const dark = md.moved ? md.p > 0.5 : !md.p0; // arrasto: lado mais próximo; toque simples: alterna
+  const dark = md.moved ? md.p > 0.5 : !md.p0; // drag: nearest side; simple tap: toggles
   md = null; suppressClick = false;
   state.mode = dark ? "dark" : "light"; render();
 });
-// Digitação: atualiza o dado sem redesenhar (não perde o foco do campo).
+// Typing: updates the data without re-rendering (does not lose the field's focus).
 document.getElementById("app").addEventListener("input", (e) => {
   const cf = e.target.dataset.cf;
   if (cf && ui.cdetail) {
@@ -1110,7 +1110,7 @@ document.getElementById("app").addEventListener("input", (e) => {
   const f = e.target.dataset.if;
   if (f && state.open) {
     const i = findIdea(state.open), out = document.getElementById("ie-saved");
-    // Como no app: nome vazio não é salvo; o último nome válido continua guardado.
+    // As in the app: an empty name is not saved; the last valid name stays stored.
     if (f === "name" && !e.target.value.trim()) { e.target.setAttribute("aria-invalid", "true"); out.textContent = "Not saved: the name can't be empty."; out.classList.add("err"); return; }
     e.target.removeAttribute("aria-invalid");
     i[f] = e.target.value;
