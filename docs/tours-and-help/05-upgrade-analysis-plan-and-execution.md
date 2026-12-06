@@ -846,3 +846,35 @@ They are only `data-tour` attributes, with no visual change.
 - i18n of the texts (Part 2 §7).
 - A keyboard shortcut back to the balloon (Part 1 L-6).
 - The generic plugin: next stage, in another repository (base in Part 1 §8).
+
+## 5. Adjustment after the user's test (2026-12-06)
+**What the user found.** The flow worked well, both for doing the steps and for skipping the tour. But the tour box looked too much like the page: light on the light theme, dark on the dark theme, with little difference from the cards. The person might not realize that the box is the tour.
+
+**Options shown.** Three were offered:
+- A — a frame and a header band in the theme's accent color;
+- B — an inverted box, using the opposite theme;
+- C — dimming the page around the target.
+
+**The user chose A + C.**
+
+**What was built (`Coachmark.jsx`, `index.css`).**
+- **Frame and band:**
+  - the balloon gets a 2px frame in the accent color (`border-accent-600`) and a stronger shadow;
+  - its header is a solid band in the accent color with white text: "Guided tour · {tour} · N of M", the progress bar and ✕;
+  - the end card uses the same band ("Guided tour · Complete").
+
+  It works in light and dark mode and in all 10 accent themes, because the band follows the color the person chose (the same pairing as the "+ New idea" button).
+- **Light dimming of the page (spotlight):**
+  - a transparent element with a large shadow is placed over the target. It dims the rest of the page (35% black in light mode, 55% in dark mode) and leaves a hole on the target;
+  - `pointer-events: none` keeps the page usable, so "Learn by doing" can still click the real button;
+  - it appears only while the target is on screen;
+  - the top bar (z-30) stays above it, undimmed, so the main navigation and the account menu stay readable;
+  - it follows the target on scroll and resize;
+  - the 150ms movement is turned off with `prefers-reduced-motion`.
+- **Detail:** the platform step titles lost their manual numbers ("1. Capture an idea" → "Capture an idea"), because the step list showed "2. 1. Capture…"; the band already shows "N of M".
+
+**Verification.**
+- Build OK.
+- `tour-walk.js`: 226 checks, 0 failed.
+- Responsive audit on the tour screens: no sideways scroll.
+- Screenshots checked in light and dark mode at 1280px.

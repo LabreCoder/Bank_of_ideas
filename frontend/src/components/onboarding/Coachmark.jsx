@@ -146,7 +146,10 @@ function useIsMobile() {
 
 const MOBILE_SHEET = "fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] max-h-[45vh] overflow-y-auto";
 const CORNER = "fixed bottom-6 right-6 w-[min(24rem,calc(100vw-2rem))]";
-const BALLOON = "z-[25] min-w-0 rounded-lg border border-ui-border bg-ui-surface p-4 text-ui-text-primary shadow-lg outline-none";
+// Frame in the theme's accent color (2px) + header band: the tour box never looks like one of
+// the page's cards, in light or dark mode and in any of the 10 accent themes.
+const BALLOON =
+  "z-[25] min-w-0 overflow-hidden rounded-lg border-2 border-accent-600 bg-ui-surface text-ui-text-primary shadow-xl outline-none";
 
 function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
   const { tour, steps, index, view, onCurrentRoute: onRoute, mode } = onboarding;
@@ -158,6 +161,7 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
   const [target, setTarget] = useState(null);
   const [searching, setSearching] = useState(true);
   const [pos, setPos] = useState(null);
+  const [spot, setSpot] = useState(null);
   const isMobile = useIsMobile();
   const isFirst = index <= 0;
   const isLast = index === steps.length - 1;
@@ -241,11 +245,18 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
   useLayoutEffect(() => {
     const place = () => {
       const mobile = window.innerWidth <= MOBILE_MAX;
-      if (!target || mobile || !balloonRef.current || !document.contains(target)) {
+      const r = target && document.contains(target) ? target.getBoundingClientRect() : null;
+      // Spotlight: the hole in the dimmed page follows the target (also on mobile).
+      const s = r && (r.width > 0 || r.height > 0) ? { top: r.top, left: r.left, width: r.width, height: r.height } : null;
+      setSpot((prev) =>
+        prev && s && prev.top === s.top && prev.left === s.left && prev.width === s.width && prev.height === s.height
+          ? prev
+          : s
+      );
+      if (!r || mobile || !balloonRef.current) {
         setPos(null);
         return;
       }
-      const r = target.getBoundingClientRect();
       const b = balloonRef.current.getBoundingClientRect();
       const vw = window.innerWidth;
       const vh = window.innerHeight;
@@ -324,6 +335,18 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
   const progress = Math.round(((index + 1) / steps.length) * 100);
 
   return (
+    <>
+    {/* Light dimming of the page with a hole on the target, so the step's element and the
+        balloon stand out (user request, 2026-12-06). pointer-events: none — the page stays
+        usable (the person can click the real button, as "Learn by doing" asks). Only when the
+        target is on screen; the top bar (z-30) stays above it. */}
+    {spot && !bridge && (
+      <div
+        aria-hidden="true"
+        className="tour-spotlight pointer-events-none fixed z-[24] rounded-lg"
+        style={{ top: spot.top - 6, left: spot.left - 6, width: spot.width + 12, height: spot.height + 12 }}
+      />
+    )}
     <div
       ref={balloonRef}
       data-coachmark=""
@@ -336,36 +359,39 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
       style={style}
       className={`${BALLOON} ${floating ? (isMobile ? MOBILE_SHEET : CORNER) : "w-[min(24rem,calc(100vw-2rem))]"}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="num text-[11px] font-medium uppercase tracking-wide text-ui-text-muted [overflow-wrap:anywhere]">
-            {tour.title} · {index + 1} of {steps.length}
+      {/* Header band in the theme's accent color: it tells at a glance that this box is the tour
+          (before, the balloon had the same surface as the page's cards). */}
+      <div className="bg-accent-600 px-4 pb-2 pt-2.5 text-white">
+        <div className="flex items-start justify-between gap-3">
+          <p className="num min-w-0 flex-1 text-[11px] font-semibold uppercase tracking-wide [overflow-wrap:anywhere]">
+            Guided tour · {tour.title} · {index + 1} of {steps.length}
           </p>
-          <div
-            className="mt-1 h-1 overflow-hidden rounded-full bg-ui-surface-2"
-            role="progressbar"
-            aria-label="Tour progress"
-            aria-valuemin={1}
-            aria-valuemax={steps.length}
-            aria-valuenow={index + 1}
+          <button
+            type="button"
+            onClick={() => onboarding.close()}
+            aria-label="Close the tour"
+            title="Close the tour (resume it from your account menu)"
+            className="-mr-1 -mt-1 shrink-0 rounded p-1 text-white/80 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            <div className="h-full rounded-full bg-accent-600 transition-[width] motion-reduce:transition-none" style={{ width: `${progress}%` }} />
-          </div>
-          <h2 id={titleId} className="mt-2 text-sm font-semibold [overflow-wrap:anywhere]">
-            {meta.title}
-          </h2>
+            <span aria-hidden="true">✕</span>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => onboarding.close()}
-          aria-label="Close the tour"
-          title="Close the tour (resume it from your account menu)"
-          className="shrink-0 rounded p-1 text-ui-text-muted hover:text-ui-text-primary"
+        <div
+          className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/30"
+          role="progressbar"
+          aria-label="Tour progress"
+          aria-valuemin={1}
+          aria-valuemax={steps.length}
+          aria-valuenow={index + 1}
         >
-          <span aria-hidden="true">✕</span>
-        </button>
+          <div className="h-full rounded-full bg-white transition-[width] motion-reduce:transition-none" style={{ width: `${progress}%` }} />
+        </div>
       </div>
 
+      <div className="px-4 pb-4 pt-3">
+      <h2 id={titleId} className="text-sm font-semibold [overflow-wrap:anywhere]">
+        {meta.title}
+      </h2>
       <div id={textId}>
         {bridge ? (
           <p className="mt-2 text-sm text-ui-text-secondary">
@@ -424,7 +450,9 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
           ))}
         </select>
       </div>
+      </div>
     </div>
+    </>
   );
 }
 
@@ -465,8 +493,11 @@ function EndCard({ tour, onboarding, autoFocus, onFocused }) {
       }}
       className={`${BALLOON} ${isMobile ? MOBILE_SHEET : CORNER}`}
     >
-      <p className="text-[11px] font-medium uppercase tracking-wide text-ui-text-muted">Tour complete</p>
-      <h2 id={titleId} className="mt-1 text-sm font-semibold [overflow-wrap:anywhere]">
+      <p className="bg-accent-600 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-white">
+        Guided tour · Complete
+      </p>
+      <div className="px-4 pb-4 pt-3">
+      <h2 id={titleId} className="text-sm font-semibold [overflow-wrap:anywhere]">
         You finished the {tourName(tour)} tour
       </h2>
       <p id={textId} className="mt-1.5 text-sm text-ui-text-secondary">
@@ -483,6 +514,7 @@ function EndCard({ tour, onboarding, autoFocus, onFocused }) {
         <Button size="sm" variant={hasNext ? "ghost" : "primary"} onClick={() => onboarding.dismissEnd()}>
           Done
         </Button>
+      </div>
       </div>
     </div>
   );

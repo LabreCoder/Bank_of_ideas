@@ -45,7 +45,7 @@ export const TOURS = [
       },
       {
         id: "P-02",
-        title: "1. Capture an idea",
+        title: "Capture an idea",
         page: "Ideas",
         route: "/ideas",
         target: ["new-idea", "ideas-header"],
@@ -53,7 +53,7 @@ export const TOURS = [
       },
       {
         id: "P-03",
-        title: "2. Plan it",
+        title: "Plan it",
         page: "Planning",
         route: "/planning",
         target: ["new-planning", "planning-list"],
@@ -61,7 +61,7 @@ export const TOURS = [
       },
       {
         id: "P-04",
-        title: "3. Ship it in a cycle",
+        title: "Ship it in a cycle",
         page: "Cycles",
         route: "/cycle",
         target: ["new-cycle", "cycle-list"],
@@ -69,7 +69,7 @@ export const TOURS = [
       },
       {
         id: "P-05",
-        title: "4. Follow it on the Dashboard",
+        title: "Follow it on the Dashboard",
         page: "Dashboard",
         route: "/dashboard",
         target: "stage-funnel",
