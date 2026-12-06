@@ -1,7 +1,7 @@
 import { api } from "./api";
 
 export const checklistApi = {
-  // Aceita payload objeto ex: { description, due_date } ou mantemos retrocompatível
+  // Accepts an object payload, e.g. { description, due_date }, or stays backward compatible
   addChecklistItem: (planningId, payload) => {
     const body = typeof payload === "string" ? { description: payload } : payload;
     return api.post(`/planning/${planningId}/checklist`, body);

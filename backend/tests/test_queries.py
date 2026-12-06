@@ -1,4 +1,4 @@
-"""B08 — listagens sem consultas N+1 (categoria/owner da ideia carregados junto)."""
+"""B08 — listings without N+1 queries (the idea's category/owner loaded together)."""
 from contextlib import contextmanager
 
 import pytest
@@ -13,6 +13,10 @@ def count_selects():
 
     def _before(conn, cursor, statement, *args):
         if statement.lstrip().upper().startswith("SELECT"):
+            # Login (1B): every request checks the session (user_session + app_user).
+            # Fixed cost per request, outside what this test measures (N+1 in the lists).
+            if "FROM user_session" in statement or ("FROM app_user" in statement and "app_user.id = " in statement):
+                return
             statements.append(statement)
 
     event.listen(engine, "before_cursor_execute", _before)
@@ -24,7 +28,7 @@ def count_selects():
 
 @pytest.fixture
 def plannings_with_distinct_relations(client):
-    """N plannings, cada um com owner e categoria próprios (o identity map não ajuda)."""
+    """N plannings, each with its own owner and category (the identity map doesn't help)."""
     ids = []
     for i in range(4):
         owner = client.post("/owner/", json={"name": f"O{i}"}).json()
@@ -59,4 +63,10 @@ def test_list_cycles_constant_queries(client, plannings_with_distinct_relations)
         r = client.get("/cycle/")
     assert r.status_code == 200
     assert len(r.json()[0]["plannings"]) == 4
-    assert len(selects) == 1, f"{len(selects)} SELECTs"
+    # 1 query for cycles + plannings and 1, fixed, for the owner names (login 1B).
+    assert len(selects) == 2, f"{len(selects)} SELECTs"
+    # More cycles don't increase the number of queries.
+    client.post("/cycle/", json={"name": "C2", "start_date": "2026-01-01"})
+    with count_selects() as selects2:
+        client.get("/cycle/")
+    assert len(selects2) == 2, f"{len(selects2)} SELECTs"

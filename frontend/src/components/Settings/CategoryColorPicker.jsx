@@ -1,8 +1,8 @@
 import { useId } from "react";
 import { CATEGORY_PALETTE } from "../../utils/categoryColors";
 
-// Escolha da cor da categoria: "Automatic" (padrão do app), uma das cores da
-// paleta ou qualquer cor pelo seletor do navegador. value = "#RRGGBB" ou null.
+// Category color choice: "Automatic" (app default), one of the palette
+// colors or any color via the browser picker. value = "#RRGGBB" or null.
 export default function CategoryColorPicker({ value, onChange, autoColor, label = "Color" }) {
   const name = useId();
   const isCustom = value && !CATEGORY_PALETTE.some((c) => c.toLowerCase() === value.toLowerCase());

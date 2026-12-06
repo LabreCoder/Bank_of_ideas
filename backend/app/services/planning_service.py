@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -9,6 +9,8 @@ from models.planning import Planning, PlanningChecklistItem
 from models.idea import Idea
 from schemas.planning import PlanningCreate, PlanningUpdate, PlanningResponse
 from services.cycle_service import find_cycle_conflicts_for_planning_due
+from services import visibility as vis
+from models.user import AppUser
 
 
 def _serialize(planning: Planning) -> PlanningResponse:
@@ -16,37 +18,37 @@ def _serialize(planning: Planning) -> PlanningResponse:
     return PlanningResponse.model_validate(planning)
 
 
-def _get_or_404(db: Session, planning_id: int) -> Planning:
+def _get_or_404(db: Session, planning_id: int, user: AppUser) -> Planning:
+    """A planning of an idea the person can't see answers 404 (UC-15)."""
     planning = (
         db.query(Planning)
         .options(*planning_load_options())
         .filter(Planning.id == planning_id)
         .first()
     )
-    if planning is None:
+    if planning is None or not vis.planning_visible(user, planning):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Planning not found"
         )
     return planning
 
 
-def list_plannings(db: Session) -> List[PlanningResponse]:
-    plannings = (
-        db.query(Planning)
-        .options(*planning_load_options())
-        .order_by(Planning.created_at.desc())
-        .all()
-    )
+def list_plannings(db: Session, user: AppUser, scope: Optional[str] = None) -> List[PlanningResponse]:
+    query = db.query(Planning).options(*planning_load_options())
+    clause = vis.idea_clause(user, scope)
+    if clause is not None:
+        query = query.filter(Planning.idea.has(clause))
+    plannings = query.order_by(Planning.created_at.desc()).all()
     return [_serialize(p) for p in plannings]
 
 
-def get_planning(db: Session, planning_id: int) -> PlanningResponse:
-    return _serialize(_get_or_404(db, planning_id))
+def get_planning(db: Session, user: AppUser, planning_id: int) -> PlanningResponse:
+    return _serialize(_get_or_404(db, planning_id, user))
 
 
-def create_planning(db: Session, payload: PlanningCreate) -> PlanningResponse:
+def create_planning(db: Session, user: AppUser, payload: PlanningCreate) -> PlanningResponse:
     idea = db.query(Idea).filter(Idea.id == payload.idea_id).first()
-    if idea is None:
+    if idea is None or not vis.idea_visible(user, idea):
         raise HTTPException(status_code=404, detail="Idea not found")
 
     planning = Planning(
@@ -80,9 +82,9 @@ def create_planning(db: Session, payload: PlanningCreate) -> PlanningResponse:
 
 
 def update_planning(
-    db: Session, planning_id: int, payload: PlanningUpdate
+    db: Session, user: AppUser, planning_id: int, payload: PlanningUpdate
 ) -> PlanningResponse:
-    planning = _get_or_404(db, planning_id)
+    planning = _get_or_404(db, planning_id, user)
     updates = payload.model_dump(exclude_unset=True)
 
     if "status" in updates and updates["status"] is not None:
@@ -90,7 +92,7 @@ def update_planning(
 
     checklist_payload = updates.pop("checklist_items", None)
 
-    # Datas efetivas = payload quando enviado, senão o valor já gravado.
+    # Effective dates = payload when sent, otherwise the value already stored.
     new_start = updates["start_date"] if "start_date" in updates else planning.start_date
     new_due = updates["due_date"] if "due_date" in updates else planning.due_date
     if new_start and new_due and new_due < new_start:
@@ -134,7 +136,7 @@ def update_planning(
                 kept_item_ids.add(existing.id)
                 position += 1
             elif description:
-                # id ausente ou temporário (criado no cliente): item novo.
+                # Missing or temporary id (created on the client): new item.
                 planning.checklist_items.append(
                     PlanningChecklistItem(
                         description=description,
@@ -147,13 +149,13 @@ def update_planning(
 
         for item_id, item in existing_items.items():
             if item_id not in kept_item_ids:
-                planning.checklist_items.remove(item)  # delete-orphan apaga a linha
+                planning.checklist_items.remove(item)  # delete-orphan deletes the row
 
     db.commit()
     db.refresh(planning)
     return _serialize(planning)
 
-def delete_planning(db: Session, planning_id: int) -> None:
-    planning = _get_or_404(db, planning_id)
-    db.delete(planning)  # cascade="all, delete-orphan" cuida do checklist
+def delete_planning(db: Session, user: AppUser, planning_id: int) -> None:
+    planning = _get_or_404(db, planning_id, user)
+    db.delete(planning)  # cascade="all, delete-orphan" takes care of the checklist
     db.commit()

@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 
-// Seção recolhível que guarda o calendário completo (Month/Week/Day).
-// Os componentes do calendário em si não mudam.
+// Collapsible section holding the full calendar (Month/Week/Day).
+// The calendar components themselves don't change.
 export default function CollapsibleSection({ title, subtitle, children, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();

@@ -4,11 +4,11 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const FIELDS = "input:not([disabled]), select:not([disabled]), textarea:not([disabled])";
 
-// Gerência de foco para diálogos (D03):
-// - ao abrir, foca `initialFocusRef` ou o primeiro campo do formulário (ou o
-//   primeiro elemento focável);
-// - Tab/Shift+Tab ficam presos dentro do diálogo (use o `onKeyDown` retornado);
-// - ao fechar, devolve o foco a quem estava focado antes de abrir.
+// Focus management for dialogs (D03):
+// - on open, focuses `initialFocusRef` or the form's first field (or the
+//   first focusable element);
+// - Tab/Shift+Tab stay trapped inside the dialog (use the returned `onKeyDown`);
+// - on close, returns focus to whatever was focused before opening.
 export function useDialogFocus(containerRef, { initialFocusRef } = {}) {
   const previouslyFocused = useRef(null);
 

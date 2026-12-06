@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import InUseNotice from "./InUseNotice";
 import CategoryColorPicker from "./CategoryColorPicker";
 import { categoriesApi } from "../../services/categories";
+import { useList, useListsStatus } from "../../services/queries";
+import { useAuth } from "../../context/AuthContext";
 import { buildCategoryColorMap, getCategoryColor } from "../../utils/categoryColors";
 import { Button, IconButton, Input, Label } from "../ui";
 
@@ -28,11 +30,18 @@ function TrashIcon() {
   );
 }
 
+// UC-21: categories are shared; only admin creates, edits and removes. For a
+// member the panel is read-only, with the lock explained on screen.
+const CATEGORIES_READ_ONLY_NOTE = "Categories are shared by everyone. Only admins can add or change them.";
+
 export default function CategoriesPanel() {
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  // Categoria que a API recusou remover (409): mostra o aviso com o atalho.
+  const { isAdmin } = useAuth();
+  // Cached list (services/queries.js), the same one used by Ideas and Planning.
+  const [categories, setCategories, categoriesQuery] = useList("category");
+  const { loading, loadError } = useListsStatus([categoriesQuery], "It was not possible to load the categories.");
+  const [actionError, setError] = useState(null);
+  const error = actionError || loadError;
+  // Category the API refused to remove (409): shows the notice with the shortcut.
   const [blocked, setBlocked] = useState(null);
 
   const [newDraft, setNewDraft] = useState(EMPTY_DRAFT);
@@ -41,25 +50,8 @@ export default function CategoriesPanel() {
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState(EMPTY_DRAFT);
 
-  // Cor escolhida pelo usuário, ou a automática (posição na lista completa), igual ao Dashboard.
+  // Color chosen by the user, or the automatic one (position in the full list), same as the Dashboard.
   const colorMap = useMemo(() => buildCategoryColorMap(categories), [categories]);
-
-  const loadCategories = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await categoriesApi.list();
-      setCategories(data);
-    } catch (err) {
-      setError(err.message || "It was not possible to load the categories.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadCategories();
-  }, []);
 
   const handleAdd = async () => {
     if (!newDraft.name.trim()) return;
@@ -71,7 +63,9 @@ export default function CategoriesPanel() {
         description: newDraft.description.trim() || null,
         color: newDraft.color,
       });
-      setCategories((prev) => [created, ...prev]);
+      // Same order as the server (by id): the new one goes to the end and doesn't "jump"
+      // when the list is refreshed right after.
+      setCategories((prev) => [...prev, created]);
       setNewDraft(EMPTY_DRAFT);
     } catch (err) {
       setError(err.message || "It was not possible to add the category.");
@@ -106,7 +100,7 @@ export default function CategoriesPanel() {
     }
   };
 
-  // D03: exclusão só depois de confirmar no ConfirmDialog.
+  // D03: deletion only after confirming in the ConfirmDialog.
   const [pendingDelete, setPendingDelete] = useState(null);
 
   const handleDelete = async (category) => {
@@ -116,20 +110,28 @@ export default function CategoriesPanel() {
       await categoriesApi.delete(category.id);
       setCategories((prev) => prev.filter((c) => c.id !== category.id));
     } catch (err) {
-      // 409: alguma ideia ainda usa essa categoria.
+      // 409: some idea still uses this category.
       if (err.status === 409) setBlocked({ id: category.id, name: category.name });
       else setError(err.message || "It was not possible to remove the category.");
     }
   };
 
   return (
-    <section className="panel" aria-labelledby="settings-categories-title">
+    <section className="panel" aria-labelledby="settings-categories-title" data-tour="categories">
       <h3 id="settings-categories-title" className="panel-title">
         Categories <small className="num">{categories.length}</small>
       </h3>
 
       <div className="p-4">
-        {/* Formulário de criação */}
+        {!isAdmin && (
+          <p className="mb-3 rounded-md border border-ui-border bg-ui-surface-2 p-3 text-sm text-ui-text-secondary">
+            {CATEGORIES_READ_ONLY_NOTE}
+          </p>
+        )}
+
+        {/* Creation form (admin only) */}
+        {isAdmin && (
+        <div data-tour="category-add">
         <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-center">
           <Input
             type="text"
@@ -160,6 +162,8 @@ export default function CategoriesPanel() {
           <CategoryColorPicker label="Color for the new category" value={newDraft.color} onChange={(color) => setNewDraft((d) => ({ ...d, color }))} />
         </div>
         <p className="mt-2 text-xs text-ui-text-muted">Description: up to {DESCRIPTION_MAX} characters. "Automatic" picks a color for you.</p>
+        </div>
+        )}
 
         {error && (
           <p role="alert" className="mt-3 text-sm text-status-red-fg">
@@ -179,7 +183,7 @@ export default function CategoriesPanel() {
           <ul className="divide-y divide-ui-border">
             {categories.map((c) => (
               <li key={c.id} className="py-2.5">
-                {editingId === c.id ? (
+                {isAdmin && editingId === c.id ? (
                   <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-start">
                     <div>
                       <Label htmlFor={`cat-name-${c.id}`} size="sm">
@@ -251,14 +255,16 @@ export default function CategoriesPanel() {
                         {c.description || "No description"}
                       </p>
                     </div>
-                    <div className="flex shrink-0 gap-1">
-                      <IconButton label={`Edit ${c.name}`} tone="accent" size="md" onClick={() => startEditing(c)}>
-                        <PencilIcon />
-                      </IconButton>
-                      <IconButton label={`Remove ${c.name}`} tone="danger" size="md" onClick={() => setPendingDelete(c)}>
-                        <TrashIcon />
-                      </IconButton>
-                    </div>
+                    {isAdmin && (
+                      <div className="flex shrink-0 gap-1">
+                        <IconButton label={`Edit ${c.name}`} tone="accent" size="md" onClick={() => startEditing(c)}>
+                          <PencilIcon />
+                        </IconButton>
+                        <IconButton label={`Remove ${c.name}`} tone="danger" size="md" onClick={() => setPendingDelete(c)}>
+                          <TrashIcon />
+                        </IconButton>
+                      </div>
+                    )}
                   </div>
                 )}
               </li>

@@ -1,16 +1,34 @@
-import { IDEA_DESCRIPTION_MAX, IDEA_NAME_MAX } from "./IdeaDetailPanel";
-import { useEffect, useState, useId } from "react";
+import { CATEGORY_LOCK_HINT, IDEA_DESCRIPTION_MAX, IDEA_NAME_MAX, OWNER_LOCK_HINT } from "./IdeaDetailPanel";
+import { useRef, useState, useId } from "react";
 import { Button, Card, Input, Label, Select, Textarea } from "../ui";
+import { useAuth } from "../../context/AuthContext";
+import ConfirmDialog from "../Default/ConfirmDialog";
+import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 
 const EMPTY_FORM = { name: "", description: "", category_id: "", owner_id: "" };
 
 export default function IdeaForm({ categories, owners, onClose, onSubmit, backLabel = "Ideas" }) {
-  const fieldId = useId(); // D10: liga <label htmlFor> aos campos
-  const [form, setForm] = useState(EMPTY_FORM);
+  const fieldId = useId(); // D10: links <label htmlFor> to the fields
+  const { user, isAdmin } = useAuth();
+  // UC-15: the new idea already comes with the user themself as owner.
+  const [form, setForm] = useState(() => ({
+    ...EMPTY_FORM,
+    owner_id: user?.owner_id ? String(user.owner_id) : "",
+  }));
+  // An owner with a deactivated account doesn't get new ideas (the API would refuse with 400).
+  const selectableOwners = owners.filter((o) => o.account_active !== false);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const update = (field, value) => setForm((f) => ({ ...f, [field]: value }));
+
+  // Something typed and not saved: leaving (Back, top links, the tour) asks
+  // first, as in the planning detail (review of 2026-12-06).
+  const initialOwner = useRef(form.owner_id);
+  const dirty =
+    Boolean(form.name.trim() || form.description.trim() || form.category_id) ||
+    form.owner_id !== initialOwner.current;
+  const { allowNextNavigation, leaveDialog } = useUnsavedChangesGuard(dirty);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -32,8 +50,11 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
         category_id: form.category_id ? Number(form.category_id) : null,
         owner_id: Number(form.owner_id),
       };
+      // Saved: the screen navigates back without asking.
+      allowNextNavigation();
       await onSubmit(payload);
     } catch (err) {
+      allowNextNavigation(false);
       setError(err.message || "It was not possible to save the idea.");
     } finally {
       setSaving(false);
@@ -70,7 +91,7 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
           <div className="flex flex-col gap-6">
             <h2 className="text-[15px] font-semibold text-ui-text-primary">Idea</h2>
             
-            <div>
+            <div data-tour="idea-name">
               <Label htmlFor={`${fieldId}-name`}>Name</Label>
               <Input id={`${fieldId}-name`}
                 type="text"
@@ -105,7 +126,7 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
           </div>
 
           {/* Right Column: Organization */}
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-6" data-tour="idea-organization">
             <h2 className="text-[15px] font-semibold text-ui-text-primary">Organization</h2>
             
             <div>
@@ -113,12 +134,18 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
               <Select id={`${fieldId}-category`}
                 value={form.category_id}
                 onChange={(e) => update("category_id", e.target.value)}
+                aria-describedby={isAdmin ? undefined : `${fieldId}-category-hint`}
               >
                 <option value="">No category</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </Select>
+              {!isAdmin && (
+                <p id={`${fieldId}-category-hint`} className="mt-1 text-xs text-ui-text-muted">
+                  {CATEGORY_LOCK_HINT}
+                </p>
+              )}
             </div>
 
             <div>
@@ -126,12 +153,18 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
               <Select id={`${fieldId}-owner`}
                 value={form.owner_id}
                 onChange={(e) => update("owner_id", e.target.value)}
+                aria-describedby={isAdmin ? undefined : `${fieldId}-owner-hint`}
               >
                 <option value="">Select...</option>
-                {owners.map((o) => (
+                {selectableOwners.map((o) => (
                   <option key={o.id} value={o.id}>{o.name}</option>
                 ))}
               </Select>
+              {!isAdmin && (
+                <p id={`${fieldId}-owner-hint`} className="mt-1 text-xs text-ui-text-muted">
+                  {OWNER_LOCK_HINT}
+                </p>
+              )}
             </div>
           </div>
         </form>
@@ -147,6 +180,15 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
           {saving ? "Saving..." : "Save"}
         </Button>
       </div>
+      <ConfirmDialog
+        open={leaveDialog.open}
+        title="Leave without saving?"
+        message="The idea you started will be lost."
+        confirmLabel="Leave"
+        cancelLabel="Stay"
+        onConfirm={leaveDialog.onConfirm}
+        onCancel={leaveDialog.onCancel}
+      />
     </div>
   );
 }

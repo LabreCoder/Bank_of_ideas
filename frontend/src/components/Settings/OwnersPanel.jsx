@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import InUseNotice from "./InUseNotice";
 import { ownersApi } from "../../services/owners";
+import { useList, useListsStatus } from "../../services/queries";
 import { Button, IconButton, Input, Label } from "../ui";
 
 const EMPTY_DRAFT = { name: "" };
@@ -25,11 +26,21 @@ function TrashIcon() {
   );
 }
 
-export default function OwnersPanel() {
-  const [owners, setOwners] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  // Owner que a API recusou remover (409): mostra o aviso com o atalho.
+function ideaCountLabel(count = 0) {
+  return count === 1 ? "1 idea" : `${count} ideas`;
+}
+
+// Admin-only tab (UC-21). Each owner shows whether it is linked to an account and
+// how many ideas it has (UC-18). An owner linked to an account can't be deleted here:
+// the lock is explained on screen and, if the API refuses, its message appears.
+// onInvite(owner): "Invite as user" for owners without an account (opens Users).
+export default function OwnersPanel({ onInvite }) {
+  // Cached list (services/queries.js), the same one used by Ideas and Planning.
+  const [owners, setOwners, ownersQuery] = useList("owner");
+  const { loading, loadError } = useListsStatus([ownersQuery], "It was not possible to load the owners.");
+  const [actionError, setError] = useState(null);
+  const error = actionError || loadError;
+  // Owner the API refused to remove (409): shows the notice with the shortcut.
   const [blocked, setBlocked] = useState(null);
 
   const [newDraft, setNewDraft] = useState(EMPTY_DRAFT);
@@ -37,23 +48,6 @@ export default function OwnersPanel() {
 
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState(EMPTY_DRAFT);
-
-  const loadOwners = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await ownersApi.list();
-      setOwners(data);
-    } catch (err) {
-      setError(err.message || "It was not possible to load the owners.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadOwners();
-  }, []);
 
   const handleAdd = async () => {
     if (!newDraft.name.trim()) return;
@@ -63,7 +57,12 @@ export default function OwnersPanel() {
       const created = await ownersApi.create({
         name: newDraft.name.trim(),
       });
-      setOwners((prev) => [created, ...prev]);
+      // Same order as the server (by name): doesn't "jump" on the next refresh.
+      setOwners((prev) =>
+        [...prev, { has_account: false, account_email: null, idea_count: 0, ...created }].sort((a, b) =>
+          a.name.localeCompare(b.name)
+        )
+      );
       setNewDraft(EMPTY_DRAFT);
     } catch (err) {
       setError(err.message || "It was not possible to add the owner.");
@@ -89,14 +88,14 @@ export default function OwnersPanel() {
       const updated = await ownersApi.update(id, {
         name: editDraft.name.trim(),
       });
-      setOwners((prev) => prev.map((o) => (o.id === id ? updated : o)));
+      setOwners((prev) => prev.map((o) => (o.id === id ? { ...o, ...updated } : o)));
       cancelEditing();
     } catch (err) {
       setError(err.message || "It was not possible to update the owner.");
     }
   };
 
-  // D03: exclusão só depois de confirmar no ConfirmDialog.
+  // D03: deletion only after confirming in the ConfirmDialog.
   const [pendingDelete, setPendingDelete] = useState(null);
 
   const handleDelete = async (owner) => {
@@ -106,20 +105,22 @@ export default function OwnersPanel() {
       await ownersApi.delete(owner.id);
       setOwners((prev) => prev.filter((o) => o.id !== owner.id));
     } catch (err) {
-      // 409: alguma ideia ainda tem esse owner.
-      if (err.status === 409) setBlocked({ id: owner.id, name: owner.name });
+      // 409 "…still linked to one or more ideas": notice with a shortcut to the ideas.
+      // Another 409 (owner linked to an account, UC-21): the API message explains.
+      if (err.status === 409 && /one or more ideas/i.test(err.message || "")) setBlocked({ id: owner.id, name: owner.name });
+      else if (err.status === 409) setError(err.message);
       else setError(err.message || "It was not possible to remove the owner.");
     }
   };
 
   return (
-    <section className="panel" aria-labelledby="settings-owners-title">
+    <section className="panel" aria-labelledby="settings-owners-title" data-tour="owners-panel">
       <h3 id="settings-owners-title" className="panel-title">
         Owners <small className="num">{owners.length}</small>
       </h3>
 
       <div className="p-4">
-        {/* Formulário de criação */}
+        {/* Creation form */}
         <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
           <Input
             type="text"
@@ -138,6 +139,10 @@ export default function OwnersPanel() {
             {saving ? "Adding..." : "+ Add owner"}
           </Button>
         </div>
+        <p className="mt-2 text-xs text-ui-text-muted">
+          Owners linked to an account can&apos;t be deleted here. Delete that account first in Users, or rename the owner
+          instead.
+        </p>
 
         {error && (
           <p role="alert" className="mt-3 text-sm text-status-red-fg">
@@ -154,7 +159,7 @@ export default function OwnersPanel() {
         ) : owners.length === 0 ? (
           <p className="text-sm text-ui-text-muted">No owners yet.</p>
         ) : (
-          <ul className="divide-y divide-ui-border">
+          <ul className="divide-y divide-ui-border" data-tour="owners">
             {owners.map((o) => (
               <li key={o.id} className="py-2.5">
                 {editingId === o.id ? (
@@ -191,15 +196,31 @@ export default function OwnersPanel() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-3">
-                    <p className="min-w-0 flex-1 break-words text-sm font-medium text-ui-text-primary">{o.name}</p>
-                    <div className="flex shrink-0 gap-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <div className="min-w-0 flex-1 basis-48">
+                      <p className="break-words text-sm font-medium text-ui-text-primary">{o.name}</p>
+                      <p className="text-xs text-ui-text-muted [overflow-wrap:anywhere]">
+                        {o.has_account
+                          ? `Linked to ${o.account_email || "an account"}${o.account_active === false ? " (deactivated)" : ""}`
+                          : "No account"}
+                        {" · "}
+                        {ideaCountLabel(o.idea_count)}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-1">
+                      {!o.has_account && onInvite && (
+                        <Button variant="secondary" size="xs" onClick={() => onInvite(o)} aria-label={`Invite ${o.name} as user`}>
+                          Invite as user
+                        </Button>
+                      )}
                       <IconButton label={`Edit ${o.name}`} tone="accent" size="md" onClick={() => startEditing(o)}>
                         <PencilIcon />
                       </IconButton>
-                      <IconButton label={`Remove ${o.name}`} tone="danger" size="md" onClick={() => setPendingDelete(o)}>
-                        <TrashIcon />
-                      </IconButton>
+                      {!o.has_account && (
+                        <IconButton label={`Remove ${o.name}`} tone="danger" size="md" onClick={() => setPendingDelete(o)}>
+                          <TrashIcon />
+                        </IconButton>
+                      )}
                     </div>
                   </div>
                 )}

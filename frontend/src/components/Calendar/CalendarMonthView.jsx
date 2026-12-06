@@ -51,7 +51,7 @@ export default function CalendarMonthView({ weeks, anchorDate, dueMap, onDayClic
 
               {count > 0 && (
                 <>
-                  {/* Telas pequenas: só glifos por estágio, para caber em 320px */}
+                  {/* Small screens: only glyphs per stage, to fit in 320px */}
                   <span className="flex items-center gap-0.5 text-ui-text-secondary md:hidden" aria-hidden="true">
                     {dayPlannings.slice(0, 2).map((planning) => (
                       <StageGlyph key={planning.id} stage={planningStage(planning)} className="h-2.5 w-2.5" />
@@ -59,7 +59,7 @@ export default function CalendarMonthView({ weeks, anchorDate, dueMap, onDayClic
                     {count > 2 && <span className="num text-[10px]">+{count - 2}</span>}
                   </span>
 
-                  {/* md+: chips com glifo do estágio + nome */}
+                  {/* md+: chips with the stage glyph + name */}
                   <span className="hidden min-w-0 flex-col gap-0.5 md:flex" aria-hidden="true">
                     {dayPlannings.slice(0, MAX_CHIPS).map((planning) => (
                       <PlanningChip key={planning.id} planning={planning} />

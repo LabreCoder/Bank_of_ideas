@@ -1,11 +1,12 @@
 import { NavLink } from "react-router-dom";
 import { NAV_ITEMS } from "../router/navigationItems";
 
-// Celular (abaixo de md): navegação numa barra fixa embaixo, ao alcance do polegar.
+// Phone (below md): navigation in a fixed bar at the bottom, within thumb's reach.
 export default function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
+      data-tour="main-nav"
       className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-ui-border bg-ui-surface px-1 pt-1 md:hidden"
       style={{ paddingBottom: "calc(0.25rem + env(safe-area-inset-bottom, 0px))" }}
     >

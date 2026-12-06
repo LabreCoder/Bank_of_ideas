@@ -9,7 +9,7 @@ export default function ProgressBar({ label, current, total, percentage, variant
         )}
         <p className="text-2xl font-semibold text-ui-text-primary">
           {current}
-          <span className="text-sm font-normal text-ui-text-muted"> / {total} concluídos</span>
+          <span className="text-sm font-normal text-ui-text-muted"> / {total} completed</span>
         </p>
         <div className="h-1.5 bg-ui-surface-2 rounded-full overflow-hidden mt-2">
           <div className="h-full bg-accent-600" style={{ width: `${pct}%` }} />

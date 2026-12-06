@@ -7,9 +7,21 @@ const BASE = process.env.BASE || "http://172.19.0.4:5173";
 const OUT = path.join(__dirname, "shots");
 fs.mkdirSync(OUT, { recursive: true });
 
-function apiResponse(url, method, body) {
+function apiResponse(url, method, body, pg = {}) {
   const p = new URL(url).pathname.replace(/^\/api/, "");
+  // Login (1C): simulated admin session; the link token is always "valid".
+  if (p === "/auth/token/check") return { email: fx.me.email, name: fx.me.name };
+  // Tours (docs/tours-and-help/04-plan-and-execution.md §9): simulated progress (GET and PUT return the same shape).
+  if (p === "/auth/me/onboarding") {
+    if (pg.onboarding === "new") return fx.onboardingNew;
+    if (pg.onboarding === "account") return fx.onboardingAccount;
+    return fx.onboarding;
+  }
   if (method === "GET") {
+    if (p === "/auth/me") return fx.me;
+    if (p === "/auth/status") return { admin_exists: true };
+    if (p === "/users/") return fx.users;
+    if (p === "/auth-events/") return fx.authEvents;
     if (p === "/category/") return fx.categories;
     if (p === "/owner/") return fx.owners;
     if (p === "/ideas/") return fx.ideas;
@@ -25,7 +37,7 @@ function apiResponse(url, method, body) {
 }
 
 const PAGES = [
-  // Etapa 2: o calendário completo já abre expandido; detalhe do ciclo tem URL própria.
+  // Stage 2: the full calendar opens expanded; the cycle detail has its own URL.
   { name: "dashboard", url: "/dashboard" },
   { name: "dashboard-week", url: "/dashboard", calView: "week" },
   { name: "dashboard-day", url: "/dashboard", calView: "day" },
@@ -41,6 +53,19 @@ const PAGES = [
   { name: "settings-owners", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: "Owners" }).click() },
   { name: "settings-theme", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /Appearance|Theme/ }).click() },
   { name: "settings-sound", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: "Sound" }).click() },
+  // Login (phase 1C): new tabs and public screens.
+  { name: "settings-profile", url: "/settings?tab=profile" },
+  { name: "settings-users", url: "/settings?tab=users" },
+  { name: "login", url: "/login", anonymous: true },
+  { name: "accept-invite", url: "/accept-invite#token=audit-token", anonymous: true },
+  { name: "reset-password", url: "/reset-password#token=audit-token", anonymous: true },
+  { name: "forgot-password", url: "/forgot-password", anonymous: true },
+  // Tours: welcome, Tours tab and the account menu balloon (the other screens already
+  // show the balloon on the Dashboard or the bridge in the corner).
+  { name: "tour-welcome", url: "/dashboard", onboarding: "new" },
+  { name: "tour-show-me-category", url: "/settings?tab=appearance" },
+  { name: "settings-tours", url: "/settings?tab=tours" },
+  { name: "tour-account-menu", url: "/ideas", onboarding: "account" },
 ];
 
 const WIDTHS = [320, 375, 414, 768, 1024, 1280, 1440, 1920];
@@ -140,7 +165,12 @@ function measure() {
       await page.clock.setFixedTime(new Date("2026-11-22T10:00:00"));
       await page.route("**/api/**", async (route) => {
         const req = route.request();
-        const body = apiResponse(req.url(), req.method(), req.postData());
+        // Public screens: visitor without a session (/auth/me answers 401).
+        if (pg.anonymous && new URL(req.url()).pathname.endsWith("/auth/me")) {
+          await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ detail: "Not signed in." }) });
+          return;
+        }
+        const body = apiResponse(req.url(), req.method(), req.postData(), pg);
         await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body ?? {}) });
       });
       // block audio
@@ -164,8 +194,8 @@ function measure() {
       if (cfg.w === 375 && cfg.mode === "dark" && cfg.size === "default") {
         try {
           if (pg.name === "dashboard") {
-            // Etapa 2: o menu hambúrguer saiu; no celular a navegação é a barra de baixo (extras.js mede).
-            // Modal do dia: um dia com plannings no card "next 7 days".
+            // Stage 2: the hamburger menu is gone; on phones navigation is the bottom bar (extras.js measures it).
+            // Day modal: a day with plannings in the "next 7 days" card.
             await page.evaluate(() => window.scrollTo(0, 0));
             const cell = page.locator('button[aria-label*="planning(s) due"]:not([disabled])').first();
             await cell.scrollIntoViewIfNeeded();

@@ -1,7 +1,7 @@
 import { StageGlyph } from "../ui";
 import { STAGES } from "../../utils/stage";
 
-// Plannings só passam por estes estágios (Draft é ideia sem planning).
+// Plannings only go through these stages (Draft is an idea without a planning).
 const LEGEND_STAGES = ["shaping", "progress", "shipped", "archived"];
 
 const VIEW_HINT = {

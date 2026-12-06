@@ -1,7 +1,7 @@
 import { toLocalDate } from "../../utils/dateFormat";
 import { TERMINAL_PLANNING_STATUSES } from "../../utils/planningStatus";
 
-// Dias de atraso de uma data "YYYY-MM-DD" (0 se não passou ou não existe).
+// Days overdue for a "YYYY-MM-DD" date (0 if it hasn't passed or doesn't exist).
 export function daysLate(dateValue, now = new Date()) {
   const due = toLocalDate(dateValue);
   if (!due) return 0;
@@ -10,7 +10,7 @@ export function daysLate(dateValue, now = new Date()) {
   return diff > 0 ? diff : 0;
 }
 
-// Prazo do planning vencido e ainda em aberto (nem concluído nem cancelado).
+// Planning deadline passed and still open (neither completed nor canceled).
 export function isPlanningLate(planning) {
   return !TERMINAL_PLANNING_STATUSES.has(planning.status) && daysLate(planning.due_date) > 0;
 }
@@ -20,7 +20,7 @@ export function checklistProgress(items = []) {
   return { done, total: items.length };
 }
 
-// Primeiro item pendente (na ordem do checklist).
+// First pending item (in checklist order).
 export function nextUndoneItem(items = []) {
   return items.find((i) => !i.is_done) || null;
 }

@@ -8,11 +8,11 @@ const LEVEL_CLASS = [
   "bg-accent-800 text-white",
 ];
 
-// "Delivery intensity": mapa de calor das próximas semanas. Cada dia com
-// entregas abre o mesmo modal de detalhes do calendário.
+// "Delivery intensity": heat map of the coming weeks. Each day with
+// deliveries opens the same details modal as the calendar.
 export default function IntensityCard({ weeks, dueMap, onDayClick }) {
   return (
-    <section className="panel" aria-labelledby="intensity-title">
+    <section className="panel" aria-labelledby="intensity-title" data-tour="intensity">
       <h3 id="intensity-title" className="panel-title">
         Delivery intensity <small>next {weeks.length} weeks</small>
       </h3>

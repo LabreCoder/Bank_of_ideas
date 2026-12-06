@@ -11,7 +11,7 @@ const DEFAULT_SOUND = "none";
 const VOLUME_KEY = "content-planner-ambient-volume";
 const DEFAULT_VOLUME = 0.4;
 
-// Volume salvo entre 0 e 1; valor inválido ou storage indisponível cai no padrão.
+// Saved volume between 0 and 1; an invalid value or unavailable storage falls back to the default.
 function readStoredVolume() {
   try {
     const v = Number(localStorage.getItem(VOLUME_KEY));
@@ -23,8 +23,8 @@ function readStoredVolume() {
 
 const isValidSound = (id) => AMBIENT_SOUNDS.some((s) => s.id === id);
 
-// Valor salvo pode ser de uma versão antiga (ex.: "lofi", removido) ou o
-// storage pode estar indisponível (janela privada): cai no padrão.
+// The saved value may come from an old version (e.g. "lofi", removed) or
+// storage may be unavailable (private window): falls back to the default.
 function readStoredSound() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -38,9 +38,9 @@ const SoundContext = createContext(null);
 
 export function SoundProvider({ children }) {
   const [sound, setSoundState] = useState(readStoredSound);
-  // playing começa sempre false, mesmo que a última faixa escolhida não
-  // seja "none" — autoplay ao carregar a página é bloqueado pela maioria
-  // dos navegadores de qualquer forma, então nem vale tentar.
+  // playing always starts false, even if the last chosen track isn't
+  // "none" — autoplay on page load is blocked by most
+  // browsers anyway, so it isn't worth trying.
   const [playing, setPlaying] = useState(false);
   const [volume, setVolumeState] = useState(readStoredVolume);
 
@@ -48,7 +48,7 @@ export function SoundProvider({ children }) {
     try {
       localStorage.setItem(VOLUME_KEY, String(volume));
     } catch {
-      // storage indisponível: vale só para esta sessão
+      // storage unavailable: applies only to this session
     }
   }, [volume]);
 
@@ -58,7 +58,7 @@ export function SoundProvider({ children }) {
     try {
       localStorage.setItem(STORAGE_KEY, sound);
     } catch {
-      // storage indisponível: a escolha vale só para esta sessão
+      // storage unavailable: the choice applies only to this session
     }
   }, [sound]);
 
@@ -75,7 +75,7 @@ export function SoundProvider({ children }) {
   );
 }
 
-// Hook que qualquer componente usa: const { sound, setSound, playing, togglePlaying } = useSound();
+// Hook any component uses: const { sound, setSound, playing, togglePlaying } = useSound();
 export function useSound() {
   const context = useContext(SoundContext);
   if (!context) {

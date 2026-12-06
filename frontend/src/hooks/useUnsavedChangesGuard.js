@@ -3,14 +3,14 @@ import { useBlocker } from "react-router-dom";
 
 export const UNSAVED_CHANGES_MESSAGE = "You have unsaved changes. Leave without saving?";
 
-// Protege telas com alterações não salvas (D01/D02/D03):
-// - fechar/recarregar a aba: aviso nativo do navegador (beforeunload — o texto
-//   não pode ser personalizado);
-// - qualquer troca de rota dentro do app (voltar, links do topo, botões da
-//   tela): useBlocker segura a navegação e a tela mostra um ConfirmDialog com
+// Protects screens with unsaved changes (D01/D02/D03):
+// - closing/reloading the tab: the browser's native warning (beforeunload — the text
+//   can't be customized);
+// - any route change inside the app (back, top bar links, screen
+//   buttons): useBlocker holds the navigation and the screen shows a ConfirmDialog with
 //   `leaveDialog` ({ open, onConfirm, onCancel }).
-// `allowNextNavigation()` libera a próxima navegação sem perguntar (ex.: depois
-// de excluir o registro, quando as alterações deixam de fazer sentido).
+// `allowNextNavigation()` lets the next navigation through without asking (e.g. after
+// deleting the record, when the changes no longer make sense).
 export function useUnsavedChangesGuard(dirty) {
   const allowRef = useRef(false);
 
@@ -18,7 +18,7 @@ export function useUnsavedChangesGuard(dirty) {
     if (!dirty) return undefined;
     const handler = (event) => {
       event.preventDefault();
-      // Exigido por alguns navegadores para exibir o aviso padrão.
+      // Required by some browsers to show the default warning.
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", handler);
@@ -30,8 +30,10 @@ export function useUnsavedChangesGuard(dirty) {
       dirty && !allowRef.current && currentLocation.pathname !== nextLocation.pathname
   );
 
-  const allowNextNavigation = useCallback(() => {
-    allowRef.current = true;
+  // allowNextNavigation(false) turns protection back on (e.g. the submit failed and the person
+  // stays on the form with what they typed).
+  const allowNextNavigation = useCallback((allow = true) => {
+    allowRef.current = allow;
   }, []);
 
   const leaveDialog = {

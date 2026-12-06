@@ -1,7 +1,7 @@
-// Centraliza o que antes estava duplicado em PlanningCard.jsx,
-// PlanningDetailModal.jsx (removido) e DayIdeasModal.jsx. Fonte única dos status de planning
-// (usada também pelas telas e painéis de Planning). Se um dia adicionar um novo
-// status, muda só aqui.
+// Centralizes what used to be duplicated in PlanningCard.jsx,
+// PlanningDetailModal.jsx (removed) and DayIdeasModal.jsx. Single source of the planning statuses
+// (also used by the Planning screens and panels). If a new status is ever
+// added, only this file changes.
 export const PLANNING_STATUS_OPTIONS = [
   "Not Started",
   "Under Review",
@@ -19,8 +19,8 @@ export const PLANNING_STATUS_STYLES = {
   "Completed": "bg-status-emerald-bg text-status-emerald-fg border-status-emerald-border",
   "Cancelled": "bg-status-rose-bg text-status-rose-fg border-status-rose-border",
 };
-// Estilo usado quando um status não está mapeado (D07).
+// Style used when a status is not mapped (D07).
 export const STATUS_FALLBACK_STYLE = "bg-ui-surface-2 text-ui-text-secondary border-ui-border";
 
-// Status finais (espelha TERMINAL_PLANNING_STATUSES do backend).
+// Final statuses (mirrors the backend's TERMINAL_PLANNING_STATUSES).
 export const TERMINAL_PLANNING_STATUSES = new Set(["Completed", "Cancelled"]);

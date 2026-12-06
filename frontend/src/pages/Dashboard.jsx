@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { planningApi } from "../services/planning";
-import { ideasApi } from "../services/ideas";
-import { categoriesApi } from "../services/categories";
-import { cycleApi } from "../services/cycle";
+import { useList, useListsStatus } from "../services/queries";
 import CalendarGrid from "../components/Calendar/CalendarGrid";
 import CalendarLegend from "../components/Calendar/CalendarLegend";
 import DayIdeasModal from "../components/Dashboard/DayIdeasModal";
@@ -21,7 +18,6 @@ import {
   buildCategoryStages,
   buildFunnel,
   buildIntensityWeeks,
-  buildKpis,
   buildNextDeliveries,
   buildProjectRows,
   buildSubtitle,
@@ -43,45 +39,25 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [anchorDate, setAnchorDate] = useState(() => new Date());
   const [calendarView, setCalendarView] = useState(getInitialCalendarView);
-  const [plannings, setPlannings] = useState([]);
-  const [ideas, setIdeas] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [cycles, setCycles] = useState([]);
+  // Cached lists (services/queries.js): when coming back to the Dashboard, the
+  // stored data shows up immediately and is refreshed in the background.
+  const [plannings, , planningsQuery] = useList("planning");
+  const [ideas, , ideasQuery] = useList("ideas");
+  const [categories, , categoriesQuery] = useList("category");
+  const [cycles, , cyclesQuery] = useList("cycle");
   const [cycleFilter, setCycleFilter] = useState(CYCLE_FILTER_ALL);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { loading, loadError: error } = useListsStatus(
+    [planningsQuery, ideasQuery, categoriesQuery, cyclesQuery],
+    "It was not possible to load the dashboard data."
+  );
   const [selectedDay, setSelectedDay] = useState(null);
 
   useEffect(() => {
     localStorage.setItem(CALENDAR_VIEW_STORAGE_KEY, calendarView);
   }, [calendarView]);
 
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const [planningsData, ideasData, categoriesData, cyclesData] = await Promise.all([
-          planningApi.list(),
-          ideasApi.list(),
-          categoriesApi.list(),
-          cycleApi.list(),
-        ]);
-        setPlannings(planningsData);
-        setIdeas(ideasData);
-        setCategories(categoriesData);
-        setCycles(cyclesData);
-      } catch (err) {
-        setError(err.message || "It was not possible to load the dashboard data.");
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, []);
-
-  // Cores calculadas a partir da lista completa de categorias, pra não
-  // mudarem quando o filtro de cycle reduz os dados exibidos.
+  // Colors computed from the full category list, so they don't
+  // change when the cycle filter narrows the displayed data.
   const colorMap = useMemo(() => buildCategoryColorMap(categories), [categories]);
   const ideaById = useMemo(() => new Map(ideas.map((idea) => [idea.id, idea])), [ideas]);
 
@@ -103,10 +79,6 @@ export default function Dashboard() {
     [funnel.total, scoped.plannings]
   );
   const upcomingDays = useMemo(() => getUpcomingDays(scoped.plannings), [scoped.plannings]);
-  const kpis = useMemo(
-    () => buildKpis(funnel, scoped.plannings, categoryRows, upcomingDays),
-    [funnel, scoped.plannings, categoryRows, upcomingDays]
-  );
   const projectRows = useMemo(
     () => buildProjectRows(scoped.plannings, ideaById),
     [scoped.plannings, ideaById]
@@ -128,18 +100,16 @@ export default function Dashboard() {
     setSelectedDay({ key, plannings: dayPlannings });
   };
 
-  // D02: detalhe e criação têm URL própria; o "voltar" dessas telas usa o
-  // histórico e retorna para cá.
+  // D02: detail and creation have their own URL; the "back" of those screens uses
+  // the history and returns here.
   const handleOpenPlanning = (planningId) => navigate(`/planning/${planningId}`);
-  const handleNewIdea = () => navigate("/ideas/new");
 
   return (
-    <div className="rule-sections space-y-4">
+    <div className="animate-fade-in rule-sections space-y-4">
       <DashboardHeader
         cycles={cycles}
         cycleFilter={cycleFilter}
         onCycleFilterChange={setCycleFilter}
-        onNewIdea={handleNewIdea}
         subtitle={subtitle}
       />
 
@@ -155,8 +125,8 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
-          {/* Ordem do protótipo: funil → energia + próximas entregas → intensidade + semana vazia.
-              A faixa de KPIs saiu (o funil já mostra as contagens); tabela e calendário completo vão para o fim. */}
+          {/* Prototype order: funnel → energy + next deliveries → intensity + empty week.
+              The KPI strip was removed (the funnel already shows the counts); table and full calendar go to the end. */}
           <StageFunnelCard funnel={funnel} />
 
           <div className="rule-cols grid grid-cols-1 gap-x-8 lg:grid-cols-2">

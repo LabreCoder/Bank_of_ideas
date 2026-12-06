@@ -6,14 +6,14 @@ const MAX_ROWS = 6;
 const MAX_DOTS = 3;
 const WEEKDAY_INITIALS = ["S", "M", "T", "W", "T", "F", "S"];
 
-// "Next deliveries": tira dos próximos 7 dias + lista de prazos de plannings
-// em Shaping / In progress. Atrasados aparecem marcados em texto ("3d late").
+// "Next deliveries": strip of the next 7 days + list of planning deadlines
+// in Shaping / In progress. Overdue ones are marked in text ("3d late").
 export default function NextDaysCard({ days, deliveries, ideaById, colorMap, onDayClick, onOpenPlanning }) {
   const visible = deliveries.slice(0, MAX_ROWS);
   const hidden = deliveries.length - visible.length;
 
   return (
-    <section className="panel" aria-labelledby="deliveries-title">
+    <section className="panel" aria-labelledby="deliveries-title" data-tour="deliveries">
       <h3 id="deliveries-title" className="panel-title">
         Next deliveries <small>next 7 days and anything late</small>
       </h3>

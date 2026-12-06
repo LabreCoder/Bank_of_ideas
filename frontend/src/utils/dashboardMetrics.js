@@ -1,10 +1,10 @@
-// Funções puras que transformam os dados da API nos números do Dashboard.
-// Ficam fora dos componentes pra que cada bloco só receba o que vai exibir.
+// Pure functions that turn the API data into the Dashboard numbers.
+// They live outside the components so each block only receives what it will display.
 //
-// REGRA (C06): o Dashboard só considera ideias ATIVAS. Ideias inativas e os
-// plannings delas são removidos num único ponto, `filterByCycle`, antes de
-// qualquer cálculo — assim funil, categorias, KPIs (inclusive % do checklist),
-// próximos dias, calendário e tabela de projetos usam o mesmo conjunto.
+// RULE (C06): the Dashboard only considers ACTIVE ideas. Inactive ideas and their
+// plannings are removed in a single place, `filterByCycle`, before
+// any calculation — so funnel, categories, KPIs (including checklist %),
+// next days, calendar and projects table all use the same set.
 import { addDays, dateKeyToLocalDate, localDateToKey, startOfDay } from "./calendar.js";
 import { formatShortDate } from "./dateFormat.js";
 import { stageFromPlanningStatus } from "./stage.js";
@@ -16,8 +16,8 @@ const TERMINAL_STATUSES = new Set(["Completed", "Cancelled"]);
 
 export const UPCOMING_DAYS = 7;
 
-// Estágios da escala de maturidade (Etapa 2), na ordem do funil.
-// As chaves são as mesmas de utils/stage.js.
+// Stages of the maturity scale (Stage 2), in funnel order.
+// The keys are the same as in utils/stage.js.
 export const FUNNEL_STAGES = [
   { key: "draft", label: "Draft", hint: "Waiting for a plan" },
   { key: "shaping", label: "Shaping", hint: "Planned, not started" },
@@ -34,14 +34,14 @@ export function isOpenPlanning(planning) {
 }
 
 // ---------------------------------------------------------------------------
-// Filtro de cycle
+// Cycle filter
 // ---------------------------------------------------------------------------
-// - "all":   tudo, com e sem cycle (inclui ideias Free).
-// - "none":  plannings sem nenhum cycle + ideias Free.
-// - <id>:    só os plannings daquele cycle e as ideias deles. Ideias Free não
-//            pertencem a nenhum cycle, então ficam de fora.
+// - "all":   everything, with and without cycle (includes Free ideas).
+// - "none":  plannings without any cycle + Free ideas.
+// - <id>:    only that cycle's plannings and their ideas. Free ideas don't
+//            belong to any cycle, so they are left out.
 //
-// Antes do filtro de cycle, ideias inativas e seus plannings saem (ver REGRA no topo).
+// Before the cycle filter, inactive ideas and their plannings are removed (see RULE at the top).
 export function filterByCycle(allIdeas, allPlannings, cycles, cycleFilter) {
   const ideas = allIdeas.filter((idea) => idea.is_active !== false);
   const plannings = allPlannings.filter((p) => p.idea?.is_active !== false);
@@ -71,9 +71,9 @@ export function filterByCycle(allIdeas, allPlannings, cycles, cycleFilter) {
 }
 
 // ---------------------------------------------------------------------------
-// Funil por estágio ("From spark to shipped")
+// Funnel by stage ("From spark to shipped")
 // ---------------------------------------------------------------------------
-// Ideias inativas e plannings cancelados não entram no funil.
+// Inactive ideas and cancelled plannings are not part of the funnel.
 export function buildFunnel(ideas, plannings) {
   const planningByIdeaId = new Map(plannings.map((p) => [p.idea.id, p]));
   const buckets = Object.fromEntries(FUNNEL_STAGES.map((stage) => [stage.key, []]));
@@ -81,7 +81,7 @@ export function buildFunnel(ideas, plannings) {
   for (const idea of ideas) {
     if (!idea.is_active) continue;
     const planning = planningByIdeaId.get(idea.id);
-    // Cancelado vira "archived" e fica fora do funil.
+    // Cancelled becomes "archived" and stays out of the funnel.
     const stageKey = planning ? stageFromPlanningStatus(planning.status) : "draft";
     if (buckets[stageKey]) buckets[stageKey].push(idea);
   }
@@ -117,8 +117,8 @@ export function getUpcomingDays(plannings, today = new Date()) {
   });
 }
 
-// Mantido por compatibilidade com quem importa daqui; a formatação em si
-// fica em dateFormat.js (D05).
+// Kept for compatibility with whoever imports it from here; the formatting itself
+// lives in dateFormat.js (D05).
 export function formatDueLabel(dateKey) {
   return formatShortDate(dateKey);
 }
@@ -151,7 +151,7 @@ export function buildKpis(funnel, plannings, categoryRows, upcomingDays) {
 }
 
 // ---------------------------------------------------------------------------
-// Balanço por categoria ("A balanced bank?")
+// Balance by category ("A balanced bank?")
 // ---------------------------------------------------------------------------
 export function buildCategoryBalance(ideas, categories) {
   const activeIdeas = ideas.filter((idea) => idea.is_active);
@@ -173,9 +173,9 @@ export function buildCategoryBalance(ideas, categories) {
 }
 
 // ---------------------------------------------------------------------------
-// Tabela "Projects that need you"
+// "Projects that need you" table
 // ---------------------------------------------------------------------------
-// Plannings em aberto, do prazo mais próximo ao mais distante (sem prazo por último).
+// Open plannings, from the nearest due date to the farthest (no due date last).
 export function buildProjectRows(plannings, ideaById) {
   return plannings
     .filter(isOpenPlanning)
@@ -201,10 +201,10 @@ export function buildProjectRows(plannings, ideaById) {
 }
 
 // ---------------------------------------------------------------------------
-// Ideias por categoria e estágio ("Where your energy goes")
+// Ideas by category and stage ("Where your energy goes")
 // ---------------------------------------------------------------------------
-// Cada linha traz as ideias da categoria com o estágio de cada uma, na ordem
-// do funil (Draft primeiro), pra desenhar um quadradinho por ideia.
+// Each row has the category's ideas with each one's stage, in funnel
+// order (Draft first), to draw one square per idea.
 export function buildCategoryStages(ideas, plannings, categories) {
   const funnel = buildFunnel(ideas, plannings);
   const stageByIdea = new Map();
@@ -222,10 +222,10 @@ export function buildCategoryStages(ideas, plannings, categories) {
 }
 
 // ---------------------------------------------------------------------------
-// Próximas entregas ("Next deliveries")
+// Next deliveries ("Next deliveries")
 // ---------------------------------------------------------------------------
-// Plannings em Shaping ou In progress com prazo, do mais próximo ao mais
-// distante (atrasados primeiro, com `daysLate`).
+// Plannings in Shaping or In progress with a due date, from nearest to
+// farthest (overdue first, with `daysLate`).
 export function buildNextDeliveries(plannings, today = new Date()) {
   const todayStart = startOfDay(today);
   return plannings
@@ -238,9 +238,9 @@ export function buildNextDeliveries(plannings, today = new Date()) {
 }
 
 // ---------------------------------------------------------------------------
-// Intensidade de entregas (próximas semanas) e semana vazia
+// Delivery intensity (upcoming weeks) and empty week
 // ---------------------------------------------------------------------------
-// A grade começa no domingo, igual ao calendário do app.
+// The grid starts on Sunday, same as the app calendar.
 export function buildIntensityWeeks(plannings, today = new Date(), weeks = 5) {
   const todayStart = startOfDay(today);
   const todayKey = localDateToKey(todayStart);
@@ -262,13 +262,13 @@ export function buildIntensityWeeks(plannings, today = new Date(), weeks = 5) {
   });
 }
 
-// Primeira semana futura (a partir da próxima) sem nada planejado.
+// First future week (starting from the next one) with nothing planned.
 export function findEmptyWeek(weeks) {
   return weeks.slice(1).find((week) => week.total === 0) ?? null;
 }
 
 // ---------------------------------------------------------------------------
-// Subtítulo vivo do cabeçalho: "Saturday, Nov 28 · 8 active ideas · 2 due this week"
+// Live header subtitle: "Saturday, Nov 28 · 8 active ideas · 2 due this week"
 // ---------------------------------------------------------------------------
 export function buildSubtitle(activeCount, plannings, today = new Date()) {
   const todayStart = startOfDay(today);

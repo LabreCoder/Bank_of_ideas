@@ -4,7 +4,7 @@ import DetailModal from "../Default/DetailModal";
 import { Button, Input, Label, Textarea } from "../ui";
 
 export default function CycleFormModal({ onClose, onCreated }) {
-  const fieldId = useId(); // D10: liga <label htmlFor> aos campos
+  const fieldId = useId(); // D10: links <label htmlFor> to the fields
   const [form, setForm] = useState({
     name: "",
     description: "",
@@ -14,7 +14,7 @@ export default function CycleFormModal({ onClose, onCreated }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const titleId = useId();
-  // D03: fechar com algo preenchido pede confirmação.
+  // D03: closing with something filled in asks for confirmation.
   const dirty = Object.values(form).some((value) => String(value).trim() !== "");
 
   const handleSubmit = async (e) => {

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import CycleProgressRing from "./CycleProgressRing";
+import { cycleOwnerLabel, hiddenPlanningsLabel } from "./cycleOwner";
 import { Badge, StageGlyph } from "../ui";
 import { stageFromPlanningStatus } from "../../utils/stage";
 import {
@@ -13,17 +14,24 @@ import {
 
 const MAX_TILES = 12;
 
-// Um ciclo = uma linha clicável que abre /cycle/<id>.
-export default function CycleRow({ cycle }) {
+// One cycle = one clickable row that opens /cycle/<id>.
+// showOwner: shows the owner (admin sees it on all; someone else's cycles always show it).
+// `data-tour` (optional): target of the tours (the list passes it only on the first row).
+export default function CycleRow({ cycle, showOwner = false, "data-tour": dataTour }) {
   const statusClass = CYCLE_STATUS_STYLES[cycle.status] || STATUS_FALLBACK_STYLE;
   const plannings = cycle.plannings ?? [];
   const count = plannings.length;
+  const hidden = cycle.hidden_plannings || 0;
   const pct = Math.round(cycle.progress_percentage || 0);
+  const ownerLabel = showOwner || cycle.can_edit === false ? cycleOwnerLabel(cycle) : null;
 
   return (
     <Link
       to={`/cycle/${cycle.id}`}
-      aria-label={`Open cycle ${cycle.name}, ${cycle.status}${cycle.is_overdue ? ", overdue" : ""}, ${pct}% done`}
+      data-tour={dataTour}
+      aria-label={`Open cycle ${cycle.name}, ${cycle.status}${cycle.is_overdue ? ", overdue" : ""}, ${pct}% done${
+        ownerLabel ? `, ${ownerLabel}` : ""
+      }${cycle.can_edit === false ? ", read-only" : ""}`}
       className="panel stage-card-interactive flex flex-wrap items-center gap-x-4 gap-y-3 p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
     >
       <CycleProgressRing percentage={cycle.progress_percentage} />
@@ -44,6 +52,8 @@ export default function CycleRow({ cycle }) {
           <span>
             {count} {count === 1 ? "planning" : "plannings"}
           </span>
+          {hidden > 0 && <span>{hiddenPlanningsLabel(hidden)}</span>}
+          {ownerLabel && <span className="break-words">{ownerLabel}</span>}
         </p>
       </div>
 

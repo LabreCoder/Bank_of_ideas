@@ -2,10 +2,10 @@ import { Link } from "react-router-dom";
 import { formatShortDate } from "../../utils/dateFormat";
 import { buttonClass } from "../ui";
 
-// Sugestões são só atalhos: levam para a criação de ideia (/ideas/new).
+// Suggestions are only shortcuts: they lead to idea creation (/ideas/new).
 const SUGGESTIONS = ["A quick recap post", "A newsletter", "A behind-the-scenes photo"];
 
-// Estado vazio acolhedor para a primeira semana futura sem nada planejado.
+// Welcoming empty state for the first upcoming week with nothing planned.
 export default function EmptyWeekCard({ week }) {
   return (
     <section className="panel" aria-labelledby="empty-week-title">

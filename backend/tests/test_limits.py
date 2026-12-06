@@ -1,4 +1,4 @@
-"""B02 — limites de tamanho validados no schema (422) em vez de erro no banco (500)."""
+"""B02 — size limits validated in the schema (422) instead of a database error (500)."""
 
 
 def test_category_description_over_200_is_422(client, category):
@@ -14,7 +14,7 @@ def test_cycle_name_over_255_is_422(client, make_cycle):
 
 
 def test_idea_name_over_200_is_422(client, make_idea, owner):
-    """X03 — idea.name VARCHAR(200) (migração Alembic 0002)."""
+    """X03 — idea.name VARCHAR(200) (Alembic migration 0002)."""
     assert client.post("/ideas/", json={"name": "x" * 201, "owner_id": owner["id"]}).status_code == 422
     assert client.post("/ideas/", json={"name": "x" * 200, "owner_id": owner["id"]}).status_code == 201
     idea = make_idea()
@@ -22,7 +22,7 @@ def test_idea_name_over_200_is_422(client, make_idea, owner):
 
 
 def test_category_color_is_optional_and_validated(client):
-    # Sem cor: automática (null). Com cor: só "#RRGGBB".
+    # No color: automatic (null). With a color: only "#RRGGBB".
     auto = client.post("/category/", json={"name": "auto"}).json()
     assert auto["color"] is None
     assert client.post("/category/", json={"name": "c", "color": "red"}).status_code == 422
@@ -35,9 +35,9 @@ def test_category_color_can_be_changed_and_cleared(client):
     cat = client.post("/category/", json={"name": "c"}).json()
     r = client.put(f"/category/{cat['id']}", json={"color": "#112233"})
     assert r.status_code == 200 and r.json()["color"] == "#112233"
-    # Editar só o nome não mexe na cor
-    r = client.put(f"/category/{cat['id']}", json={"name": "novo"})
+    # Editing only the name doesn't touch the color
+    r = client.put(f"/category/{cat['id']}", json={"name": "new"})
     assert r.json()["color"] == "#112233"
-    # null volta para a cor automática
+    # null goes back to the automatic color
     r = client.put(f"/category/{cat['id']}", json={"color": None})
     assert r.status_code == 200 and r.json()["color"] is None

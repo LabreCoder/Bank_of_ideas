@@ -1,12 +1,14 @@
 import os
 
-import models  # registra todos os ORM models no Base antes de qualquer query
+import models  # registers every ORM model on Base before any query
 from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+import auth_config
+from auth_deps import csrf_protect, current_user
 from database.connection import get_db
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -16,14 +18,18 @@ from routes.owner import router as owner_router
 from routes.planning import router as planning_router
 from routes.checklist import router as checklist_router
 from routes.cycle import router as cycle_router
+from routes.auth import router as auth_router
+from routes.users import router as users_router
 
 API_VERSION = "1.0.0"
 
-app = FastAPI(title="Bank of Ideas API", version=API_VERSION)
+# SEC-12: in production, no /docs, /redoc or /openapi.json.
+_docs = {} if not auth_config.IS_PRODUCTION else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title="Bank of Ideas API", version=API_VERSION, **_docs)
 
-# E01: origens permitidas vindas do ambiente (lista separada por vírgula).
-# Com o proxy /api do frontend, o navegador nem precisa de CORS; isto só vale
-# para quem chamar a API direto de outra origem.
+# E01: allowed origins come from the environment (comma-separated list).
+# With the frontend's /api proxy, the browser doesn't even need CORS; this only matters
+# for whoever calls the API directly from another origin.
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
@@ -38,20 +44,60 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(ideas_router)
-app.include_router(category_router)
-app.include_router(owner_router)
-app.include_router(planning_router)
-app.include_router(checklist_router)
-app.include_router(cycle_router)
+# Login, phase 1B (SEC-05, SEC-12): every data route requires a session and the
+# anti-CSRF check. The public exceptions are only in /auth (status, login,
+# logout, token/check, accept-invite, reset-password) and /health.
+_SIGNED_IN = [Depends(current_user), Depends(csrf_protect)]
+for _router in (ideas_router, category_router, owner_router, planning_router, checklist_router, cycle_router):
+    app.include_router(_router, dependencies=_SIGNED_IN)
+app.include_router(auth_router)
+app.include_router(users_router)
 
-@app.get("/")
+_NO_STORE_PREFIXES = ("/auth", "/users", "/auth-events")
+
+
+# Review of 2026-12-06: inputs that Pydantic accepts but the database refuses
+# used to become 500. Now they answer with the right error, without internal details.
+@app.exception_handler(DataError)
+async def _data_error(request, exc):
+    # E.g. id >= 2^31 in an integer field ("integer out of range").
+    return JSONResponse(status_code=422, content={"detail": "One of the values is not valid."})
+
+
+@app.exception_handler(IntegrityError)
+async def _integrity_error(request, exc):
+    # Two writes at the same time hitting a unique rule (e.g. the same
+    # e-mail in two tabs). The expected cases already have their own message in the service.
+    return JSONResponse(
+        status_code=409,
+        content={"detail": "This change conflicts with data saved at the same time. Reload and try again."},
+    )
+
+
+@app.exception_handler(ValueError)
+async def _value_error(request, exc):
+    # The PostgreSQL driver refuses the NUL character (\x00) in text with a ValueError.
+    # Any other ValueError is still a programming error (500).
+    if "NUL (0x00)" in str(exc):
+        return JSONResponse(status_code=422, content={"detail": "Text can't contain the NUL character."})
+    raise exc
+
+
+@app.middleware("http")
+async def no_store_for_auth(request, call_next):
+    """SEC-03: login and account responses are never cached."""
+    response = await call_next(request)
+    if request.url.path.startswith(_NO_STORE_PREFIXES):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+@app.get("/", dependencies=[Depends(current_user)])
 def home():
     return {"message": "API Online"}
 
 @app.get("/health", tags=["Health"])
 def health(db: Session = Depends(get_db)):
-    """E02: usado pelo healthcheck do Docker. Testa o banco com SELECT 1."""
+    """E02: used by the Docker healthcheck. Tests the database with SELECT 1."""
     try:
         db.execute(text("SELECT 1"))
     except SQLAlchemyError:

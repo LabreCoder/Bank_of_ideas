@@ -1,4 +1,4 @@
-// Anel de progresso do ciclo. `size` em px; o % fica no centro.
+// Cycle progress ring. `size` in px; the % sits in the center.
 export default function CycleProgressRing({ percentage = 0, size = 52, strokeWidth = 5, className = "" }) {
   const pct = Math.max(0, Math.min(100, Math.round(percentage || 0)));
   const radius = (size - strokeWidth) / 2;
@@ -10,7 +10,7 @@ export default function CycleProgressRing({ percentage = 0, size = 52, strokeWid
       className={`relative inline-flex shrink-0 items-center justify-center ${className}`}
       style={{ width: size, height: size }}
     >
-      {/* -rotate-90: o traço começa às 12h. */}
+      {/* -rotate-90: the stroke starts at 12 o'clock. */}
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={strokeWidth} className="stroke-ui-border" />
         <circle

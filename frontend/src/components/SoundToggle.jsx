@@ -21,8 +21,8 @@ function VolumeOffIcon() {
   );
 }
 
-// Som ambiente no topo: o botão abre um painel pequeno com tocar/pausar,
-// escolha da faixa e volume — dá para trocar de qualquer página, sem ir ao Settings.
+// Ambient sound in the top bar: the button opens a small panel with play/pause,
+// track choice and volume — it can be changed from any page, without going to Settings.
 export default function SoundToggle() {
   const { sound, setSound, playing, setPlaying, volume, setVolume } = useSound();
   const [open, setOpen] = useState(false);
@@ -34,7 +34,7 @@ export default function SoundToggle() {
   const isPlaying = playing && sound !== "none";
   const tracks = AMBIENT_SOUNDS.filter((s) => s.id !== "none");
 
-  // Fecha com Esc ou clique fora; o foco volta para o botão.
+  // Closes with Esc or an outside click; focus returns to the button.
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {

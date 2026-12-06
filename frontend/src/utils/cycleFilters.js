@@ -1,8 +1,8 @@
-// Lógica pura de filtro/ordenação da página de Cycles.
+// Pure filter/sort logic for the Cycles page.
 //
-// Datas chegam como "YYYY-MM-DD". Comparações são feitas por string (ordem
-// lexicográfica == ordem cronológica nesse formato), evitando `new Date(str)`
-// que interpreta como UTC e pode deslocar um dia no Brasil (UTC-3).
+// Dates arrive as "YYYY-MM-DD". Comparisons are done by string (lexicographic
+// order == chronological order in this format), avoiding `new Date(str)`,
+// which parses as UTC and can shift a day in Brazil (UTC-3).
 
 export const CYCLE_STATUSES = ["Waiting Start", "In Progress", "Finished"];
 
@@ -58,7 +58,7 @@ function matchesDeadline(cycle, deadline) {
   if (!deadline) return true;
   if (deadline === "noDeadline") return !cycle.due_date;
 
-  // Demais presets só fazem sentido para cycles ainda em aberto.
+  // The other presets only make sense for cycles that are still open.
   if (!cycle.due_date || cycle.status === "Finished") return false;
 
   const today = todayIso();
@@ -72,8 +72,8 @@ function matchesDeadline(cycle, deadline) {
   return true;
 }
 
-// Intersecção entre [start_date, due_date] do cycle e [rangeFrom, rangeTo].
-// Cycle sem due_date é tratado como intervalo aberto à direita.
+// Intersection between the cycle's [start_date, due_date] and [rangeFrom, rangeTo].
+// A cycle without due_date is treated as an interval open on the right.
 function matchesRange(cycle, rangeFrom, rangeTo) {
   if (rangeTo && cycle.start_date > rangeTo) return false;
   if (rangeFrom && cycle.due_date && cycle.due_date < rangeFrom) return false;
@@ -95,7 +95,7 @@ function compareBy(sortBy) {
     case "progress":
       return (a, b) => a.progress_percentage - b.progress_percentage;
     case "due_date":
-      // Sem prazo sempre por último, independente da direção (tratado em applyCycleFilters).
+      // No due date always last, regardless of direction (handled in applyCycleFilters).
       return (a, b) => a.due_date.localeCompare(b.due_date);
     case "start_date":
     default:
@@ -134,8 +134,8 @@ export function applyCycleFilters(cycles, filters) {
   });
 }
 
-// Quantos filtros estão ativos (ordenação fora do padrão também conta).
-// O status não entra: ele é escolhido pelas abas, como nas demais páginas.
+// How many filters are active (a non-default sort also counts).
+// Status is not included: it is chosen through the tabs, as on the other pages.
 export function countActiveFilters(filters) {
   let count = 0;
   if (filters.search.trim()) count += 1;

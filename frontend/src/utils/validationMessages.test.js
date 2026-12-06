@@ -1,4 +1,4 @@
-// D06 — erros de validação do backend em texto amigável.
+// D06 — backend validation errors as friendly text.
 //   docker compose exec frontend npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";

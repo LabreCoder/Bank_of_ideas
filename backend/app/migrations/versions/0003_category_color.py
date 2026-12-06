@@ -1,8 +1,8 @@
-"""category.color: cor escolhida pelo usuário (opcional)
+"""category.color: color chosen by the user (optional)
 
-Antes a cor da categoria era automática (paleta por posição) e o usuário não
-podia escolher. Agora há um campo opcional "#RRGGBB"; NULL = cor automática,
-então as categorias existentes continuam exatamente como estavam.
+Before, the category color was automatic (palette by position) and the user could
+not choose it. Now there is an optional "#RRGGBB" field; NULL = automatic color,
+so existing categories stay exactly as they were.
 
 Revision ID: 0003_category_color
 Revises: 0002_idea_name_varchar_200

@@ -1,9 +1,9 @@
-"""Ambiente do Alembic (X03): usa o mesmo engine e os mesmos models da API."""
+"""Alembic environment (X03): uses the same engine and the same models as the API."""
 from logging.config import fileConfig
 
 from alembic import context
 
-import models  # noqa: F401  registra todos os models no Base.metadata
+import models  # noqa: F401  registers every model on Base.metadata
 from database.connection import Base, engine
 
 config = context.config

@@ -1,4 +1,4 @@
-"""E02 — healthcheck da API (testa o banco) e metadados do app."""
+"""E02 — API healthcheck (tests the database) and app metadata."""
 
 
 def test_health_checks_database(client):

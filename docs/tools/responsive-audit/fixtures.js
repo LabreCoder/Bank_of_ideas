@@ -74,4 +74,40 @@ const cycles = [
   { id: 3, name: "October webinar cycle", description: "Finished.", start_date: "2026-10-01", due_date: "2026-11-10", status: "Finished", is_overdue: false, completed_plannings: 1, total_plannings: 2, progress_percentage: 100, created_at: "2026-09-20T10:00:00", plannings: [P(7), P(8)] },
 ];
 
-module.exports = { categories, owners, ideas, plannings, cycles };
+// Login (phase 1C): simulated signed-in account (admin, to see every screen) and Users data.
+const me = {
+  id: 1, email: "admin.with.a.rather.long.address@example.test", name: owners[0].name, role: "admin",
+  owner_id: owners[0].id, created_at: "2026-11-01T10:00:00Z", last_login_at: "2026-11-22T09:00:00Z",
+  legacy_ideas_pending: false,
+};
+const users = [
+  { ...me, is_active: true, status: "Active" },
+  { id: 2, email: "member.one@example.test", name: owners[1] ? owners[1].name : "Member One", role: "member", is_active: true, status: "Invited", owner_id: owners[1] ? owners[1].id : 2, created_at: "2026-11-02T10:00:00Z", last_login_at: null },
+  { id: 3, email: "locked.member.with.long.email@example.test", name: "Supercalifragilisticexpialidocious_unbreakable_name", role: "member", is_active: true, status: "Locked", owner_id: 99, created_at: "2026-11-03T10:00:00Z", last_login_at: "2026-11-20T08:00:00Z" },
+  { id: 4, email: "gone@example.test", name: "Gone Person", role: "member", is_active: false, status: "Deactivated", owner_id: 98, created_at: "2026-11-04T10:00:00Z", last_login_at: null },
+];
+const authEvents = [
+  { id: 3, at: "2026-11-22T09:00:00Z", event: "login_success", actor: me.email, target: me.email, ip: "172.19.0.4", user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/156 Safari/537.36", details: null },
+  { id: 2, at: "2026-11-21T09:00:00Z", event: "reset_link_created", actor: me.email, target: users[2].email, ip: "172.19.0.4", user_agent: null, details: null },
+  { id: 1, at: "2026-11-20T09:00:00Z", event: "admin_created", actor: "cli", target: me.email, ip: null, user_agent: null, details: null },
+];
+
+// Tours (docs/tours-and-help/04-plan-and-execution.md §9): platform tour open at the Dashboard step. On the other
+// screens the "bridge" appears (balloon in the corner); on the Dashboard, the balloon next to its target.
+// "new" shows the welcome; "account" opens the account menu step (works on any screen).
+const onboardingTours = {
+  platform: ["P-01", "P-02", "P-03", "P-04", "P-05", "P-06", "P-07", "P-08", "P-09"],
+  dashboard: ["D-01", "D-02", "D-03", "D-04", "D-05", "D-06"],
+  ideas: ["I-01", "I-02", "I-03", "I-04", "I-05"],
+  planning: ["L-01", "L-02", "L-03", "L-04", "L-05", "L-06"],
+  cycles: ["C-01", "C-02", "C-03", "C-04"],
+  settings: ["S-01", "S-02", "S-03", "S-04", "S-05", "S-06", "S-07"],
+};
+const onboarding = {
+  role: "admin", welcome_seen: true, active: true, current_tour: "platform", current_step: "P-02",
+  tours: onboardingTours,
+};
+const onboardingNew = { ...onboarding, welcome_seen: false, active: false, current_tour: null, current_step: null };
+const onboardingAccount = { ...onboarding, current_step: "P-09" };
+
+module.exports = { categories, owners, ideas, plannings, cycles, me, users, authEvents, onboarding, onboardingNew, onboardingAccount };

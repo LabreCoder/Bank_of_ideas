@@ -1,7 +1,7 @@
 // Extra interactive states: mobile bottom bar, sound panel, day modal, new cycle modal,
 // cycle filter popover and cycle detail page.
-// Etapa 2: o menu hambúrguer saiu (navegação no celular é a barra de baixo) e o detalhe
-// do ciclo virou página própria (/cycle/:id).
+// Stage 2: the hamburger menu is gone (on phones navigation is the bottom bar) and the cycle
+// detail became its own page (/cycle/:id).
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
@@ -13,7 +13,14 @@ fs.mkdirSync(OUT, { recursive: true });
 function api(url, method, body) {
   const p = new URL(url).pathname.replace(/^\/api/, "");
   if (method !== "GET") { try { return JSON.parse(body || "{}"); } catch { return {}; } }
-  const map = { "/category/": fx.categories, "/owner/": fx.owners, "/ideas/": fx.ideas, "/planning/": fx.plannings, "/cycle/": fx.cycles };
+  const map = {
+    "/category/": fx.categories, "/owner/": fx.owners, "/ideas/": fx.ideas, "/planning/": fx.plannings,
+    "/cycle/": fx.cycles,
+    // Login (1C): simulated admin session.
+    "/auth/me": fx.me, "/auth/status": { admin_exists: true }, "/users/": fx.users, "/auth-events/": fx.authEvents,
+    // Tour (v1): list and balloon/bridge present on every screen.
+    "/auth/me/onboarding": fx.onboarding,
+  };
   if (map[p]) return map[p];
   let m;
   if ((m = p.match(/^\/ideas\/(\d+)$/))) return fx.ideas.find((x) => x.id == m[1]);
@@ -87,6 +94,20 @@ async function step(out, key, fn) {
       res.soundpanel = await page.evaluate(metrics);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
+      // Login (1C): user menu at the top.
+      await page.getByRole("button", { name: /Account menu/ }).click();
+      await page.waitForTimeout(200);
+      await page.screenshot({ path: path.join(OUT, `extra__user-menu__${w}.png`) });
+      res.usermenu = await page.evaluate(() => {
+        const vw = innerWidth;
+        // 2026-12-06: the menu became a "disclosure" (no role="menu"); the panel is the button's aria-controls.
+        const b = document.querySelector('button[aria-label^="Account menu"]');
+        const m = b && document.getElementById(b.getAttribute("aria-controls"));
+        const r = m && m.getBoundingClientRect();
+        return { sw: document.documentElement.scrollWidth, vw, dialog: r ? { l: Math.round(r.left), r: Math.round(r.right), out: r.left < -1 || r.right > vw + 1 } : null };
+      });
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(200);
       await page.locator('button[aria-label*="planning(s) due"]:not([disabled])').first().click();
       await page.waitForTimeout(400);
       await page.screenshot({ path: path.join(OUT, `extra__day-modal__${w}.png`) });
@@ -128,7 +149,7 @@ async function step(out, key, fn) {
   }
   fs.writeFileSync(path.join(__dirname, "extras.json"), JSON.stringify(out, null, 1));
 
-  // Resumo curto: rolagem lateral, diálogo saindo da tela, abas da barra cortadas, erros de JS.
+  // Short summary: sideways scrolling, dialog going off screen, clipped bar tabs, JS errors.
   const issues = [];
   const check = (key, m) => {
     if (!m || m.skipped) return;
@@ -140,7 +161,7 @@ async function step(out, key, fn) {
   };
   for (const [k, v] of Object.entries(out)) {
     if (v && (v.bottombar || v.soundpanel || v.daymodal)) {
-      for (const sub of ["bottombar", "soundpanel", "daymodal"]) check(`${k}/${sub}`, v[sub] && { ...v[sub], errors: v.errors });
+      for (const sub of ["bottombar", "soundpanel", "usermenu", "daymodal"]) check(`${k}/${sub}`, v[sub] && { ...v[sub], errors: v.errors });
     } else check(k, v);
   }
   console.log(`extras: ${Object.keys(out).length} groups, ${issues.length} issue(s)`);

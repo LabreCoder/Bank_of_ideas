@@ -1,10 +1,10 @@
 """
-Opções de carregamento compartilhadas (B08).
+Shared loading options (B08).
 
-PlanningResponse inclui idea -> category/owner e checklist_items. Sem carregar
-tudo junto, cada planning disparava consultas extras para categoria e owner
-(N+1). Fica num módulo próprio porque planning_service e cycle_service usam e
-planning_service já importa cycle_service.
+PlanningResponse includes idea -> category/owner and checklist_items. Without loading
+everything together, each planning fired extra queries for category and owner
+(N+1). It lives in its own module because planning_service and cycle_service use it and
+planning_service already imports cycle_service.
 """
 from sqlalchemy.orm import joinedload
 
@@ -14,10 +14,10 @@ from models.planning import Planning
 
 def planning_load_options(*parent_path):
     """
-    joinedloads para montar um PlanningResponse numa única consulta.
+    joinedloads to build a PlanningResponse in a single query.
 
-    `parent_path` é o caminho até os plannings quando eles não são a entidade
-    principal da query, ex.: planning_load_options(Cycle.plannings).
+    `parent_path` is the path to the plannings when they are not the main entity
+    of the query, e.g. planning_load_options(Cycle.plannings).
     """
 
     def _from_parent(attr):

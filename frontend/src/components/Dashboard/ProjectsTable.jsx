@@ -16,7 +16,7 @@ export default function ProjectsTable({ rows, colorMap, onOpenPlanning }) {
   const visibleRows = rows.slice(0, MAX_ROWS);
 
   return (
-    <section className="panel" aria-labelledby="projects-title">
+    <section className="panel" aria-labelledby="projects-title" data-tour="projects">
       <h3 id="projects-title" className="panel-title">
         Projects that need you <small>closest deadlines first</small>
         <Link to="/planning" className="ml-auto text-xs font-normal text-ui-accent hover:underline">

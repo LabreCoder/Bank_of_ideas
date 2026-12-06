@@ -1,4 +1,4 @@
-"""D09 — salvar detalhes + due_date do ciclo de uma vez; is_overdue derivado."""
+"""D09 — save cycle details + due_date at once; derived is_overdue."""
 from datetime import date, timedelta
 
 
@@ -7,7 +7,7 @@ def _bind(client, cycle_id, planning_id):
     assert r.status_code == 200, r.text
 
 
-# ---------- PUT /cycle/{id} com due_date ----------
+# ---------- PUT /cycle/{id} with due_date ----------
 
 def test_update_cycle_details_and_due_date_together(client, make_cycle):
     cycle = make_cycle(name="Q1", start_date="2026-01-01", due_date="2026-03-31")
@@ -41,7 +41,7 @@ def test_update_cycle_due_date_conflict_is_409_and_nothing_saved(client, make_cy
     r = client.put(f"/cycle/{cycle['id']}", json={"name": "Renamed", "due_date": "2026-02-28"})
     assert r.status_code == 409, r.text
     assert [c["planning_id"] for c in r.json()["detail"]["conflicts"]] == [planning["id"]]
-    # Atômico: o nome também não foi salvo.
+    # Atomic: the name wasn't saved either.
     current = client.get(f"/cycle/{cycle['id']}").json()
     assert (current["name"], current["due_date"]) == ("Original", "2026-03-31")
 
@@ -52,7 +52,7 @@ def test_is_overdue_when_due_date_passed_and_not_finished(client, make_cycle, ma
     past = (date.today() - timedelta(days=10)).isoformat()
     start = (date.today() - timedelta(days=40)).isoformat()
     cycle = make_cycle(start_date=start, due_date=past)
-    assert cycle["is_overdue"] is True  # sem plannings: "Waiting Start" e prazo vencido
+    assert cycle["is_overdue"] is True  # no plannings: "Waiting Start" and due date passed
 
     planning = make_planning(due_date=past)
     _bind(client, cycle["id"], planning["id"])

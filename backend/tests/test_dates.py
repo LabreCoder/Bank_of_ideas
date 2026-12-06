@@ -1,4 +1,4 @@
-"""B03 — validação de datas (planning start/due, ciclo x planning)."""
+"""B03 — date validation (planning start/due, cycle vs planning)."""
 
 
 def _bind(client, cycle_id, planning_id, **extra):
@@ -31,7 +31,7 @@ def test_update_planning_due_before_stored_start_is_422(client, make_planning):
     assert r.status_code == 422, r.text
     r = client.put(f"/planning/{planning['id']}", json={"start_date": "2026-04-01"})
     assert r.status_code == 422, r.text
-    # Mesma data é válida; limpar uma das datas também.
+    # The same date is valid; so is clearing one of the dates.
     assert client.put(f"/planning/{planning['id']}", json={"due_date": "2026-03-10"}).status_code == 200
     assert client.put(f"/planning/{planning['id']}", json={"start_date": None}).status_code == 200
 
@@ -59,7 +59,7 @@ def test_update_cycle_start_conflicting_with_plannings_is_409(client, make_cycle
     assert r.status_code == 200, r.text
 
 
-# ---------- 3. update_planning: due_date x ciclos vinculados ----------
+# ---------- 3. update_planning: due_date vs linked cycles ----------
 
 def test_update_planning_due_outside_bound_cycle_is_409(client, make_cycle, make_planning):
     cycle = make_cycle(name="Q1", start_date="2026-01-01", due_date="2026-03-31")
@@ -73,20 +73,20 @@ def test_update_planning_due_outside_bound_cycle_is_409(client, make_cycle, make
     assert "Q1" in detail["message"]
     assert client.get(f"/planning/{planning['id']}").json()["due_date"] == "2026-02-15"
 
-    # Dentro do período: aceita.
+    # Inside the period: accepted.
     r = client.put(f"/planning/{planning['id']}", json={"due_date": "2026-03-31"})
     assert r.status_code == 200, r.text
 
 
 def test_update_planning_due_before_cycle_start_without_cycle_due_is_409(client, make_cycle, make_planning):
-    cycle = make_cycle(start_date="2026-01-01")  # ciclo sem due_date
+    cycle = make_cycle(start_date="2026-01-01")  # cycle without due_date
     planning = make_planning(due_date="2026-02-15")
     assert _bind(client, cycle["id"], planning["id"]).status_code == 200
     r = client.put(f"/planning/{planning['id']}", json={"due_date": "2025-12-01"})
     assert r.status_code == 409, r.text
 
 
-# ---------- 4. bind em ciclo sem due_date ----------
+# ---------- 4. bind to a cycle without due_date ----------
 
 def test_bind_without_cycle_due_rejects_planning_before_start(client, make_cycle, make_planning):
     cycle = make_cycle(start_date="2026-02-01")

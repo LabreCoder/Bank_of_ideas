@@ -16,3 +16,6 @@ sqlalchemy==2.0.43
 psycopg2-binary==2.9.10
 python-dotenv==1.1.1
 alembic==1.14.0
+
+# Phase 1A (login): Argon2id password hashing
+argon2-cffi==23.1.0

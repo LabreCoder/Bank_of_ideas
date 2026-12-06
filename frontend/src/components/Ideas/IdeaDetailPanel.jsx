@@ -1,12 +1,24 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { Button, ButtonLink, InactiveTag, Input, Label, Select, StageChip, StageMeter, Textarea } from "../ui";
 import { ideasApi } from "../../services/ideas";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import { formatShortDate, toLocalDate } from "../../utils/dateFormat";
+import { useAuth } from "../../context/AuthContext";
+import ConfirmDialog from "../Default/ConfirmDialog";
 
-export const IDEA_DESCRIPTION_MAX = 200; // VARCHAR(200) no banco
-export const IDEA_NAME_MAX = 200; // VARCHAR(200) no banco (migração Alembic 0002)
+export const IDEA_DESCRIPTION_MAX = 200; // VARCHAR(200) in the database
+export const IDEA_NAME_MAX = 200; // VARCHAR(200) in the database (Alembic migration 0002)
+
+// Locks explained on screen (UC-15, UC-21): a member doesn't maintain owners or categories.
+export const OWNER_LOCK_HINT = "Don't see the person? Owners are managed by admins. Ask an admin to add or rename a person.";
+export const CATEGORY_LOCK_HINT = "Categories are shared by everyone. Only admins can add or change them.";
+
+// Compares field values regardless of type: the <select> returns "3" and the API, 3.
+function sameValue(a, b) {
+  return String(a ?? "") === String(b ?? "");
+}
 
 const SAVE_STATE_LABELS = {
   saving: { text: "Saving…", className: "text-ui-text-muted" },
@@ -14,7 +26,7 @@ const SAVE_STATE_LABELS = {
   error: { text: "Not saved", className: "text-status-red-fg" },
 };
 
-// Linha do tempo da ideia (como no protótipo): criada → planning → produção → prazo/entrega.
+// Idea timeline (as in the prototype): created → planning → production → deadline/delivery.
 function Timeline({ idea, planning, stage }) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -48,10 +60,10 @@ function Timeline({ idea, planning, stage }) {
 }
 
 /**
- * Detalhe da ideia como gaveta lateral sobre a lista (Etapa 2, como no protótipo).
- * Modo leitura (acompanhar) com "Edit" para editar; a edição salva sozinha, com
- * a mesma validação de antes, e "Undo changes" desfaz o que mudou desde que abriu.
- * O checklist aparece resumido, com link para editar no Planning.
+ * Idea detail as a side drawer over the list (Stage 2, as in the prototype).
+ * Read mode (follow along) with "Edit" to edit; editing saves by itself, with
+ * the same validation as before, and "Undo changes" reverts what changed since it opened.
+ * The checklist appears summarized, with a link to edit it in Planning.
  */
 export default function IdeaDetail({
   idea,
@@ -61,11 +73,16 @@ export default function IdeaDetail({
   onClose,
   onUpdated,
   onToggleActive,
+  onLostAccess,
   planningsLoaded = true,
   stage = "draft",
   showInactive = false,
 }) {
   const fieldId = useId();
+  const { user, isAdmin } = useAuth();
+  // Chosen owner that removes the idea from my view: waits for confirmation (UC-15).
+  const [pendingOwnerId, setPendingOwnerId] = useState(null);
+  const [changingOwner, setChangingOwner] = useState(false);
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
   const { trapTab } = useDialogFocus(dialogRef, { initialFocusRef: closeRef });
@@ -82,16 +99,32 @@ export default function IdeaDetail({
   const savedTimer = useRef(null);
   const pendingSaves = useRef(0);
 
+  // The idea changes when another field is saved, when the list is updated in the
+  // background (cache) or when another tab/person edits it. Only the fields the person
+  // is not editing (local value equal to the last one from the server) follow the
+  // server; what they typed stays. Before, saving the category erased the name
+  // being typed (review of 2026-12-06).
+  const synced = useRef(null);
   useEffect(() => {
-    setName(idea.name);
-    setDescription(idea.description || "");
-    setCategoryId(idea.category?.id ?? "");
-    setOwnerId(idea.owner.id);
+    const next = {
+      name: idea.name,
+      description: idea.description || "",
+      categoryId: idea.category?.id ?? "",
+      ownerId: idea.owner.id,
+    };
+    const prev = synced.current;
+    synced.current = next;
+    if (!prev) return;
+    const follow = (key) => (current) => (sameValue(current, prev[key]) ? next[key] : current);
+    setName(follow("name"));
+    setDescription(follow("description"));
+    setCategoryId(follow("categoryId"));
+    setOwnerId(follow("ownerId"));
   }, [idea]);
 
   useEffect(() => () => clearTimeout(savedTimer.current), []);
 
-  // Esc fecha a gaveta.
+  // Esc closes the drawer.
   const onKeyDown = (e) => {
     if (e.key === "Escape") {
       e.stopPropagation();
@@ -101,7 +134,7 @@ export default function IdeaDetail({
     trapTab(e);
   };
 
-  // Salva um campo; em erro, `revert` devolve o campo ao valor gravado.
+  // Saves a field; on error, `revert` returns the field to the saved value.
   const saveField = async (patch, revert) => {
     setError(null);
     clearTimeout(savedTimer.current);
@@ -115,11 +148,19 @@ export default function IdeaDetail({
         setSaveState("saved");
         savedTimer.current = setTimeout(() => setSaveState("idle"), 2500);
       }
+      return updated;
     } catch (err) {
       pendingSaves.current -= 1;
       setSaveState("error");
-      revert?.();
-      setError(err.message || "It was not possible to update the idea.");
+      // Session expired (401): the modal promises "what you typed is still here".
+      // Keeps the draft; after signing in again, leaving the field saves it.
+      if (err.status !== 401) revert?.();
+      setError(
+        err.status === 401
+          ? "Not saved: your session expired. Sign in again, then leave the field to save."
+          : err.message || "It was not possible to update the idea."
+      );
+      return null;
     }
   };
 
@@ -130,12 +171,13 @@ export default function IdeaDetail({
       setError("The name can't be empty — the previous name was restored.");
       return;
     }
+    if (trimmed !== name) setName(trimmed);
     if (trimmed !== idea.name) saveField({ name: trimmed }, () => setName(idea.name));
-    else if (trimmed !== name) setName(trimmed);
   };
 
   const handleDescriptionBlur = () => {
     const trimmed = description.trim() || null;
+    if ((trimmed || "") !== description) setDescription(trimmed || "");
     if (trimmed !== (idea.description || null)) {
       saveField({ description: trimmed }, () => setDescription(idea.description || ""));
     }
@@ -146,10 +188,35 @@ export default function IdeaDetail({
     saveField({ category_id: value ? Number(value) : null }, () => setCategoryId(idea.category?.id ?? ""));
   };
 
+  // A member who didn't create the idea only sees it by being the owner: handing it
+  // to someone else removes the idea from their view, so confirm first (UC-15).
+  const losesAccessWith = (value) =>
+    !isAdmin &&
+    idea.created_by_user_id !== user?.id &&
+    Number(value) !== user?.owner_id;
+
   const handleOwnerChange = (value) => {
+    if (losesAccessWith(value)) {
+      setPendingOwnerId(value);
+      return;
+    }
     setOwnerId(value);
     saveField({ owner_id: Number(value) }, () => setOwnerId(idea.owner.id));
   };
+
+  const confirmOwnerChange = async () => {
+    const value = pendingOwnerId;
+    setChangingOwner(true);
+    setOwnerId(value);
+    const updated = await saveField({ owner_id: Number(value) }, () => setOwnerId(idea.owner.id));
+    setChangingOwner(false);
+    setPendingOwnerId(null);
+    // Saved: the idea is no longer visible to me, back to the Ideas list.
+    if (updated) (onLostAccess ?? onClose)(updated);
+  };
+
+  // Owners of deactivated accounts are not offered, except the idea's current owner.
+  const ownerOptions = owners.filter((o) => o.account_active !== false || o.id === idea.owner.id);
 
   const startEdit = () => {
     setSnapshot({
@@ -162,7 +229,7 @@ export default function IdeaDetail({
     setEditing(true);
   };
 
-  // Desfaz tudo o que mudou desde que a edição começou (grava os valores antigos).
+  // Reverts everything that changed since editing began (saves the old values).
   const undoChanges = () => {
     if (!snapshot) return;
     saveField(snapshot);
@@ -184,7 +251,10 @@ export default function IdeaDetail({
   const done = items.filter((i) => i.is_done).length;
   const next = items.find((i) => !i.is_done);
 
-  return (
+  // Portal to <body>: the page enters with a fade-in (opacity), which creates a
+  // stacking context; opened via a direct link (/ideas/123), the drawer
+  // stayed under the top bar for 220 ms. In <body>, z-40 applies to the whole screen.
+  return createPortal(
     <div className="fixed inset-0 z-40 flex justify-end bg-black/40" onClick={onClose}>
       <aside
         ref={dialogRef}
@@ -256,26 +326,48 @@ export default function IdeaDetail({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor={`${fieldId}-category`}>Category</Label>
-                <Select id={`${fieldId}-category`} value={categoryId} onChange={(e) => handleCategoryChange(e.target.value)}>
+                <Select
+                  id={`${fieldId}-category`}
+                  value={categoryId}
+                  onChange={(e) => handleCategoryChange(e.target.value)}
+                  aria-describedby={isAdmin ? undefined : `${fieldId}-category-hint`}
+                >
                   <option value="">No category</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </Select>
+                {!isAdmin && (
+                  <p id={`${fieldId}-category-hint`} className="mt-1 text-xs text-ui-text-muted">
+                    {CATEGORY_LOCK_HINT}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor={`${fieldId}-owner`}>Owner</Label>
-                <Select id={`${fieldId}-owner`} value={ownerId} onChange={(e) => handleOwnerChange(e.target.value)}>
-                  {owners.map((o) => (
-                    <option key={o.id} value={o.id}>{o.name}</option>
+                <Select
+                  id={`${fieldId}-owner`}
+                  value={ownerId}
+                  onChange={(e) => handleOwnerChange(e.target.value)}
+                  aria-describedby={isAdmin ? undefined : `${fieldId}-owner-hint`}
+                >
+                  {ownerOptions.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.account_active === false ? `${o.name} (deactivated)` : o.name}
+                    </option>
                   ))}
                 </Select>
+                {!isAdmin && (
+                  <p id={`${fieldId}-owner-hint`} className="mt-1 text-xs text-ui-text-muted">
+                    {OWNER_LOCK_HINT}
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" onClick={() => setEditing(false)}>Done</Button>
               <Button variant="secondary" size="sm" onClick={undoChanges}>Undo changes</Button>
-              {/* aria-live: leitores de tela anunciam "Saving…/Saved" */}
+              {/* aria-live: screen readers announce "Saving…/Saved" */}
               <span role="status" aria-live="polite" className={`text-xs ${SAVE_STATE_LABELS[saveState]?.className ?? "text-ui-text-muted"}`}>
                 {SAVE_STATE_LABELS[saveState]?.text ?? "Changes save automatically"}
               </span>
@@ -324,7 +416,19 @@ export default function IdeaDetail({
           <h3 id={`${fieldId}-timeline`} className="mb-2.5 text-[15px] font-semibold text-ui-text-primary">Timeline</h3>
           <Timeline idea={idea} planning={planning} stage={stage} />
         </section>
+
+        {/* Inside the drawer: clicks and Esc in the dialog don't close the drawer. */}
+        <ConfirmDialog
+          open={pendingOwnerId !== null}
+          title="Change owner?"
+          message="You won't be able to see this idea after this change. Continue?"
+          confirmLabel="Continue"
+          busy={changingOwner}
+          onConfirm={confirmOwnerChange}
+          onCancel={() => setPendingOwnerId(null)}
+        />
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }

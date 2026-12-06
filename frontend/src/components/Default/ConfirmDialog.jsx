@@ -3,9 +3,9 @@ import { createPortal } from "react-dom";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import { Button, Card } from "../ui";
 
-// Confirmação reutilizável no padrão visual do app (D03). Substitui o
-// window.confirm nativo nas exclusões e no aviso de alterações não salvas.
-// O foco começa em "Cancel" (a opção segura); Esc também cancela.
+// Reusable confirmation in the app's visual pattern (D03). Replaces the
+// native window.confirm in deletions and in the unsaved-changes warning.
+// Focus starts on "Cancel" (the safe option); Esc also cancels.
 export default function ConfirmDialog({
   open,
   title,
@@ -41,8 +41,8 @@ function ConfirmDialogContent({ title, message, confirmLabel, cancelLabel, tone,
   const { trapTab } = useDialogFocus(panelRef, { initialFocusRef: cancelRef });
 
   const handleKeyDown = (event) => {
-    // stopPropagation: um ConfirmDialog aberto sobre um DetailModal não deve
-    // fechar o modal de baixo com o mesmo Esc.
+    // stopPropagation: a ConfirmDialog open over a DetailModal must not
+    // close the modal below with the same Esc.
     event.stopPropagation();
     if (event.key === "Escape") {
       event.preventDefault();

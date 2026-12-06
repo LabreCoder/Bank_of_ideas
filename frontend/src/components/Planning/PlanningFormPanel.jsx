@@ -1,5 +1,7 @@
 import { formatShortDate } from "../../utils/dateFormat";
 import { useState, useId } from "react";
+import ConfirmDialog from "../Default/ConfirmDialog";
+import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 import { PLANNING_STATUS_OPTIONS } from "../../utils/planningStatus";
 import { Badge, Button, Input, Label, Select, Textarea } from "../ui";
 
@@ -19,9 +21,9 @@ export default function PlanningFormPanel({
   onClose,
   onSubmit,
 }) {
-  const fieldId = useId(); // D10: liga <label htmlFor> aos campos
+  const fieldId = useId(); // D10: links <label htmlFor> to the fields
   const [form, setForm] = useState({
-    idea_id: initialIdeaId, // /planning/new?ideaId=<id> já vem com a ideia selecionada
+    idea_id: initialIdeaId, // /planning/new?ideaId=<id> comes with the idea already selected
     details: "",
     start_date: "",
     due_date: "",
@@ -35,6 +37,16 @@ export default function PlanningFormPanel({
   const [saving, setSaving] = useState(false);
 
   const updateForm = (field, value) => setForm((f) => ({ ...f, [field]: value }));
+
+  // Something filled in and not saved: leaving (Back, top links, the tour) asks
+  // first. The idea already chosen via the URL (?ideaId=) doesn't count (review of 2026-12-06).
+  const dirty =
+    String(form.idea_id) !== String(initialIdeaId) ||
+    Boolean(form.details.trim() || form.start_date || form.due_date) ||
+    form.status !== "Not Started" ||
+    checklistDraft.length > 0 ||
+    Boolean(checklistItem.description.trim());
+  const { allowNextNavigation, leaveDialog } = useUnsavedChangesGuard(dirty);
 
   const handleAddChecklistItem = () => {
     if (!checklistItem.description.trim()) return;
@@ -56,10 +68,12 @@ export default function PlanningFormPanel({
     setSaving(true);
     setError(null);
     try {
-      // Um item digitado mas ainda não adicionado com "Add" também entra.
+      // An item typed but not yet added with "Add" is also included.
       const pendingItem = checklistItem.description.trim() ? [checklistItem] : [];
       const items = [...checklistDraft, ...pendingItem];
 
+      // Saved: the screen navigates back without asking.
+      allowNextNavigation();
       await onSubmit({
         idea_id: Number(form.idea_id),
         details: form.details.trim() || null,
@@ -73,6 +87,7 @@ export default function PlanningFormPanel({
         })),
       });
     } catch (err) {
+      allowNextNavigation(false);
       setError(err.message || "It was not possible to create the planning.");
     } finally {
       setSaving(false);
@@ -96,7 +111,7 @@ export default function PlanningFormPanel({
         <div className="panel">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 md:p-6">
             {/* ---- Planning ---- */}
-            <div>
+            <div data-tour="planning-main">
               <h2 className="text-sm font-semibold text-ui-text-primary mb-4">Planning</h2>
 
               <div className="flex flex-col gap-4">
@@ -132,7 +147,7 @@ export default function PlanningFormPanel({
             </div>
 
             {/* ---- Schedule ---- */}
-            <div className="border-t border-ui-border/60 pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+            <div className="border-t border-ui-border/60 pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-6" data-tour="planning-schedule">
               <h2 className="text-sm font-semibold text-ui-text-primary mb-4">Schedule</h2>
 
               <div className="flex flex-col gap-4">
@@ -173,7 +188,7 @@ export default function PlanningFormPanel({
           </div>
 
           {/* ---- Initial checklist (full width) ---- */}
-          <div className="border-t border-ui-border p-4 md:p-6">
+          <div className="border-t border-ui-border p-4 md:p-6" data-tour="planning-checklist">
             <div className="flex items-center gap-2 mb-3">
               <h2 className="text-sm font-semibold text-ui-text-primary">Initial checklist</h2>
               <Badge toneClass="border-ui-border text-ui-text-muted">
@@ -270,6 +285,15 @@ export default function PlanningFormPanel({
           </div>
         </div>
       </form>
+      <ConfirmDialog
+        open={leaveDialog.open}
+        title="Leave without saving?"
+        message="The planning you started (and its checklist) will be lost."
+        confirmLabel="Leave"
+        cancelLabel="Stay"
+        onConfirm={leaveDialog.onConfirm}
+        onCancel={leaveDialog.onCancel}
+      />
     </div>
   );
 }

@@ -1,37 +1,36 @@
-from typing import List
+from typing import List, Optional
 from fastapi import HTTPException, status
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, joinedload
-from typing import Optional
+from sqlalchemy.orm import Session
 from models.planning import Planning, PlanningChecklistItem
-from models.idea import Idea
 from schemas.planning import PlanningResponse
 from services.planning_service import _get_or_404, _serialize
 from schemas.checklist import ChecklistItemUpdate
 from datetime import date
+from models.user import AppUser
 
 def _ordered_items(planning: Planning) -> List[PlanningChecklistItem]:
     return sorted(planning.checklist_items, key=lambda i: (i.position, i.id or 0))
 
 
 def _renumber(items: List[PlanningChecklistItem]) -> None:
-    # Posições sempre sequenciais (0..n-1): evita duplicidade depois de exclusões.
+    # Positions always sequential (0..n-1): avoids duplicates after deletions.
     for index, item in enumerate(items):
         item.position = index
 
 
 def add_checklist_item(
     db: Session,
+    user: AppUser,
     planning_id: int,
     description: str,
     due_date: Optional[date] = None,
     position: Optional[int] = None,
 ) -> PlanningResponse:
     """
-    Sem `position`: o item vai para o fim. Com `position`: é inserido nesse
-    índice (limitado a 0..n) e os demais são deslocados.
+    Without `position`: the item goes to the end. With `position`: it is inserted at that
+    index (clamped to 0..n) and the others are shifted.
     """
-    planning = _get_or_404(db, planning_id)
+    planning = _get_or_404(db, planning_id, user)
     items = _ordered_items(planning)
     index = len(items) if position is None else max(0, min(position, len(items)))
 
@@ -46,8 +45,9 @@ def add_checklist_item(
 
 
 def toggle_checklist_item(
-    db: Session, planning_id: int, item_id: int
+    db: Session, user: AppUser, planning_id: int, item_id: int
 ) -> PlanningResponse:
+    _get_or_404(db, planning_id, user)  # checklist follows the planning's visibility
     item = (
         db.query(PlanningChecklistItem)
         .filter(
@@ -60,14 +60,14 @@ def toggle_checklist_item(
         raise HTTPException(status_code=404, detail="Checklist item not found")
     item.is_done = not item.is_done
     db.commit()
-    planning = _get_or_404(db, planning_id)
+    planning = _get_or_404(db, planning_id, user)
     return _serialize(planning)
 
 
 def update_checklist_item(
-    db: Session, planning_id: int, item_id: int, payload: ChecklistItemUpdate
+    db: Session, user: AppUser, planning_id: int, item_id: int, payload: ChecklistItemUpdate
 ) -> PlanningResponse:
-    planning = _get_or_404(db, planning_id)
+    planning = _get_or_404(db, planning_id, user)
     item = (
         db.query(PlanningChecklistItem)
         .filter(
@@ -88,13 +88,19 @@ def update_checklist_item(
         item.is_done = payload.is_done
 
     if payload.position is not None:
-        item.position = payload.position
+        # Move = take it out of the list and insert it at the new index (clamped to 0..n),
+        # renumbering all of them, as in add_checklist_item. It used to store the raw
+        # position and leave two equal positions.
+        items = [i for i in _ordered_items(planning) if i.id != item.id]
+        items.insert(max(0, min(payload.position, len(items))), item)
+        _renumber(items)
 
     db.commit()
     return _serialize(planning)
 
 
-def delete_checklist_item(db: Session, planning_id: int, item_id: int) -> PlanningResponse:
+def delete_checklist_item(db: Session, user: AppUser, planning_id: int, item_id: int) -> PlanningResponse:
+    _get_or_404(db, planning_id, user)  # checklist follows the planning's visibility
     item = (
         db.query(PlanningChecklistItem)
         .filter(
@@ -105,10 +111,10 @@ def delete_checklist_item(db: Session, planning_id: int, item_id: int) -> Planni
     )
     if item is None:
         raise HTTPException(status_code=404, detail="Checklist item not found")
-    planning = _get_or_404(db, planning_id)
+    planning = _get_or_404(db, planning_id, user)
     remaining = [i for i in _ordered_items(planning) if i.id != item.id]
-    planning.checklist_items.remove(item)  # delete-orphan apaga a linha
+    planning.checklist_items.remove(item)  # delete-orphan deletes the row
     _renumber(remaining)
     db.commit()
-    planning = _get_or_404(db, planning_id)
+    planning = _get_or_404(db, planning_id, user)
     return _serialize(planning)

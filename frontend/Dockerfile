@@ -9,7 +9,7 @@ WORKDIR /app
 
 # Copying only package files first lets Docker cache the npm install
 # layer, so it doesn't reinstall dependencies every time source code changes.
-# npm ci instala exatamente o que está no package-lock.json (builds reproduzíveis).
+# npm ci installs exactly what is in package-lock.json (reproducible builds).
 COPY package*.json ./
 RUN npm ci
 

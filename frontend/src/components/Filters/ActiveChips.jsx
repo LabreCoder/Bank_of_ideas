@@ -1,5 +1,5 @@
 /**
- * Chips removíveis dos filtros ativos. `chips` é uma lista de
+ * Removable chips for the active filters. `chips` is a list of
  * { key, label, onRemove }.
  */
 export default function ActiveChips({ chips }) {

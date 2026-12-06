@@ -1,12 +1,12 @@
-// Cor da categoria: a que o usuário escolheu (category.color, "#RRGGBB") ou,
-// se não escolheu, uma automática pela posição.
-// Uma cor estável por categoria, usada em todos os blocos do Dashboard
-// (quadradinhos do funil, barras, pontos da agenda). A cor depende da
-// posição da categoria na lista COMPLETA (ordenada por id), então não muda
-// quando o filtro de cycle reduz os dados exibidos.
+// Category color: the one the user chose (category.color, "#RRGGBB") or,
+// if none was chosen, an automatic one based on position.
+// One stable color per category, used in every Dashboard block
+// (funnel squares, bars, agenda dots). The color depends on the
+// category's position in the FULL list (sorted by id), so it doesn't change
+// when the cycle filter narrows the displayed data.
 //
-// Paleta suave de propósito: tem contraste suficiente tanto sobre a
-// superfície clara quanto sobre o card escuro.
+// Deliberately soft palette: it has enough contrast both on the
+// light surface and on the dark card.
 export const CATEGORY_PALETTE = [
   "#A99CF0",
   "#8FD0B5",

@@ -1,4 +1,4 @@
-"""B04 — posições do checklist sem duplicidade."""
+"""B04 — checklist positions without duplicates."""
 
 
 def _add(client, planning_id, description, **extra):
@@ -31,8 +31,8 @@ def test_add_respects_payload_position(client, make_planning):
     planning = make_planning()
     for d in ("a", "b"):
         _add(client, planning["id"], d)
-    items = _add(client, planning["id"], "primeiro", position=0)["checklist_items"]
-    assert [i["description"] for i in items] == ["primeiro", "a", "b"]
+    items = _add(client, planning["id"], "first", position=0)["checklist_items"]
+    assert [i["description"] for i in items] == ["first", "a", "b"]
     assert [i["position"] for i in items] == [0, 1, 2]
 
 

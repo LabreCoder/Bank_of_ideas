@@ -1,6 +1,6 @@
 import { forwardRef } from "react";
 
-// Superfície padrão (fundo + borda) usada em painéis, cards e blocos.
+// Default surface (background + border) used in panels, cards and blocks.
 
 const PADDING = {
   0: "",
@@ -21,7 +21,7 @@ export function cardClass({ padding = 4, radius = "lg", className = "" } = {}) {
     .join(" ");
 }
 
-// `as` permite usar a mesma superfície em <section>, <article> ou <button>.
+// `as` lets the same surface be used on <section>, <article> or <button>.
 const Card = forwardRef(function Card({ as: Component = "div", padding = 4, radius = "lg", className = "", ...props }, ref) {
   return <Component ref={ref} className={cardClass({ padding, radius, className })} {...props} />;
 });

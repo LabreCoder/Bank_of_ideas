@@ -1,12 +1,12 @@
-// Escala de maturidade (Etapa 2). É derivada dos status que já existem —
-// nada novo é gravado no backend:
-//   Draft       ideia sem planning (execution_status "Free")
-//   Shaping     planning "Not Started" ou "Under Review"
-//   In progress planning "Started" ou "In Development"
+// Maturity scale (Stage 2). It is derived from the statuses that already exist —
+// nothing new is stored in the backend:
+//   Draft       idea without planning (execution_status "Free")
+//   Shaping     planning "Not Started" or "Under Review"
+//   In progress planning "Started" or "In Development"
 //   Shipped     planning "Completed"
 //   Archived    planning "Cancelled"
-// Ideia inativa não muda de estágio: aparece esmaecida e com a marca "Inactive".
-// A interface mostra o estágio por forma + rótulo + ícone, nunca só pela cor.
+// An inactive idea doesn't change stage: it appears faded and with the "Inactive" mark.
+// The interface shows the stage by shape + label + icon, never by color alone.
 
 export const STAGES = {
   draft: { label: "Draft", level: 1 },
@@ -31,13 +31,13 @@ export function stageFromPlanningStatus(status) {
   return STAGE_BY_PLANNING_STATUS[status] || "shaping";
 }
 
-// planningStatus: status do planning da ideia (ou null/undefined se não houver).
+// planningStatus: status of the idea's planning (or null/undefined if there is none).
 export function ideaStage(idea, planningStatus) {
   if (planningStatus) return stageFromPlanningStatus(planningStatus);
   return idea?.execution_status === "In Planning" ? "shaping" : "draft";
 }
 
-// Mapa ideaId -> status do planning, a partir da lista de plannings.
+// Map ideaId -> planning status, built from the plannings list.
 export function planningStatusByIdea(plannings = []) {
   const map = new Map();
   for (const p of plannings) {
@@ -47,7 +47,7 @@ export function planningStatusByIdea(plannings = []) {
   return map;
 }
 
-// O status só vale como texto extra enquanto o estágio ainda está "em aberto".
+// The status only counts as extra text while the stage is still "open".
 export function showsStatusDetail(stage) {
   return stage === "shaping" || stage === "progress";
 }

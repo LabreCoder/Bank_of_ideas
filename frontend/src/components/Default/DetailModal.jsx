@@ -4,18 +4,18 @@ import ConfirmDialog from "./ConfirmDialog";
 import { Card } from "../ui";
 
 const SIZE_CLASSES = {
-  md: "max-w-lg", // ~32rem — formulários simples (ex: criar ideia)
-  lg: "max-w-2xl", // ~42rem — detalhe com algumas seções
-  xl: "max-w-4xl", // ~56rem — detalhe denso (ex: idea + planning + checklist)
+  md: "max-w-lg", // ~32rem — simple forms (e.g. create idea)
+  lg: "max-w-2xl", // ~42rem — detail with a few sections
+  xl: "max-w-4xl", // ~56rem — dense detail (e.g. idea + planning + checklist)
 };
 
-// Modal base (D03):
-// - role="dialog" + aria-modal; título via `labelledBy` (id de um heading
-//   dentro do modal) ou `ariaLabel`;
-// - Esc e clique fora fecham;
-// - foco vai para o primeiro campo ao abrir, fica preso no modal e volta para
-//   o elemento de origem ao fechar;
-// - `dirty`: com alterações não salvas, fechar pede confirmação antes.
+// Base modal (D03):
+// - role="dialog" + aria-modal; title via `labelledBy` (id of a heading
+//   inside the modal) or `ariaLabel`;
+// - Esc and clicking outside close it;
+// - focus goes to the first field on open, stays trapped in the modal and returns to
+//   the originating element on close;
+// - `dirty`: with unsaved changes, closing asks for confirmation first.
 export default function DetailModal({
   children,
   onClose,
@@ -44,12 +44,12 @@ export default function DetailModal({
   };
 
   return (
-    // A centralização é 100% do Flexbox aqui — nenhum filho deve receber
-    // position:fixed/left/right próprios, senão volta a competir com isso.
+    // Centering is 100% Flexbox here — no child should get its own
+    // position:fixed/left/right, or it will compete with this again.
     <div
       className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
-      // onMouseDown + alvo = fundo: arrastar uma seleção de texto de dentro
-      // para fora do modal não o fecha.
+      // onMouseDown + target = backdrop: dragging a text selection from inside
+      // to outside the modal doesn't close it.
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) requestClose();
       }}

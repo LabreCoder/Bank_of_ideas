@@ -1,8 +1,8 @@
 import { STATUS_FALLBACK_STYLE } from "../../utils/planningStatus";
 
-// Etiqueta de status (ideia, planning, ciclo). A cor vem dos mapas de
-// utils/*Status.js (IDEA_STATUS_STYLES, PLANNING_STATUS_STYLES...), que
-// continuam sendo a fonte única das cores de cada status.
+// Status label (idea, planning, cycle). The color comes from the maps in
+// utils/*Status.js (IDEA_STATUS_STYLES, PLANNING_STATUS_STYLES...), which
+// remain the single source of each status's colors.
 export default function Badge({ toneClass, className = "", children, ...props }) {
   return (
     <span

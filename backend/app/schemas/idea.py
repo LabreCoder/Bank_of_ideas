@@ -48,3 +48,6 @@ class IdeaResponse(BaseModel):
     is_active: bool
     created_at: datetime
     execution_status: str  # "Free" or "In Planning" — never stored, always derived
+    # Login (1B): account that created the idea (null in data from before accounts).
+    # The frontend uses it to warn whoever will lose the idea when changing the owner (UC-15).
+    created_by_user_id: Optional[int] = None

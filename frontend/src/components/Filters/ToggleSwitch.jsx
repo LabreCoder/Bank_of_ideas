@@ -1,5 +1,5 @@
 /**
- * Botão liga/desliga com rótulo (ex.: "Show inactive").
+ * On/off switch with a label (e.g. "Show inactive").
  */
 export default function ToggleSwitch({ checked, onChange, label }) {
   return (
