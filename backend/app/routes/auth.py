@@ -28,7 +28,7 @@ from schemas.auth import (
 from services import auth_service as auth
 from services import user_service
 from services import onboarding_service
-from schemas.onboarding import OnboardingResponse, OnboardingUpdate
+from schemas.onboarding import OnboardingResponse, OnboardingUpdate, TourCompletion
 
 router = APIRouter(prefix="/auth", tags=["Auth"], dependencies=[Depends(csrf_protect)])
 
@@ -129,7 +129,8 @@ def reset_password(payload: ResetPasswordRequest, request: Request, response: Re
 
 
 # ---------------------------------------------------------------- tour (v2)
-# docs/tours-and-help/04-plan-and-execution.md §8 and §9: guided step-by-step for one's own account.
+# docs/tours-and-help/04-plan-and-execution.md §8-§9 and 05-upgrade-analysis-plan-and-execution.md Part 2:
+# guided step-by-step for one's own account.
 # There is no route to read another person's tour.
 
 
@@ -143,3 +144,10 @@ def update_onboarding(payload: OnboardingUpdate, user: AppUser = Depends(current
                       db: Session = Depends(get_db)):
     # Only the fields sent (current_step: null means "back to the start", unlike not sending it).
     return onboarding_service.update_onboarding(db, user, payload.model_dump(exclude_unset=True))
+
+
+@router.post("/me/onboarding/complete", response_model=OnboardingResponse)
+def complete_tour(payload: TourCompletion, user: AppUser = Depends(current_user),
+                  db: Session = Depends(get_db)):
+    # Last step of a tour: records the version completed (shows "Done" / "Updated") and closes it.
+    return onboarding_service.complete_tour(db, user, payload.tour, payload.version)

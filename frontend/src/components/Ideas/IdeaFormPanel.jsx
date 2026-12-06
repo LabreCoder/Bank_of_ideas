@@ -176,7 +176,7 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
         <Button variant="text" size="inline" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" form="new-idea-form" size="lg" disabled={saving}>
+        <Button type="submit" form="new-idea-form" size="lg" disabled={saving} data-tour="idea-save">
           {saving ? "Saving..." : "Save"}
         </Button>
       </div>

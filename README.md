@@ -42,7 +42,7 @@ Everything is per person: each account sees and edits its own ideas, plannings a
 - ✅ Dashboard with summary indicators and a due-date calendar
 - ✅ Accounts and login: invite-only accounts (admin and member roles), cookie sessions, Argon2id password hashing, CSRF protection, sign-in attempt limits and a security log
 - ✅ Per-person visibility: members see only what is theirs; cycles never leak plannings the viewer can't see
-- ✅ Guided tours: a platform tour plus one short tour per area (Dashboard, Ideas, Planning, Cycles, Settings), always available from Settings → Tours and the account menu
+- ✅ Guided tours: a platform tour plus one short tour per area (Dashboard, Ideas, Planning, Cycles, Settings), started right from the account menu, with progress per tour (Done / Updated when a tour changes) and an optional "Learn by doing" mode
 - ✅ Fast page switches: lists are cached in the browser and refreshed in the background
 - ✅ Light / dark theme toggle and 10 color themes; the top bar and the active-page marker follow the chosen theme
 - ✅ Optional ambient sound player

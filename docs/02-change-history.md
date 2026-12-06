@@ -161,6 +161,19 @@
 | **Fixes from the 2026-12-06 review:** the tour only navigates when the step is on another page (does not fill the history); "Go to step" via keyboard only with Enter; focus returns when the tour or the menu closes; `UserMenu` became a "disclosure" pattern (no `role="menu"`); the balloon does not redraw every 500 ms; target only on the first cycle row | Accessibility and navigation bugs | `reviews/2026-12-06-…` §2 |
 | Files: `context/OnboardingContext.jsx`, `services/onboarding.js`, `components/onboarding/` (`tours.js` — previously `steps.js`; `Coachmark.jsx`; `WelcomeDialog.jsx`; `HelpTip.jsx`), `components/Settings/ToursPanel.jsx`, `pages/Settings.jsx`, `components/auth/UserMenu.jsx`; backend `models/onboarding.py`, `schemas/onboarding.py`, `services/onboarding_service.py`, `routes/auth.py`. `GettingStarted.jsx` was deleted (staged) | — | `git status` |
 
+### 7.1 Tour upgrade (2026-12-06, branch `arch/tour-upgrade`) — replaces part of the rows above
+Full record: `tours-and-help/05-upgrade-analysis-plan-and-execution.md` (Part 2 decisions U-1 to U-7, Part 3 execution).
+
+| What (as it is today) | Decision / why | Source |
+|---|---|---|
+| **Catalog only in the frontend** (`components/onboarding/tours.js`: tours, step order, roles, texts, versions). The backend no longer has `_TOURS`/`ADMIN_ONLY`/`MAX_STEPS` and validates only the id formats; `GET` no longer returns `tours` | U-1: one source of truth (the two catalogs could drift silently, B-5) and the base for a future plugin | 05 Part 2 §2, §5.2 |
+| **Completion per tour version:** table `user_tour_completion` (migration `0009_tour_completion`), `POST /auth/me/onboarding/complete`; statuses Not started / In progress / Done / **Updated** in Settings → Tours and the account menu, with a dot on the avatar when a tour you completed changed | U-2: when the platform changes, the tour is offered again | 05 Part 2 §3.4, §5.3 |
+| **"Learn by doing"** (optional, off by default): `user_onboarding.mode`; welcome with "Show me around" / "Let me try" / "Skip for now"; practice steps say "Your turn: …" and move on when the person does it (open the form, save); in both modes the tour follows the person when they do the action | U-3: serve people who skip, who read and who do | 05 Part 2 §3.3, §5.5; Part 3 §2 |
+| **Tours start from the account menu:** "All tours" unfolds the list in the menu (with statuses); no detour through Settings → Tours | U-6: the redirect to Settings, where the person picked the tour again, made no sense | 05 Part 2 §3.4 |
+| **New content:** Platform 8/7 steps (the story of an idea), Ideas 7, Planning 8, Cycles 6 (opens a real cycle), Dashboard 7, Settings 7/5; each area tour starts with "About …"; end card suggests the next tour | Request: collaborators must understand the platform, what each area is for and how to do the main tasks | 05 Part 2 §4 |
+| **Fluidity fixes:** exact route match (B-1), target re-found for the whole step (B-2, B-3), tab-aware bridge (B-4), unknown step → first step (B-5), Retry on load error (B-6), no focus theft while typing (B-7), id lengths 422 (B-8), `active` without tour not stored (B-9), step saved only after navigation (L-3) | Analysis Part 1 §6 | 05 Part 3 §1 |
+| **Tools:** `frontend/src/utils/tours.js` + `tours.test.js` (11 tests, `node --test`); `docs/tools/responsive-audit/tour-walk.js` (Playwright walk-through, 226 checks) | U-5: no vitest | 05 Part 3 §3 |
+
 ---
 
 ## 8. Performance [WT]

@@ -78,6 +78,7 @@ export default function Topbar() {
           {/* As in the prototype: creating an idea is always at hand, in the top bar. */}
           <Link
             to="/ideas/new"
+            data-tour="new-idea"
             className="inline-flex shrink-0 items-center rounded-md bg-accent-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-accent-700"
           >
             <span aria-hidden="true">+</span>

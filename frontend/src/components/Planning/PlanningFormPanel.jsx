@@ -277,7 +277,7 @@ export default function PlanningFormPanel({
                 <Button variant="ghost" onClick={onClose}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={saving}>
+                <Button type="submit" disabled={saving} data-tour="planning-save">
                   {saving ? "Saving..." : "+ Create planning"}
                 </Button>
               </div>

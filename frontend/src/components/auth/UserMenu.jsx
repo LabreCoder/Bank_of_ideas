@@ -2,7 +2,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useOnboarding } from "../../context/OnboardingContext";
-import { TOUR_BY_ID, tourForPath } from "../onboarding/tours";
+import { TOURS } from "../onboarding/tours";
+import { TOUR_STATUS, tourForPath } from "../../utils/tours";
+
+const MENU_ITEM =
+  "block w-full rounded-md px-3 py-2 text-left text-sm text-ui-text-secondary hover:bg-ui-surface-2 hover:text-ui-text-primary";
 
 function initials(name, email) {
   const source = (name || email || "?").trim();
@@ -21,6 +25,9 @@ export default function UserMenu() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [signOutError, setSignOutError] = useState(null);
+  // "All tours" opens the list right inside the menu (no detour through Settings, U-6).
+  const [toursOpen, setToursOpen] = useState(false);
+  const toursListId = useId();
   const menuId = useId();
   const wrapperRef = useRef(null);
   const buttonRef = useRef(null);
@@ -28,7 +35,10 @@ export default function UserMenu() {
   useEffect(() => {
     if (!open) return undefined;
     const onDown = (e) => {
-      if (!wrapperRef.current?.contains(e.target)) setOpen(false);
+      if (!wrapperRef.current?.contains(e.target)) {
+        setOpen(false);
+        setToursOpen(false);
+      }
     };
     const onKey = (e) => {
       // Esc closes and returns focus to the button (before, focus went to <body>).
@@ -48,10 +58,19 @@ export default function UserMenu() {
   if (!user) return null;
 
   const tourData = onboarding?.data;
-  const pausedTour = tourData && !tourData.active && tourData.current_tour ? TOUR_BY_ID[tourData.current_tour] : null;
-  const pausedSteps = pausedTour ? tourData.tours?.[pausedTour.id] || [] : [];
-  const pausedPosition = pausedTour ? Math.max(pausedSteps.indexOf(tourData.current_step), 0) + 1 : 0;
-  const pageTour = tourForPath(location.pathname);
+  const pausedTour = tourData && !tourData.active && onboarding.tour ? onboarding.tour : null;
+  const pausedSteps = pausedTour ? onboarding.steps : [];
+  const pausedPosition = pausedTour ? onboarding.index + 1 : 0;
+  const pageTour = tourForPath(TOURS, location.pathname);
+  const hasUpdates = Boolean(onboarding?.hasUpdates);
+  const closeMenu = () => {
+    setOpen(false);
+    setToursOpen(false);
+  };
+  const startTour = (id) => {
+    closeMenu();
+    onboarding.start(id);
+  };
 
   const handleSignOut = async () => {
     setSignOutError(null);
@@ -76,15 +95,18 @@ export default function UserMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={`Account menu for ${user.name || user.email}`}
-        className="flex h-7 w-7 items-center justify-center rounded-full border sm:h-8 sm:w-8 border-ui-border bg-ui-surface-2 text-xs font-semibold text-ui-text-primary transition-colors hover:border-accent-600"
+        aria-label={`Account menu for ${user.name || user.email}${hasUpdates ? " (a tour you took was updated)" : ""}`}
+        className="relative flex h-7 w-7 items-center justify-center rounded-full border sm:h-8 sm:w-8 border-ui-border bg-ui-surface-2 text-xs font-semibold text-ui-text-primary transition-colors hover:border-accent-600"
       >
         {initials(user.name, user.email)}
+        {hasUpdates && (
+          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-ui-page bg-accent-600" />
+        )}
       </button>
       {open && (
         <div
           id={menuId}
-          className="absolute right-0 z-40 mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-lg border border-ui-border bg-ui-surface p-1 shadow-lg"
+          className="absolute right-0 z-40 mt-2 w-60 max-h-[calc(100vh-5rem)] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-ui-border bg-ui-surface p-1 shadow-lg"
         >
           <div className="border-b border-ui-border px-3 py-2">
             <p className="truncate text-sm font-medium text-ui-text-primary">{user.name}</p>
@@ -107,20 +129,14 @@ export default function UserMenu() {
               Users
             </Link>
           )}
-          {/* Tours (docs/tours-and-help/04-plan-and-execution.md §9): always available.
-              "Resume tour" returns to the step where the person closed it; "Tour of this page"
-              opens the tour for the current area; "All tours" goes to Settings → Tours. */}
+          {/* Tours (docs/tours-and-help/05-upgrade-analysis-plan-and-execution.md Part 2, U-6): every tour
+              starts right here. "Resume tour" returns to the step where the person closed it; "Tour
+              of this page" opens the current area's tour; "All tours" unfolds the list in the menu
+              (before, it went to Settings → Tours and the person had to pick the tour again). */}
           {onboarding?.data && (
-            <>
+            <div className="border-t border-ui-border pt-1 mt-1">
               {pausedTour && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    onboarding.resume();
-                  }}
-                  className="block w-full rounded-md px-3 py-2 text-left text-sm text-ui-text-secondary hover:bg-ui-surface-2 hover:text-ui-text-primary"
-                >
+                <button type="button" onClick={() => { closeMenu(); onboarding.resume(); }} className={MENU_ITEM}>
                   Resume tour
                   <span className="ml-1 text-xs text-ui-text-muted">
                     ({pausedTour.title} · step {pausedPosition} of {pausedSteps.length})
@@ -128,26 +144,57 @@ export default function UserMenu() {
                 </button>
               )}
               {pageTour && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    onboarding.start(pageTour.id);
-                  }}
-                  className="block w-full rounded-md px-3 py-2 text-left text-sm text-ui-text-secondary hover:bg-ui-surface-2 hover:text-ui-text-primary"
-                >
+                <button type="button" onClick={() => startTour(pageTour.id)} className={MENU_ITEM}>
                   Tour of this page
                   <span className="ml-1 text-xs text-ui-text-muted">({pageTour.title})</span>
                 </button>
               )}
-              <Link
-                to="/settings?tab=tours"
-                onClick={() => setOpen(false)}
-                className="block rounded-md px-3 py-2 text-sm text-ui-text-secondary hover:bg-ui-surface-2 hover:text-ui-text-primary"
+              <button
+                type="button"
+                onClick={() => setToursOpen((v) => !v)}
+                aria-expanded={toursOpen}
+                aria-controls={toursListId}
+                className={`${MENU_ITEM} flex items-center justify-between gap-2`}
               >
-                All tours
-              </Link>
-            </>
+                <span className="flex items-center gap-2">
+                  All tours
+                  {hasUpdates && (
+                    <span className="rounded-full bg-accent-600 px-1.5 text-[10px] font-semibold leading-4 text-white">
+                      Updated
+                    </span>
+                  )}
+                </span>
+                <span aria-hidden="true" className={`text-xs transition-transform motion-reduce:transition-none ${toursOpen ? "rotate-90" : ""}`}>
+                  ▸
+                </span>
+              </button>
+              {toursOpen && (
+                <ul id={toursListId} className="mb-1 ml-3 border-l border-ui-border pl-1">
+                  {TOURS.filter((t) => onboarding.stepsOf(t).length > 0).map((t) => {
+                    const status = onboarding.statusOf(t);
+                    return (
+                      <li key={t.id}>
+                        <button type="button" onClick={() => startTour(t.id)} className={`${MENU_ITEM} flex items-center justify-between gap-2`}>
+                          <span className="min-w-0 truncate">{t.title}</span>
+                          <span
+                            className={`shrink-0 text-xs ${
+                              status === TOUR_STATUS.updated ? "font-semibold text-accent-600" : "text-ui-text-muted"
+                            }`}
+                          >
+                            {status}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  <li>
+                    <Link to="/settings?tab=tours" onClick={closeMenu} className={`${MENU_ITEM} text-xs`}>
+                      Manage tours in Settings
+                    </Link>
+                  </li>
+                </ul>
+              )}
+            </div>
           )}
           <button
             type="button"

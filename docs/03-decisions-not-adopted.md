@@ -72,6 +72,19 @@
 | Test the tour in a separate worktree with its own containers and database (`preview-tour.ps1`, port 5174); decision #7 ("one folder at a time") | rejected | The user "didn't want a separate folder and containers for testing" → removed; active branch in the main folder | `01-handoff.md` §6 (2026-12-01, 2026-12-05); `04-plan-and-execution.md` §4, §8 |
 | Low-severity findings in the v1 code: (?) inside the heading becomes part of the accessible name; target search gives up after 3 s on a slow page; T-07 theme change not resent | not fixed (the third became obsolete) | The automatic T-07 no longer exists in v2; for the other two there is no record of a fix | `04-plan-and-execution.md` §7 |
 
+### 4.1 Tour upgrade (2026-12-06)
+Full record: `tours-and-help/05-upgrade-analysis-plan-and-execution.md`.
+
+| What | Status | Why / what replaced it | Source |
+|---|---|---|---|
+| Keep the tour catalog in the backend, or share a `tours.json` between backend and frontend | rejected | U-1: the catalog lives only in the frontend; the backend validates formats. A shared file would need an extra compose mount (each container sees only its folder) | 05 Part 1 §7, Part 2 §2 |
+| Frontend test runner with a DOM (vitest + jsdom) for the tour engine | rejected | U-5: "not needed"; the pure helpers use `node --test` and the full walk-through uses Playwright with the mocked API | 05 Part 2 §2 |
+| Separate files for the upgrade analysis, plan and execution log (05, 06, 07) | rejected | U-7: one file per round of a change, with parts, to avoid too many documents | 05 Part 2 §2 |
+| "Learn by doing" advancing on typing the idea name (I-05) | not adopted | It would pull the balloon away while the person types; I-05 asks to type and press Next | 05 Part 3 §2 |
+| Following the person's action only in "Learn by doing" mode | replaced | The tour follows the action in both modes; in read mode it no longer gets stuck in "This step is on …" | 05 Part 3 §2 |
+| Which stacks the future tour plugin supports | postponed | U-4: the plugin must detect the stack; decided in the plugin's own repository | 05 Part 2 §2 |
+| Placement to the left/right with an arrow, `IntersectionObserver`; keyboard shortcut back to the balloon; i18n of the texts; fix for B-10 | postponed | Out of the upgrade's scope | 05 Part 3 §4 |
+
 ## 5. Performance, database and the 2026-12-06 review
 
 | What | Status | Why / what replaced it | Source |
