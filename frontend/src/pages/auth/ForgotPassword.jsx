@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { AuthShell } from "../../components/auth/AuthShell";
 
-// UC-07, fase 1 (sem servidor de e-mail): só orienta. Na fase 1.1, com SMTP,
-// vira o formulário de autoatendimento.
+// UC-07, phase 1 (no e-mail server): guidance only. In phase 1.1, with SMTP,
+// it becomes the self-service form.
 export default function ForgotPassword() {
   return (
     <AuthShell title="Forgot password?">

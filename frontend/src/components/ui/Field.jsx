@@ -1,19 +1,19 @@
 import { forwardRef } from "react";
 
-// Campos de formulário (input/select/textarea) e rótulo, com um visual só.
-// A cor de fundo e do texto vêm da camada base em index.css (bg-ui-input),
-// então seguem o modo claro/escuro sem classe extra.
+// Form fields (input/select/textarea) and label, with a single look.
+// The background and text colors come from the base layer in index.css (bg-ui-input),
+// so they follow light/dark mode without an extra class.
 
 const FIELD_BASE = "border border-ui-border focus:outline-none focus:ring-2 focus:ring-accent-600";
 
 const FIELD_SIZES = {
   md: "rounded-md px-3 py-2 text-sm",
-  // Edição em linha (ex.: item de checklist).
+  // Inline editing (e.g. a checklist item).
   sm: "rounded px-2 py-1 text-sm",
 };
 
-// `fullWidth` (padrão) ocupa a largura do container; desligue em linhas
-// flex onde o campo divide espaço com botões (use flex-1/min-w no className).
+// `fullWidth` (default) takes the container's width; turn it off in flex
+// rows where the field shares space with buttons (use flex-1/min-w in className).
 export function fieldClass({ size = "md", fullWidth = true, className = "" } = {}) {
   return [fullWidth ? "w-full" : "", FIELD_BASE, FIELD_SIZES[size] ?? FIELD_SIZES.md, className]
     .filter(Boolean)
@@ -37,8 +37,8 @@ const LABEL_SIZES = {
   sm: "block text-xs font-medium text-ui-text-muted",
 };
 
-// `flush`: sem margem inferior (quando o rótulo divide a linha com um
-// contador de caracteres, por exemplo).
+// `flush`: no bottom margin (when the label shares the row with a
+// character counter, for example).
 export function Label({ size = "md", flush = false, className = "", ...props }) {
   return (
     <label

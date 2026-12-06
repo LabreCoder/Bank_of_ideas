@@ -65,7 +65,7 @@ export default function CycleFilterBar({ cycles, filters, onChange, onReset }) {
   const closePopover = useCallback(() => setIsOpen(false), []);
 
   const activeCount = countActiveFilters(filters);
-  // O badge do botão exclui a busca, que já é visível na barra.
+  // The button badge excludes the search, which is already visible in the bar.
   const popoverCount = activeCount - (filters.search.trim() ? 1 : 0);
 
   const tabItems = [

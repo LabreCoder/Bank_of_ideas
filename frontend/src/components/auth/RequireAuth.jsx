@@ -2,7 +2,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import NoAdmin from "../../pages/auth/NoAdmin";
 
-// Guarda das telas do app (UC-04): sem sessão → /login?next=<onde estava>.
+// Guard for the app screens (UC-04): no session → /login?next=<where it was>.
 export default function RequireAuth({ children }) {
   const { status, refresh } = useAuth();
   const location = useLocation();

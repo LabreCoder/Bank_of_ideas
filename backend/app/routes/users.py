@@ -1,7 +1,7 @@
-"""Gestão de contas pelo admin (/users) e log de segurança (/auth-events).
+"""Account management by the admin (/users) and security log (/auth-events).
 
-UC-02, UC-11, UC-12, UC-13, UC-14, UC-20 e SEC-10 em docs/auth/CASOS_DE_USO.md.
-Todas as rotas exigem sessão de admin (member → 403).
+UC-02, UC-11, UC-12, UC-13, UC-14, UC-20 and SEC-10 in docs/accounts-and-login/01-use-case-specification.md.
+Every route requires an admin session (member → 403).
 """
 from typing import List, Optional
 
@@ -97,5 +97,5 @@ def list_auth_events(
     admin: AppUser = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    """Somente leitura: o log não tem edição nem exclusão (US-17)."""
+    """Read-only: the log has no editing or deletion (US-17)."""
     return user_service.list_events(db, limit=limit, before_id=before_id)

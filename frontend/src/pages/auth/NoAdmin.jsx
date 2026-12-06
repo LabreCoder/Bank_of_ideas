@@ -1,7 +1,7 @@
 import { AuthShell } from "../../components/auth/AuthShell";
 
-// UC-01: instância nova. O primeiro admin só é criado pela linha de comando no
-// servidor (não existe cadastro pela web), para ninguém "tomar" a instância.
+// UC-01: new instance. The first admin can only be created from the command line on the
+// server (there is no web sign-up), so nobody can "take over" the instance.
 export default function NoAdmin() {
   return (
     <AuthShell title="No admin yet" subtitle="This Bank of Ideas has no accounts yet.">

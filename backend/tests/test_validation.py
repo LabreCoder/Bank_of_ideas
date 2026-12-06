@@ -1,8 +1,8 @@
-"""B01 — validação de entrada (null explícito, nomes vazios, IntegrityError)."""
+"""B01 — input validation (explicit null, empty names, IntegrityError)."""
 import pytest
 
 
-# ---------- B01: null explícito em campos não anuláveis ----------
+# ---------- B01: explicit null on non-nullable fields ----------
 
 @pytest.mark.parametrize("payload", [{"name": None}, {"owner_id": None}])
 def test_idea_update_rejects_explicit_null(client, make_idea, payload):
@@ -39,7 +39,7 @@ def test_cycle_update_rejects_explicit_null(client, make_cycle, payload):
     assert client.put(f"/cycle/{cycle['id']}", json=payload).status_code == 422
 
 
-# ---------- B01: nomes vazios / só espaços ----------
+# ---------- B01: empty / whitespace-only names ----------
 
 @pytest.mark.parametrize("name", ["", "   "])
 def test_create_with_blank_name_is_422(client, owner, name):
@@ -69,7 +69,7 @@ def test_checklist_blank_description_is_422(client, make_planning):
     assert r.status_code == 422, r.text
 
 
-# ---------- B01: IntegrityError com mensagem correta ----------
+# ---------- B01: IntegrityError with the correct message ----------
 
 def test_idea_update_invalid_owner_is_400(client, make_idea):
     idea = make_idea()
@@ -78,7 +78,7 @@ def test_idea_update_invalid_owner_is_400(client, make_idea):
 
 
 def test_category_update_valid(client, category):
-    r = client.put(f"/category/{category['id']}", json={"name": "Nova", "description": "d"})
+    r = client.put(f"/category/{category['id']}", json={"name": "New", "description": "d"})
     assert r.status_code == 200, r.text
-    assert r.json()["name"] == "Nova"
+    assert r.json()["name"] == "New"
 

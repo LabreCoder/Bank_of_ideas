@@ -1,4 +1,4 @@
-"""Login, fase 1A: critérios de aceite de docs/auth/CASOS_DE_USO.md (US-01..US-13, US-17, US-19, US-21)."""
+"""Login, phase 1A: acceptance criteria from docs/accounts-and-login/01-use-case-specification.md (US-01..US-13, US-17, US-19, US-21)."""
 from datetime import timedelta
 
 import pytest
@@ -29,7 +29,7 @@ def invite(admin_client, email=MEMBER_EMAIL, name="Ana Souza", role="member"):
 
 @pytest.fixture
 def member(admin_client, make_client):
-    """Ana, convidada e com convite aceito. Devolve (dados da conta, cliente logado)."""
+    """Ana, invited and with the invite accepted. Returns (account data, signed-in client)."""
     data = invite(admin_client)
     c = make_client()
     r = c.post("/auth/accept-invite", json={"token": token_from(data["link"]), "password": MEMBER_PASSWORD})
@@ -80,7 +80,7 @@ def test_login_me_and_cookie_flags(make_client, admin_user):
     assert r.json()["user"]["email"] == ADMIN_EMAIL
     cookie = r.headers["set-cookie"]
     assert "boi_session=" in cookie and "HttpOnly" in cookie and "SameSite=lax" in cookie
-    assert "Max-Age" not in cookie  # sem "Keep me signed in" = cookie de sessão
+    assert "Max-Age" not in cookie  # without "Keep me signed in" = session cookie
     me = c.get("/auth/me")
     assert me.status_code == 200 and me.json()["role"] == "admin" and me.json()["name"] == "Root Person"
     assert "password_hash" not in me.text
@@ -155,7 +155,7 @@ def test_logout_invalidates_old_cookie(make_client, admin_user):
     assert c.post("/auth/logout").status_code == 204
     c.cookies.set("boi_session", old)
     assert c.get("/auth/me").status_code == 401
-    # Sair de novo, com sessão já inválida, continua 204.
+    # Signing out again, with an already invalid session, is still 204.
     assert c.post("/auth/logout").status_code == 204
 
 
@@ -195,7 +195,7 @@ def test_invite_and_accept(admin_client, make_client, db_session):
     assert data["link"].startswith("http://localhost:5173/accept-invite#token=")
 
     visitor = make_client()
-    for _ in range(2):  # check nunca consome
+    for _ in range(2):  # check never consumes
         r = visitor.post("/auth/token/check", json={"token": token, "purpose": "invite"})
         assert r.status_code == 200 and r.json() == {"email": MEMBER_EMAIL, "name": "Ana Souza"}
 
@@ -217,10 +217,10 @@ def test_invited_account_cannot_sign_in_and_invite_expires(admin_client, make_cl
     db_session.commit()
     users = {u["email"]: u for u in admin_client.get("/users/").json()}
     assert users[MEMBER_EMAIL]["status"] == "Invitation expired"
-    # Novo link invalida o anterior e volta a "Invited".
+    # A new link invalidates the previous one and goes back to "Invited".
     link = admin_client.post(f"/users/{data['user']['id']}/invite-link").json()["link"]
     assert make_client().post("/auth/token/check", json={"token": token_from(link), "purpose": "invite"}).status_code == 200
-    # Para conta só convidada não existe reset link.
+    # An account that is only invited has no reset link.
     r = admin_client.post(f"/users/{data['user']['id']}/reset-link")
     assert r.status_code == 409 and "hasn't accepted the invitation" in r.json()["detail"]
 
@@ -245,9 +245,9 @@ def test_invite_errors_and_member_forbidden(admin_client, member, db_session):
     r = admin_client.post("/users/", json={"email": MEMBER_EMAIL, "owner_name": "Dup"})
     assert r.json()["detail"] == "This email belongs to a deactivated account. Reactivate it instead."
     assert admin_client.post("/users/", json={"email": "not-an-email", "owner_name": "X"}).status_code == 422
-    # Member não convida nem lista contas.
+    # A member neither invites nor lists accounts.
     admin_client.post(f"/users/{member_data['id']}/reactivate")
-    # Desativar derrubou a sessão; depois de reativada, Ana entra de novo.
+    # Deactivating dropped the session; once reactivated, Ana signs in again.
     assert member_client.get("/auth/me").status_code == 401
     assert login(member_client, MEMBER_EMAIL, MEMBER_PASSWORD).status_code == 200
     assert member_client.get("/users/").status_code == 403
@@ -276,18 +276,18 @@ def test_admin_reset_link_flow_and_notice(admin_client, member, make_client, db_
     visitor = make_client()
     for _ in range(2):
         assert visitor.post("/auth/token/check", json={"token": token, "purpose": "reset"}).status_code == 200
-    # Token de reset não serve como convite.
+    # A reset token doesn't work as an invite.
     assert visitor.post("/auth/token/check", json={"token": token, "purpose": "invite"}).status_code == 400
 
     r = visitor.post("/auth/reset-password", json={"token": token, "password": OTHER_PASSWORD})
     assert r.status_code == 200 and r.json()["notices"] == ["Your password was changed."]
-    assert member_client.get("/auth/me").status_code == 401  # sessões antigas caem
+    assert member_client.get("/auth/me").status_code == 401  # old sessions are dropped
     assert visitor.get("/auth/me").status_code == 200
 
     again = make_client().post("/auth/reset-password", json={"token": token, "password": MEMBER_PASSWORD})
     assert again.json()["detail"] == "This reset link is no longer valid. Ask an admin for a new one."
 
-    # Aviso de conta uma vez só, no próximo login (D-12).
+    # Account notice only once, on the next login (D-12).
     first = login(make_client(), MEMBER_EMAIL, OTHER_PASSWORD).json()["notices"]
     assert len(first) == 1 and first[0].startswith("Your password was reset by an admin on ")
     assert login(make_client(), MEMBER_EMAIL, OTHER_PASSWORD).json()["notices"] == []
@@ -376,7 +376,7 @@ def test_password_policy(admin_client, make_client, password, message):
 
 def test_password_unicode_is_normalized(admin_client, make_client):
     data = invite(admin_client, email="bia@example.test", name="Bia Reis")
-    # "ﬁ" (ligadura) vira "fi" em NFKC: digitar de um jeito ou de outro dá na mesma.
+    # "ﬁ" (ligature) becomes "fi" in NFKC: typing it one way or the other is the same.
     c = make_client()
     assert c.post("/auth/accept-invite", json={"token": token_from(data["link"]),
                                               "password": "Blue-ﬁnch-Harbor-55"}).status_code == 200
@@ -429,7 +429,7 @@ def test_attempts_do_not_store_readable_email(make_client):
 
 
 def test_ip_limit_returns_429(make_client, db_session):
-    # O TestClient sempre usa o IP "testclient".
+    # The TestClient always uses the IP "testclient".
     db_session.add_all([LoginAttempt(identifier_key=None, ip="testclient", success=False) for _ in range(100)])
     db_session.commit()
     r = login(make_client(), "someone@example.test", "Wrong-Password-000")
@@ -451,7 +451,7 @@ def test_edit_profile(member, make_client, admin_client):
         == "This email is already in use."
     r = c.put("/auth/me", json={"email": "New@Example.test", "current_password": MEMBER_PASSWORD})
     assert r.status_code == 200 and r.json()["email"] == "new@example.test"
-    # Mudança feita pela própria pessoa não gera aviso.
+    # A change made by the person themselves doesn't create a notice.
     assert login(make_client(), "new@example.test", MEMBER_PASSWORD).json()["notices"] == []
 
 
@@ -486,7 +486,7 @@ def test_role_change_applies_immediately(admin_client, member):
 def test_admin_cannot_change_own_email_through_users(admin_client, admin_user):
     r = admin_client.put(f"/users/{admin_user.id}", json={"email": "root2@example.test"})
     assert r.status_code == 409 and r.json()["detail"] == user_service.MSG_OWN_EMAIL
-    # Nome próprio pode (não exige senha).
+    # Own name is allowed (doesn't require the password).
     assert admin_client.put(f"/users/{admin_user.id}", json={"name": "Root P."}).status_code == 200
 
 
@@ -513,7 +513,7 @@ def test_delete_only_without_data(admin_client, member, db_session):
 
     other = invite(admin_client, email="temp@example.test", name="Temp Person")["user"]
     assert admin_client.delete(f"/users/{other['id']}").status_code == 204
-    assert db_session.get(Owner, other["owner_id"]) is not None  # o owner fica
+    assert db_session.get(Owner, other["owner_id"]) is not None  # the owner stays
 
 
 # ------------------------------------------------------------------ US-19 (UC-20)
@@ -552,7 +552,7 @@ def test_security_log_is_admin_only_and_has_no_secrets(admin_client, member, mak
     assert make_client().get("/auth-events/").status_code == 401
 
 
-# ------------------------------------------------------------------ fase 1A
+# ------------------------------------------------------------------ phase 1A
 
 def test_data_routes_require_session_since_phase_1b(anon_client):
     for path in ("/ideas/", "/ideas/list", "/planning/", "/planning/plannings", "/cycle/", "/category/",

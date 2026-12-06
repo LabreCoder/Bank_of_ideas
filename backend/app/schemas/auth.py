@@ -1,7 +1,7 @@
-"""Schemas do login e da gestão de contas.
+"""Schemas for login and account management.
 
-Senhas NÃO usam INPUT_CONFIG (que tira espaços das pontas): a senha vale exatamente
-como digitada (UC-04). O e-mail é normalizado no service.
+Passwords do NOT use INPUT_CONFIG (which strips leading/trailing whitespace): the password
+counts exactly as typed (UC-04). The e-mail is normalized in the service.
 """
 from datetime import datetime
 from typing import Any, List, Literal, Optional
@@ -36,8 +36,8 @@ class MeResponse(BaseModel):
     owner_id: int
     created_at: datetime
     last_login_at: Optional[datetime] = None
-    # UC-15: há ideias de antes das contas (owner sem conta) que só admins veem?
-    # O frontend mostra o aviso fixo em Ideas para o member enquanto for True.
+    # UC-15: are there ideas from before accounts (owner without an account) that only admins see?
+    # The frontend shows the fixed notice in Ideas to the member while this is True.
     legacy_ideas_pending: bool = False
 
 
@@ -90,7 +90,7 @@ class UserInvite(BaseModel):
     model_config = _RAW
     email: str = _EMAIL
     role: Role = "member"
-    # Owner existente sem conta, ou um novo com owner_name.
+    # Existing owner without an account, or a new one with owner_name.
     owner_id: Optional[int] = None
     owner_name: Optional[str] = Field(default=None, max_length=200)
 
@@ -117,7 +117,7 @@ class UserResponse(BaseModel):
 
 class InviteResponse(BaseModel):
     user: UserResponse
-    # Mostrado uma vez só; a API não guarda o token.
+    # Shown only once; the API doesn't store the token.
     link: str
 
 

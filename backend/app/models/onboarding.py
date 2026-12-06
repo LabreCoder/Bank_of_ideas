@@ -1,26 +1,26 @@
-# Progresso do tour de boas-vindas, por conta (docs/onboarding/PLANO_TOUR.md, v1).
-# Tabela própria 1:1 com app_user: apagada junto com a conta (exclusão ou anonimização).
+# Welcome tour progress, per account (docs/tours-and-help/04-plan-and-execution.md, v2).
+# Its own 1:1 table with app_user: deleted together with the account (deletion or anonymization).
+# The tour is a guided step-by-step: it doesn't look at the person's data and no step
+# "completes itself". It only stores where the person is and whether the tour is open.
 from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, Integer, String, func, text
-from sqlalchemy.dialects.postgresql import JSONB
 
 from database.connection import Base
-
-ONBOARDING_STATUSES = ("new", "running", "paused", "completed")
 
 
 class UserOnboarding(Base):
     __tablename__ = "user_onboarding"
+    # 0008_integrity_checks: a step only exists inside a tour.
+    __table_args__ = (
+        CheckConstraint("current_step IS NULL OR current_tour IS NOT NULL", name="user_onboarding_step_needs_tour"),
+    )
 
     user_id = Column(Integer, ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True)
-    # new → (boas-vindas) running | paused → completed ("You're all set" + Dismiss).
-    status = Column(String(10), nullable=False, server_default="new")
+    # First-access welcome already answered ("Take the tour" or "Skip for now").
     welcome_seen_at = Column(DateTime(timezone=True), nullable=True)
-    checklist_hidden = Column(Boolean, nullable=False, server_default=text("false"))
-    # Marcas por passo: {"T-04": "done", "T-02": "skipped"}. "done" também é gravado
-    # quando o fato do passo é visto pela primeira vez (o passo não "reabre" depois).
-    steps = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    # Tour open right now (the balloon shows).
+    active = Column(Boolean, nullable=False, server_default=text("false"))
+    # Tour in progress or where the person stopped (§9: "platform", "dashboard", "ideas"…).
+    current_tour = Column(String(16), nullable=True)
+    # Step of that tour where the person is or stopped ("Resume tour" goes back to it).
+    current_step = Column(String(8), nullable=True)
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
-
-    __table_args__ = (
-        CheckConstraint("status IN ('new', 'running', 'paused', 'completed')", name="user_onboarding_status_check"),
-    )

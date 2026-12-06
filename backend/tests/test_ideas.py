@@ -1,11 +1,11 @@
-"""CRUD de ideia — comportamento atual (baseline antes das correções da Fase 1)."""
+"""Idea CRUD — current behavior (baseline before the Phase 1 fixes)."""
 
 
 def test_create_idea(client, owner, category):
     r = client.post(
         "/ideas/",
         json={
-            "name": "Nova ideia",
+            "name": "New idea",
             "description": "desc",
             "owner_id": owner["id"],
             "category_id": category["id"],
@@ -13,7 +13,7 @@ def test_create_idea(client, owner, category):
     )
     assert r.status_code == 201, r.text
     body = r.json()
-    assert body["name"] == "Nova ideia"
+    assert body["name"] == "New idea"
     assert body["owner"]["id"] == owner["id"]
     assert body["category"]["id"] == category["id"]
     assert body["is_active"] is True
@@ -21,22 +21,22 @@ def test_create_idea(client, owner, category):
 
 
 def test_get_and_list_ideas(client, make_idea):
-    idea = make_idea("Listada")
-    assert client.get(f"/ideas/{idea['id']}").json()["name"] == "Listada"
+    idea = make_idea("Listed")
+    assert client.get(f"/ideas/{idea['id']}").json()["name"] == "Listed"
     names = [i["name"] for i in client.get("/ideas/").json()]
-    assert "Listada" in names
+    assert "Listed" in names
 
 
 def test_update_idea(client, make_idea):
-    idea = make_idea("Antes")
-    r = client.put(f"/ideas/{idea['id']}", json={"name": "Depois", "description": "nova"})
+    idea = make_idea("Before")
+    r = client.put(f"/ideas/{idea['id']}", json={"name": "After", "description": "new"})
     assert r.status_code == 200, r.text
-    assert r.json()["name"] == "Depois"
-    assert r.json()["description"] == "nova"
+    assert r.json()["name"] == "After"
+    assert r.json()["description"] == "new"
 
 
 def test_toggle_active_and_filter(client, make_idea):
-    idea = make_idea("Alternar")
+    idea = make_idea("Toggle")
     r = client.patch(f"/ideas/{idea['id']}/toggle-active")
     assert r.status_code == 200, r.text
     assert r.json()["is_active"] is False

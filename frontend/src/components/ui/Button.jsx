@@ -1,31 +1,31 @@
 import { forwardRef } from "react";
 import { Link } from "react-router-dom";
 
-// Fonte única do visual de botões. Antes, cada tela escrevia as classes à
-// mão (bg-accent-600 aparecia em 23 arquivos, com pequenas variações de
-// padding, raio e hover). Mudar o visual dos botões agora é mudar só aqui.
+// Single source of the button look. Before, each screen wrote the classes by
+// hand (bg-accent-600 appeared in 23 files, with small variations in
+// padding, radius and hover). Changing the button look now means changing only this file.
 //
-// As classes ficam em strings completas (nada de `bg-${cor}`) para o
-// Tailwind conseguir encontrá-las ao gerar o CSS.
+// Classes are kept as complete strings (no `bg-${cor}`) so that
+// Tailwind can find them when generating the CSS.
 
 const BASE =
   "inline-flex items-center justify-center gap-2 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 export const BUTTON_VARIANTS = {
-  // Ação principal da tela/formulário.
+  // Main action of the screen/form.
   primary: "bg-accent-600 text-white hover:bg-accent-700",
-  // Ação secundária com contorno (Cancel em diálogos, Edit, filtros...).
+  // Outlined secondary action (Cancel in dialogs, Edit, filters...).
   secondary: "border border-ui-border text-ui-text-primary hover:bg-ui-surface-2",
-  // Ação secundária preenchida com a superfície neutra.
+  // Secondary action filled with the neutral surface.
   soft: "bg-ui-surface-2 text-ui-text-secondary hover:bg-ui-border",
-  // Sem fundo nem borda; fundo aparece no hover.
+  // No background or border; the background appears on hover.
   ghost: "text-ui-text-secondary hover:bg-ui-surface-2",
-  // Confirmação destrutiva (Delete, Discard).
+  // Destructive confirmation (Delete, Discard).
   danger: "bg-red-600 text-white hover:bg-red-700",
-  // Botão com aparência de texto/link (Cancel, "← Back", Clear...).
+  // Button that looks like text/a link (Cancel, "← Back", Clear...).
   text: "text-ui-text-secondary hover:text-ui-text-primary",
   muted: "text-ui-text-muted hover:text-ui-text-primary",
-  // Discreto em repouso, revela a intenção no hover (remove / edit).
+  // Subtle at rest, reveals its intent on hover (remove / edit).
   "muted-danger": "text-ui-text-muted hover:text-status-red-fg",
   "muted-accent": "text-ui-text-muted hover:text-ui-accent",
   "danger-text": "text-status-red-fg hover:underline",
@@ -37,7 +37,7 @@ export const BUTTON_SIZES = {
   sm: "rounded-md px-3 py-1 text-sm",
   md: "rounded-md px-4 py-2 text-sm",
   lg: "rounded-md px-6 py-2.5 text-sm",
-  // Para as variantes de texto: sem padding nem raio.
+  // For the text variants: no padding or radius.
   inline: "text-sm",
   "inline-xs": "text-xs",
 };
@@ -48,8 +48,8 @@ export function buttonClass({ variant = "primary", size = "md", className = "" }
     .join(" ");
 }
 
-// type="button" por padrão: um <button> sem type dentro de <form> vira
-// submit sem querer. Botões de envio passam type="submit" explicitamente.
+// type="button" by default: a <button> without a type inside a <form> becomes
+// a submit by accident. Submit buttons pass type="submit" explicitly.
 const Button = forwardRef(function Button(
   { variant = "primary", size = "md", type = "button", className = "", ...props },
   ref
@@ -59,7 +59,7 @@ const Button = forwardRef(function Button(
 
 export default Button;
 
-// Link do React Router com aparência de botão (ex.: "Go to Ideas").
+// React Router link that looks like a button (e.g. "Go to Ideas").
 export const ButtonLink = forwardRef(function ButtonLink(
   { variant = "primary", size = "md", className = "", ...props },
   ref
@@ -78,8 +78,8 @@ const ICON_SIZES = {
   md: "rounded-md p-1.5",
 };
 
-// Botão só com ícone. `label` é obrigatório: vira aria-label e title, que é
-// o que leitores de tela anunciam (o ícone em si não tem nome).
+// Icon-only button. `label` is required: it becomes the aria-label and title, which is
+// what screen readers announce (the icon itself has no name).
 export const IconButton = forwardRef(function IconButton(
   { label, tone = "neutral", size = "md", type = "button", className = "", children, ...props },
   ref

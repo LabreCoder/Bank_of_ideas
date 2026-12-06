@@ -1,24 +1,34 @@
 import { CATEGORY_LOCK_HINT, IDEA_DESCRIPTION_MAX, IDEA_NAME_MAX, OWNER_LOCK_HINT } from "./IdeaDetailPanel";
-import { useEffect, useState, useId } from "react";
+import { useRef, useState, useId } from "react";
 import { Button, Card, Input, Label, Select, Textarea } from "../ui";
 import { useAuth } from "../../context/AuthContext";
+import ConfirmDialog from "../Default/ConfirmDialog";
+import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 
 const EMPTY_FORM = { name: "", description: "", category_id: "", owner_id: "" };
 
 export default function IdeaForm({ categories, owners, onClose, onSubmit, backLabel = "Ideas" }) {
-  const fieldId = useId(); // D10: liga <label htmlFor> aos campos
+  const fieldId = useId(); // D10: links <label htmlFor> to the fields
   const { user, isAdmin } = useAuth();
-  // UC-15: a ideia nova já vem com o próprio usuário como owner.
+  // UC-15: the new idea already comes with the user themself as owner.
   const [form, setForm] = useState(() => ({
     ...EMPTY_FORM,
     owner_id: user?.owner_id ? String(user.owner_id) : "",
   }));
-  // Owner de conta desativada não recebe ideia nova (a API recusaria com 400).
+  // An owner with a deactivated account doesn't get new ideas (the API would refuse with 400).
   const selectableOwners = owners.filter((o) => o.account_active !== false);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const update = (field, value) => setForm((f) => ({ ...f, [field]: value }));
+
+  // Something typed and not saved: leaving (Back, top links, the tour) asks
+  // first, as in the planning detail (review of 2026-12-06).
+  const initialOwner = useRef(form.owner_id);
+  const dirty =
+    Boolean(form.name.trim() || form.description.trim() || form.category_id) ||
+    form.owner_id !== initialOwner.current;
+  const { allowNextNavigation, leaveDialog } = useUnsavedChangesGuard(dirty);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -40,8 +50,11 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
         category_id: form.category_id ? Number(form.category_id) : null,
         owner_id: Number(form.owner_id),
       };
+      // Saved: the screen navigates back without asking.
+      allowNextNavigation();
       await onSubmit(payload);
     } catch (err) {
+      allowNextNavigation(false);
       setError(err.message || "It was not possible to save the idea.");
     } finally {
       setSaving(false);
@@ -113,7 +126,7 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
           </div>
 
           {/* Right Column: Organization */}
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-6" data-tour="idea-organization">
             <h2 className="text-[15px] font-semibold text-ui-text-primary">Organization</h2>
             
             <div>
@@ -167,6 +180,15 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
           {saving ? "Saving..." : "Save"}
         </Button>
       </div>
+      <ConfirmDialog
+        open={leaveDialog.open}
+        title="Leave without saving?"
+        message="The idea you started will be lost."
+        confirmLabel="Leave"
+        cancelLabel="Stay"
+        onConfirm={leaveDialog.onConfirm}
+        onCancel={leaveDialog.onCancel}
+      />
     </div>
   );
 }

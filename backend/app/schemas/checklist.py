@@ -6,7 +6,7 @@ from schemas._common import INPUT_CONFIG, ORM_CONFIG
 
 
 def _empty_date_to_none(value):
-    # <input type="date"> vazio chega como "" — tratamos como "sem data".
+    # An empty <input type="date"> arrives as "" — we treat it as "no date".
     if isinstance(value, str) and not value.strip():
         return None
     return value
@@ -17,7 +17,7 @@ class ChecklistItemCreate(BaseModel):
 
     description: str = Field(min_length=1)
     due_date: Optional[date] = None
-    position: Optional[int] = None  # se None, o service calcula o próximo
+    position: Optional[int] = Field(default=None, ge=0)  # if None, the service computes the next one
 
     normalize_due_date = field_validator("due_date", mode="before")(_empty_date_to_none)
 
@@ -36,10 +36,10 @@ class ChecklistItemUpdate(BaseModel):
     model_config = INPUT_CONFIG
 
     id: Optional[int] = None
-    # None/omitido = mantém a descrição atual; string vazia ou só espaços = 422.
+    # None/omitted = keeps the current description; empty or whitespace-only string = 422.
     description: Optional[str] = Field(default=None, min_length=1)
     due_date: Optional[date] = None
     is_done: Optional[bool] = None
-    position: Optional[int] = None
+    position: Optional[int] = Field(default=None, ge=0)
 
     normalize_due_date = field_validator("due_date", mode="before")(_empty_date_to_none)

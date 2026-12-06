@@ -1,16 +1,16 @@
-"""onboarding: progresso do tour de boas-vindas por conta
+"""onboarding: welcome tour progress per account
 
-docs/onboarding/PLANO_TOUR.md (v1). Só cria a tabela user_onboarding; nenhuma
-linha é preenchida (conta sem linha = tour "new"). downgrade() apaga só o
-progresso do tour.
+docs/tours-and-help/04-plan-and-execution.md (v2, guided step-by-step). Only creates the
+user_onboarding table; no row is filled in (account without a row = welcome not yet
+seen, tour closed). downgrade() deletes only the tour progress.
 
 Revision ID: 0005_onboarding
 Revises: 0004_auth
-Create Date: 2026-12-01
+Create Date: 2026-12-01 (redone on 2026-12-05 for tour v2, before being applied
+to the main database)
 """
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 
 revision = "0005_onboarding"
 down_revision = "0004_auth"
@@ -22,12 +22,10 @@ def upgrade() -> None:
     op.create_table(
         "user_onboarding",
         sa.Column("user_id", sa.Integer(), sa.ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True),
-        sa.Column("status", sa.String(10), nullable=False, server_default="new"),
         sa.Column("welcome_seen_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("checklist_hidden", sa.Boolean(), nullable=False, server_default=sa.text("false")),
-        sa.Column("steps", postgresql.JSONB(), nullable=False, server_default=sa.text("'{}'::jsonb")),
+        sa.Column("active", sa.Boolean(), nullable=False, server_default=sa.text("false")),
+        sa.Column("current_step", sa.String(8), nullable=True),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.CheckConstraint("status IN ('new', 'running', 'paused', 'completed')", name="user_onboarding_status_check"),
     )
 
 

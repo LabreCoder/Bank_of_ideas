@@ -1,7 +1,7 @@
-"""Primitivas de segurança do login: hash de senha, política de senha, tokens e HMAC.
+"""Login security primitives: password hashing, password policy, tokens and HMAC.
 
-SEC-01 (Argon2id), SEC-02 (política), SEC-07 (tokens), SEC-06/R-29 (HMAC do e-mail)
-em docs/auth/CASOS_DE_USO.md.
+SEC-01 (Argon2id), SEC-02 (policy), SEC-07 (tokens), SEC-06/R-29 (e-mail HMAC)
+in docs/accounts-and-login/01-use-case-specification.md.
 """
 import hashlib
 import hmac
@@ -20,7 +20,7 @@ _hasher = PasswordHasher(
     memory_cost=cfg.HASH_MEMORY_KIB,
     parallelism=cfg.HASH_PARALLELISM,
 )
-# SEC-01: limita hashes simultâneos para uma rajada de logins não esgotar a memória.
+# SEC-01: limits simultaneous hashes so a burst of logins doesn't exhaust memory.
 _hash_slots = threading.BoundedSemaphore(cfg.HASH_CONCURRENCY)
 
 PASSWORD_MIN = 12
@@ -31,9 +31,10 @@ MSG_TOO_LONG = "Use at most 128 characters."
 MSG_TOO_COMMON = "This password is too common. Choose another one."
 MSG_PERSONAL = "Don't use your name or email in the password."
 
-# Senhas comuns com 12+ caracteres (as mais curtas já caem no mínimo de 12).
-# Lista reduzida e embarcada (sem chamada externa); pode ser ampliada com um
-# arquivo de ~10 mil entradas na fase 1D sem mudar o código que a usa.
+# Common passwords with 12+ characters (shorter ones already fail the 12 minimum).
+# A reduced, embedded list (no external call); it can be extended with a
+# file of ~10 thousand entries in phase 1D without changing the code that uses it.
+# Some entries are Portuguese on purpose (common passwords among Brazilian users).
 _COMMON_PASSWORDS = {
     "123456789012", "1234567890123", "12345678901234", "123456789123",
     "111111111111", "000000000000", "123123123123", "121212121212",
@@ -58,7 +59,7 @@ def _normalize(password: str) -> str:
 
 
 def _is_trivial(password: str) -> bool:
-    """Um só caractere repetido, ou sequência simples de dígitos/letras."""
+    """A single repeated character, or a simple sequence of digits/letters."""
     lowered = password.lower()
     if len(set(lowered)) <= 2:
         return True
@@ -67,7 +68,7 @@ def _is_trivial(password: str) -> bool:
 
 
 def password_problems(password: str, email: Optional[str] = None, name: Optional[str] = None) -> List[str]:
-    """Lista de mensagens (em inglês) que impedem a senha; vazia = senha aceita."""
+    """List of messages (in English) that block the password; empty = password accepted."""
     pw = _normalize(password or "")
     if len(pw) < PASSWORD_MIN:
         return [MSG_TOO_SHORT]
@@ -101,8 +102,8 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password_hash: Optional[str], password: str) -> bool:
-    """Verifica a senha. Sem hash (conta só convidada), compara com o hash falso
-    para gastar o mesmo tempo (SEC-09) e devolve False."""
+    """Checks the password. Without a hash (account only invited), compares against the dummy hash
+    to spend the same time (SEC-09) and returns False."""
     target = password_hash or _DUMMY_HASH
     with _hash_slots:
         try:
@@ -113,7 +114,7 @@ def verify_password(password_hash: Optional[str], password: str) -> bool:
 
 
 def burn_dummy_hash(password: str) -> None:
-    """Para e-mail inexistente: mesmo custo de uma verificação real (SEC-09)."""
+    """For a nonexistent e-mail: same cost as a real check (SEC-09)."""
     verify_password(None, password)
 
 
@@ -128,7 +129,7 @@ _DUMMY_HASH = _hasher.hash(secrets.token_urlsafe(32))
 
 
 def new_token() -> str:
-    """256 bits aleatórios, seguros para URL (SEC-04, SEC-07)."""
+    """256 random bits, URL-safe (SEC-04, SEC-07)."""
     return secrets.token_urlsafe(32)
 
 
@@ -141,7 +142,7 @@ def normalize_email(email: str) -> str:
 
 
 def email_key(email: str) -> str:
-    """HMAC-SHA-256 do e-mail normalizado: o controle de tentativas não guarda e-mails legíveis."""
+    """HMAC-SHA-256 of the normalized e-mail: the attempt control doesn't store readable e-mails."""
     return hmac.new(
         cfg.AUTH_SECRET_KEY.encode("utf-8"),
         normalize_email(email).encode("utf-8"),
@@ -150,7 +151,7 @@ def email_key(email: str) -> str:
 
 
 def mask_email(email: Optional[str]) -> Optional[str]:
-    """"ana@example.com" -> "a***@example.com" (log de troca de e-mail, UC-10)."""
+    """"ana@example.com" -> "a***@example.com" (e-mail change log, UC-10)."""
     if not email or "@" not in email:
         return email
     local, domain = email.split("@", 1)

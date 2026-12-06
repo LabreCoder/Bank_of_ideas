@@ -1,8 +1,8 @@
 import { APP_LOCALE, formatLongDate } from "../../utils/dateFormat";
 
-// Datas das contas e do log de segurança (Settings → Profile / Users).
+// Dates for accounts and the security log (Settings → Profile / Users).
 
-// "Jan 05, 2026, 2:30 PM" — instantes (último login, eventos do log).
+// "Jan 05, 2026, 2:30 PM" — instants (last login, log events).
 export function formatDateTime(value, fallback = "Never") {
   if (!value) return fallback;
   const date = new Date(value);
@@ -28,7 +28,7 @@ export function roleLabel(role) {
   return role === "admin" ? "Admin" : "Member";
 }
 
-// Cores do status da conta (mesmos tokens de status do resto do app).
+// Account status colors (same status tokens as the rest of the app).
 export const ACCOUNT_STATUS_TONES = {
   Active: "bg-status-emerald-bg text-status-emerald-fg border-status-emerald-border",
   Invited: "bg-status-blue-bg text-status-blue-fg border-status-blue-border",

@@ -1,4 +1,4 @@
-// Estilos de status de ciclo (fonte única) e rótulos de tempo do ciclo.
+// Cycle status styles (single source) and cycle time labels.
 import { formatShortDate, toLocalDate } from "./dateFormat.js";
 export { STATUS_FALLBACK_STYLE } from "./planningStatus.js";
 
@@ -8,12 +8,12 @@ export const CYCLE_STATUS_STYLES = {
   Finished: "bg-status-emerald-bg text-status-emerald-fg border-status-emerald-border",
 };
 
-// D09: indicador derivado `is_overdue` (data final passou e o ciclo não está
-// "Finished"). Não é um 4º status — aparece ao lado do status.
+// D09: derived indicator `is_overdue` (end date has passed and the cycle is not
+// "Finished"). It is not a 4th status — it appears next to the status.
 export const CYCLE_OVERDUE_STYLE = "bg-status-red-bg text-status-red-fg border-status-red-border";
 export const CYCLE_OVERDUE_LABEL = "Overdue";
 
-// ---------- Etapa 2: tempo do ciclo ----------
+// ---------- Stage 2: cycle time ----------
 
 export function startOfToday() {
   const today = new Date();
@@ -23,7 +23,7 @@ export function startOfToday() {
 
 const DAY_MS = 86400000;
 
-// Dias inteiros de `from` até `to` (datas locais, sem efeito de fuso/horário de verão).
+// Whole days from `from` to `to` (local dates, no timezone/daylight-saving effect).
 export function daysBetween(from, to) {
   return Math.round((to - from) / DAY_MS);
 }
@@ -51,7 +51,7 @@ export function cycleTimeLabel(cycle) {
   return `${plural(n, "day")} left`;
 }
 
-// Subtítulo da página: "<ciclo ativo> ends in 6 days · 62% done".
+// Page subtitle: "<active cycle> ends in 6 days · 62% done".
 export function cycleSubtitle(cycles) {
   const active = cycles.find((c) => c.status === "In Progress");
   if (!active) return "No cycle in progress";

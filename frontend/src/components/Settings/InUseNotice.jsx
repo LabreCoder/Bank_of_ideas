@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { Button } from "../ui";
 
-// Aviso mostrado quando a API recusa a exclusão (409): o item ainda é usado
-// por ideias. Em vez de só uma mensagem de erro, leva o usuário até elas.
-//   kind: "category" | "owner"   id/name: item que não pôde ser removido.
+// Notice shown when the API refuses a deletion (409): the item is still used
+// by ideas. Instead of just an error message, it takes the user to them.
+//   kind: "category" | "owner"   id/name: item that could not be removed.
 export default function InUseNotice({ kind, id, name, onDismiss }) {
   const param = kind === "category" ? "category" : "owner";
   return (

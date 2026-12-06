@@ -14,7 +14,7 @@ from schemas.owner import OwnerCreate, OwnerUpdate, OwnerResponse, OwnerListItem
 def list_owners(db: Session, include_emails: bool = False) -> List[OwnerListItem]:
     owners = db.query(Owner).order_by(Owner.name).all()
     accounts = {a.owner_id: a for a in db.query(AppUser).all()}
-    # Contagem e e-mail só para admin: o member não deve saber quantas ideias os outros têm.
+    # Count and e-mail only for admins: a member shouldn't know how many ideas the others have.
     counts = dict(db.query(Idea.owner_id, func.count(Idea.id)).group_by(Idea.owner_id).all()) if include_emails else {}
     result = []
     for o in owners:
@@ -86,7 +86,7 @@ def delete_owner(db: Session, owner_id: int) -> None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Owner not found"
         )
-    # Login (UC-21): owner ligado a uma conta não é excluído.
+    # Login (UC-21): an owner linked to an account is not deleted.
     account = db.query(AppUser).filter(AppUser.owner_id == owner_id).first()
     if account is not None:
         raise HTTPException(

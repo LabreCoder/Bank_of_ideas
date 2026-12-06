@@ -1,14 +1,14 @@
-"""Quem vê o quê (fase 1B do login). Único lugar com as regras de visibilidade.
+"""Who sees what (login phase 1B). The only place with the visibility rules.
 
-docs/auth/CASOS_DE_USO.md: UC-15 (member vê o que é seu), UC-16 (admin vê tudo),
-UC-19 (ciclos por pessoa), seção 5 (tabela de visibilidade).
+docs/accounts-and-login/01-use-case-specification.md: UC-15 (member sees what is theirs), UC-16 (admin sees everything),
+UC-19 (cycles per person), section 5 (visibility table).
 
-- "Minha" ideia = criei (created_by_user_id) OU o owner é o meu (app_user.owner_id).
-- Planning e checklist herdam a visibilidade da ideia.
-- Ciclo: o dono (owner_user_id) e os admins; o member também vê, só para leitura,
-  ciclo de outra pessoa que contenha planning seu ("Cycles with your plannings").
-- Admin vê tudo; com scope="mine" as listas mostram só o que é dele (sem perder poderes).
-Grupos/times (futuro) entram como mais um OR aqui.
+- "My" idea = I created it (created_by_user_id) OR the owner is mine (app_user.owner_id).
+- Planning and checklist inherit the idea's visibility.
+- Cycle: the owner (owner_user_id) and the admins; a member also sees, read-only,
+  someone else's cycle that contains a planning of theirs ("Cycles with your plannings").
+- Admin sees everything; with scope="mine" the lists show only what is theirs (without losing powers).
+Groups/teams (future) come in as one more OR here.
 """
 from typing import Optional
 
@@ -30,7 +30,7 @@ def is_admin(user: AppUser) -> bool:
 
 
 def sees_everything(user: AppUser, scope: Optional[str] = None) -> bool:
-    """Admin vê tudo, a não ser que peça "Only mine" (?scope=mine). Member nunca."""
+    """Admin sees everything, unless they ask for "Only mine" (?scope=mine). A member never does."""
     return is_admin(user) and scope != SCOPE_MINE
 
 
@@ -39,7 +39,7 @@ def mine_idea_clause(user: AppUser):
 
 
 def idea_clause(user: AppUser, scope: Optional[str] = None):
-    """Filtro SQL de ideias visíveis (None = sem filtro)."""
+    """SQL filter for visible ideas (None = no filter)."""
     return None if sees_everything(user, scope) else mine_idea_clause(user)
 
 
@@ -54,9 +54,9 @@ def planning_visible(user: AppUser, planning: Planning) -> bool:
 
 
 def visible_to_account(db: Session, user_id: Optional[int], planning: Planning) -> bool:
-    """O planning é visível para a conta `user_id`? (regra do ciclo, UC-19)."""
+    """Is the planning visible to account `user_id`? (cycle rule, UC-19)."""
     if user_id is None:
-        return True  # ciclo sem dono: só admins mexem nele
+        return True  # cycle without an owner: only admins touch it
     account = db.get(AppUser, user_id)
     if account is None:
         return False
@@ -78,7 +78,7 @@ def cycle_visible(user: AppUser, cycle: Cycle) -> bool:
 
 
 def cycle_clause(user: AppUser, scope: Optional[str] = None):
-    """Filtro SQL de ciclos para a lista. Member: os próprios + os que têm planning dele."""
+    """SQL filter of cycles for the list. Member: their own + those holding a planning of theirs."""
     if sees_everything(user, scope):
         return None
     with_my_plannings = Cycle.plannings.any(Planning.idea.has(mine_idea_clause(user)))
@@ -86,7 +86,7 @@ def cycle_clause(user: AppUser, scope: Optional[str] = None):
 
 
 def not_found(entity: str) -> HTTPException:
-    """Item fora do alcance: 404, igual a "não existe" (não confirma que existe)."""
+    """Item out of reach: 404, same as "doesn't exist" (doesn't confirm that it exists)."""
     return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{entity} not found")
 
 

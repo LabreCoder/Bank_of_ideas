@@ -1,4 +1,4 @@
-"""B09 — listagens padronizadas em GET /<recurso>/ (rotas antigas mantidas como alias deprecated)."""
+"""B09 — listings standardized on GET /<resource>/ (old routes kept as deprecated aliases)."""
 import pytest
 
 
@@ -30,7 +30,7 @@ def test_delete_handlers_have_unique_names(client):
         for op in methods.values()
     ]
     assert len(operation_ids) == len(set(operation_ids))
-    # operationId = <nome da função>_<caminho>_<método>. Antes, as funções se chamavam
-    # só "delete" (delete_category__category_id__delete).
+    # operationId = <function name>_<path>_<method>. Before, the functions were named
+    # just "delete" (delete_category__category_id__delete).
     assert "delete_category_category__category_id__delete" in operation_ids
     assert "delete_owner_owner__owner_id__delete" in operation_ids

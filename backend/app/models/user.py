@@ -1,9 +1,9 @@
-# Contas, sessões, tokens, tentativas de login e log de segurança (fase 1A do login).
-# Especificação: docs/auth/CASOS_DE_USO.md (seção 2 e SEC-01..SEC-12).
+# Accounts, sessions, tokens, login attempts and security log (login phase 1A).
+# Specification: docs/accounts-and-login/01-use-case-specification.md (section 2 and SEC-01..SEC-12).
 #
-# "app_user" e não "user": "user" é palavra reservada no PostgreSQL.
-# Toda conta É um owner (app_user.owner_id, único): o nome da pessoa mora só
-# em owner.name, e owners sem conta continuam existindo como hoje.
+# "app_user" and not "user": "user" is a reserved word in PostgreSQL.
+# Every account IS an owner (app_user.owner_id, unique): the person's name lives only
+# in owner.name, and owners without an account keep existing as they do today.
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -30,7 +30,7 @@ class AppUser(Base):
 
     id = Column(Integer, primary_key=True)
     email = Column(String(254), nullable=False)
-    # Nulo até a pessoa aceitar o convite (UC-03).
+    # Null until the person accepts the invite (UC-03).
     password_hash = Column(String(255), nullable=True)
     role = Column(String(10), nullable=False, server_default="member")
     is_active = Column(Boolean, nullable=False, server_default=text("true"))
@@ -39,9 +39,9 @@ class AppUser(Base):
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     last_login_at = Column(DateTime(timezone=True), nullable=True)
     password_changed_at = Column(DateTime(timezone=True), nullable=True)
-    # Até quando os "avisos de conta" (UC-04) já foram mostrados. Separado de
-    # last_login_at porque o reset por link também inicia sessão e não pode
-    # "consumir" o aviso de que um admin gerou aquele link.
+    # Up to when the "account notices" (UC-04) have already been shown. Separate from
+    # last_login_at because a reset by link also starts a session and must not
+    # "consume" the notice that an admin generated that link.
     notices_seen_at = Column(DateTime(timezone=True), nullable=True)
 
     owner = relationship("Owner")
@@ -57,11 +57,11 @@ class UserSession(Base):
 
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False, index=True)
-    # SHA-256 (hex) do valor do cookie; o valor em si nunca é guardado.
+    # SHA-256 (hex) of the cookie value; the value itself is never stored.
     token_hash = Column(String(64), nullable=False, unique=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     last_seen_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
-    # Limite absoluto (24 h na sessão comum, 30 dias com "Keep me signed in").
+    # Absolute limit (24 h for a regular session, 30 days with "Keep me signed in").
     expires_at = Column(DateTime(timezone=True), nullable=False)
     persistent = Column(Boolean, nullable=False, server_default=text("false"))
     ip = Column(String(45), nullable=True)
@@ -73,18 +73,19 @@ class AuthToken(Base):
     __tablename__ = "auth_token"
 
     id = Column(Integer, primary_key=True)
-    user_id = Column(Integer, ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False)
+    # index=True (0008): the partial index auth_token_one_active doesn't serve the FK.
+    user_id = Column(Integer, ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False, index=True)
     purpose = Column(String(10), nullable=False)
     token_hash = Column(String(64), nullable=False, unique=True)
-    # Quem gerou: nulo = linha de comando (ou o próprio usuário, na 1.1).
-    created_by_user_id = Column(Integer, ForeignKey("app_user.id", ondelete="SET NULL"), nullable=True)
+    # Who generated it: null = command line (or the user themselves, in 1.1).
+    created_by_user_id = Column(Integer, ForeignKey("app_user.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     expires_at = Column(DateTime(timezone=True), nullable=False)
     used_at = Column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
         CheckConstraint("purpose IN ('invite', 'reset')", name="auth_token_purpose_check"),
-        # Um token ativo por usuário e propósito.
+        # One active token per user and purpose.
         Index(
             "auth_token_one_active",
             "user_id",
@@ -99,8 +100,8 @@ class LoginAttempt(Base):
     __tablename__ = "login_attempt"
 
     id = Column(Integer, primary_key=True)
-    # HMAC-SHA-256 do e-mail normalizado com AUTH_SECRET_KEY; nulo nas falhas
-    # que só contam por IP (token inválido etc.).
+    # HMAC-SHA-256 of the normalized e-mail with AUTH_SECRET_KEY; null for failures
+    # that only count per IP (invalid token etc.).
     identifier_key = Column(String(64), nullable=True)
     ip = Column(String(45), nullable=True)
     at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
@@ -118,10 +119,18 @@ class AuthEvent(Base):
     id = Column(Integer, primary_key=True)
     at = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), index=True)
     event = Column(String(40), nullable=False)
-    actor_user_id = Column(Integer, ForeignKey("app_user.id", ondelete="SET NULL"), nullable=True)
-    # "cli" quando a ação veio da linha de comando; nulo = o próprio usuário/sistema.
+    actor_user_id = Column(Integer, ForeignKey("app_user.id", ondelete="SET NULL"), nullable=True, index=True)  # 0007_fk_indexes
+    # "cli" when the action came from the command line; null = the user themselves/the system.
     actor_kind = Column(String(10), nullable=True)
-    target_user_id = Column(Integer, ForeignKey("app_user.id", ondelete="SET NULL"), nullable=True, index=True)
+    # Composite index (target_user_id, at) in __table_args__ (0008): serves the FK and
+    # the account-notices query (pending_notices filters by account and date).
+    target_user_id = Column(Integer, ForeignKey("app_user.id", ondelete="SET NULL"), nullable=True)
     ip = Column(String(45), nullable=True)
     user_agent = Column(String(255), nullable=True)
-    details = Column(JSONB, nullable=True)
+    # none_as_null (0008): Python None stores a real NULL, not the JSON `null`.
+    details = Column(JSONB(none_as_null=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("actor_kind IS NULL OR actor_kind = 'cli'", name="auth_event_actor_kind_check"),
+        Index("ix_auth_event_target_user_id_at", "target_user_id", "at"),
+    )

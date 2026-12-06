@@ -1,14 +1,14 @@
-"""Comandos de servidor do login (UC-01, UC-17 em docs/auth/CASOS_DE_USO.md).
+"""Login server commands (UC-01, UC-17 in docs/accounts-and-login/01-use-case-specification.md).
 
-Uso (na raiz do projeto):
+Usage (from the project root):
     docker compose exec api python -m cli create-admin
     docker compose exec api python -m cli reset-link --email ana@example.com
     docker compose exec api python -m cli unlock --email ana@example.com
     docker compose exec api python -m cli link-owner --owner-id 3 --email ana@example.com
     docker compose exec api python -m cli cleanup
 
-Senhas só por prompt sem eco (nunca como argumento). Tudo grava no log de
-segurança com ator "cli". Nada disto é exposto por HTTP.
+Passwords only through a prompt without echo (never as an argument). Everything is written
+to the security log with actor "cli". None of this is exposed over HTTP.
 """
 import argparse
 import getpass
@@ -16,7 +16,7 @@ import sys
 
 from fastapi import HTTPException
 
-import models  # noqa: F401  registra todos os models
+import models  # noqa: F401  registers every model
 from database.connection import SessionLocal
 from services import auth_service as auth
 from services import user_service

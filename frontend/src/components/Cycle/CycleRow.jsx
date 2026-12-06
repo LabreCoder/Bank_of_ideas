@@ -14,9 +14,10 @@ import {
 
 const MAX_TILES = 12;
 
-// Um ciclo = uma linha clicável que abre /cycle/<id>.
-// showOwner: mostra o dono (admin vê em todos; ciclos alheios sempre mostram).
-export default function CycleRow({ cycle, showOwner = false }) {
+// One cycle = one clickable row that opens /cycle/<id>.
+// showOwner: shows the owner (admin sees it on all; someone else's cycles always show it).
+// `data-tour` (optional): target of the tours (the list passes it only on the first row).
+export default function CycleRow({ cycle, showOwner = false, "data-tour": dataTour }) {
   const statusClass = CYCLE_STATUS_STYLES[cycle.status] || STATUS_FALLBACK_STYLE;
   const plannings = cycle.plannings ?? [];
   const count = plannings.length;
@@ -27,6 +28,7 @@ export default function CycleRow({ cycle, showOwner = false }) {
   return (
     <Link
       to={`/cycle/${cycle.id}`}
+      data-tour={dataTour}
       aria-label={`Open cycle ${cycle.name}, ${cycle.status}${cycle.is_overdue ? ", overdue" : ""}, ${pct}% done${
         ownerLabel ? `, ${ownerLabel}` : ""
       }${cycle.can_edit === false ? ", read-only" : ""}`}

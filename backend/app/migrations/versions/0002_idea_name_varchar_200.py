@@ -1,8 +1,8 @@
-"""idea.name limitado a 200 caracteres (decisão do usuário sobre a B02)
+"""idea.name limited to 200 characters (user's decision on B02)
 
-Antes: VARCHAR sem limite. Os dados existentes cabem (maior nome: 25 caracteres
-na data da migração). Se algum nome tiver mais de 200, o ALTER falha e nada é
-alterado (transação).
+Before: VARCHAR with no limit. The existing data fits (longest name: 25 characters
+on the date of the migration). If any name has more than 200, the ALTER fails and nothing
+is changed (transaction).
 
 Revision ID: 0002_idea_name_varchar_200
 Revises: 0001_baseline

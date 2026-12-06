@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { cycleApi } from "../services/cycle";
+import { Link } from "react-router-dom";
+import { useList } from "../services/queries";
 
-// Anel do ciclo em andamento no topo. Clicar abre o ciclo. Sem ciclo em
-// andamento, não aparece. Recarrega ao trocar de página (barato: uma chamada).
+// Ring of the cycle in progress at the top. Clicking opens the cycle. With no cycle
+// in progress, it doesn't appear. Uses the same cached cycle list as Dashboard,
+// Planning and Cycles (services/queries.js): it fetches nothing on each page change
+// and updates itself when a cycle changes.
 function daysLeft(dueDate) {
   if (!dueDate) return "no end date";
   const end = new Date(`${dueDate}T00:00:00`);
@@ -16,22 +17,8 @@ function daysLeft(dueDate) {
 }
 
 export default function ActiveCycleBadge() {
-  const [cycle, setCycle] = useState(null);
-  const location = useLocation();
-
-  useEffect(() => {
-    let alive = true;
-    cycleApi
-      .list()
-      .then((list) => {
-        if (!alive) return;
-        setCycle((Array.isArray(list) ? list : []).find((c) => c.status === "In Progress") || null);
-      })
-      .catch(() => alive && setCycle(null));
-    return () => {
-      alive = false;
-    };
-  }, [location.pathname]);
+  const [cycles] = useList("cycle");
+  const cycle = (Array.isArray(cycles) ? cycles : []).find((c) => c.status === "In Progress") || null;
 
   if (!cycle) return null;
   const pct = Math.round(cycle.progress_percentage || 0);
@@ -43,6 +30,7 @@ export default function ActiveCycleBadge() {
     <Link
       to={`/cycle/${cycle.id}`}
       aria-label={`Open active cycle ${cycle.name}: ${pct}% done, ${when}`}
+      title={`${cycle.name} · ${pct}% · ${when}`}
       className="inline-flex min-w-0 items-center gap-2 rounded-full border border-ui-border bg-ui-surface py-1 pl-1.5 pr-1.5 text-xs text-ui-text-secondary transition-colors hover:border-ui-text-muted xl:pr-3"
     >
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="shrink-0">
@@ -59,8 +47,12 @@ export default function ActiveCycleBadge() {
           transform="rotate(-90 10 10)"
         />
       </svg>
-      {/* Texto só em telas largas, e encolhe (truncate) antes de alargar o topo. */}
-      <span className="hidden min-w-0 max-w-[16rem] truncate xl:inline">
+      {/* Text only on wide screens, and it shrinks before widening the top bar. It is a single line,
+          cut with "…" (line-clamp); breaking at any letter (break-all) makes the
+          minimum width almost zero and fills the line to the end, so the top bar can
+          shorten this text to keep the tabs centered (Topbar). The full text
+          stays in the title and the aria-label. */}
+      <span className="hidden min-w-0 max-w-[16rem] break-all xl:line-clamp-1">
         <b className="font-medium text-ui-text-primary">{cycle.name}</b> · <span className="num">{pct}%</span> · {when}
       </span>
     </Link>

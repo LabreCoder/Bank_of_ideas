@@ -1,15 +1,15 @@
-"""auth: contas, sessões, tokens, tentativas de login e log de segurança
+"""auth: accounts, sessions, tokens, login attempts and security log
 
-Fase 1A do login (docs/auth/PLANO_AUTH.md, docs/auth/CASOS_DE_USO.md seção 2).
+Login phase 1A (docs/accounts-and-login/03-phased-plan-and-decisions.md, docs/accounts-and-login/01-use-case-specification.md section 2).
 
-Cria só estrutura nova e NÃO altera nenhum dado existente:
-- tabelas app_user, user_session, auth_token, login_attempt, auth_event;
-- idea.created_by_user_id e cycle.owner_user_id (nulas: dados antigos ficam
-  "sem criador" e ciclos antigos ficam "Unassigned");
-- a FK antiga idea.created_by -> owner passa a ON DELETE SET NULL, para não
-  impedir a exclusão de owners antigos (achado R-03).
+Only creates new structure and does NOT change any existing data:
+- tables app_user, user_session, auth_token, login_attempt, auth_event;
+- idea.created_by_user_id and cycle.owner_user_id (nullable: old data is left
+  "without creator" and old cycles are left "Unassigned");
+- the old FK idea.created_by -> owner becomes ON DELETE SET NULL, so it doesn't
+  block deleting old owners (finding R-03).
 
-downgrade() apaga contas, sessões e log de segurança.
+downgrade() deletes accounts, sessions and the security log.
 
 Revision ID: 0004_auth
 Revises: 0003_category_color
@@ -115,7 +115,7 @@ def upgrade() -> None:
     )
     op.create_index("ix_cycle_owner_user_id", "cycle", ["owner_user_id"])
 
-    # R-03: a FK antiga não pode mais bloquear a exclusão de owners.
+    # R-03: the old FK can no longer block deleting owners.
     op.drop_constraint("idea_created_by_fkey", "idea", type_="foreignkey")
     op.create_foreign_key("idea_created_by_fkey", "idea", "owner", ["created_by"], ["id"], ondelete="SET NULL")
 

@@ -5,8 +5,8 @@ import { authApi } from "../../services/auth";
 import { Button, Input, Label } from "../../components/ui";
 import { AuthMessage, AuthShell, PasswordField, clearStoredToken, takeTokenFromHash } from "../../components/auth/AuthShell";
 
-// Aceitar convite (UC-03) e redefinir senha (UC-08) seguem o mesmo fluxo:
-// ler o token do fragmento → conferir (sem consumir) → escolher a senha → entrar.
+// Accepting an invite (UC-03) and resetting a password (UC-08) follow the same flow:
+// read the token from the fragment → check it (without consuming) → choose the password → sign in.
 const COPY = {
   invite: {
     title: "Welcome to Bank of Ideas",
@@ -40,7 +40,7 @@ export default function TokenPasswordPage({ purpose }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    // StrictMode roda o efeito duas vezes: o token é lido só na primeira.
+    // StrictMode runs the effect twice: the token is read only on the first run.
     if (tokenRef.current === null) tokenRef.current = takeTokenFromHash(purpose) || "";
     const token = tokenRef.current;
     if (!token) {

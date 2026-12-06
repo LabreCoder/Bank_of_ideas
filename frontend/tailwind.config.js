@@ -3,16 +3,16 @@ export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
-      // Etapa 2: fonte única (Inter, servida pelo próprio app via @fontsource).
+      // Stage 2: single font (Inter, served by the app itself via @fontsource).
       fontFamily: {
         sans: ['"Inter Variable"', "Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
       },
       colors: {
-        // Cada degrau lê de uma variável CSS (definida em theme-variables.css)
-        // em vez de um hex fixo. Isso é o que permite trocar o tema em
-        // runtime, sem rebuild: o Tailwind gera `rgb(var(--color-accent-600) / 1)`,
-        // e o valor de `--color-accent-600` muda conforme o `data-theme`
-        // atual no <html>, controlado pelo ThemeContext.
+        // Each step reads from a CSS variable (defined in theme-variables.css)
+        // instead of a fixed hex. This is what allows switching the theme at
+        // runtime, without a rebuild: Tailwind generates `rgb(var(--color-accent-600) / 1)`,
+        // and the value of `--color-accent-600` changes according to the current
+        // `data-theme` on <html>, controlled by ThemeContext.
         accent: {
           50: "rgb(var(--color-accent-50) / <alpha-value>)",
           100: "rgb(var(--color-accent-100) / <alpha-value>)",
@@ -37,13 +37,13 @@ export default {
           "feature-text": "rgb(var(--color-ui-feature-text) / <alpha-value>)",
           "feature-muted": "rgb(var(--color-ui-feature-muted) / <alpha-value>)",
           input: "rgb(var(--color-ui-input) / <alpha-value>)",
-          // Destaque legível nos dois modos (text-ui-accent, bg-ui-accent-soft).
+          // Readable highlight in both modes (text-ui-accent, bg-ui-accent-soft).
           accent: "rgb(var(--color-ui-accent) / <alpha-value>)",
           "accent-strong": "rgb(var(--color-ui-accent-strong) / <alpha-value>)",
           "accent-soft": "rgb(var(--color-ui-accent-soft) / <alpha-value>)",
         },
-        // Tons de status (D04): bg-status-blue-bg, text-status-blue-fg,
-        // border-status-blue-border... valores em theme-variables.css.
+        // Status tones (D04): bg-status-blue-bg, text-status-blue-fg,
+        // border-status-blue-border... values in theme-variables.css.
         status: Object.fromEntries(
           ["neutral", "blue", "purple", "indigo", "amber", "emerald", "rose", "red"].flatMap(
             (tone) =>
@@ -53,6 +53,21 @@ export default {
               ])
           )
         ),
+      },
+      // Page transition: each screen enters with a short fade-in (animate-fade-in
+      // on the root of each page and on the create/detail panels). The class was already
+      // used in Ideas and Planning, but the animation had never been defined.
+      // Opacity only, no transform: a transform would make "fixed" drawers and modals
+      // inside the page position themselves wrongly during the animation.
+      // The system's "Reduce motion" turns it off (index.css).
+      keyframes: {
+        "fade-in": {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
+      },
+      animation: {
+        "fade-in": "fade-in 220ms ease-out",
       },
     },
   },

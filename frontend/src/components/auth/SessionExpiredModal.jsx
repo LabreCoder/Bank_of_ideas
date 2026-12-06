@@ -6,10 +6,10 @@ import { useDialogFocus } from "../../hooks/useDialogFocus";
 import { Button, Card, Input, Label } from "../ui";
 import { AuthMessage, PasswordField } from "./AuthShell";
 
-// UC-06: a sessão venceu no meio do uso. O modal abre por cima da página (que
-// continua montada, com o que estava digitado). Entrou de novo com a mesma conta
-// → fecha e a pessoa repete o "Save". Entrou com outra conta → recarrega no
-// Dashboard (o que estava na tela era da conta anterior). Fechou → /login.
+// UC-06: the session expired mid-use. The modal opens over the page (which
+// stays mounted, with whatever was typed). Signed in again with the same account
+// → closes and the person repeats the "Save". Signed in with another account → reloads on
+// the Dashboard (what was on screen belonged to the previous account). Closed → /login.
 export default function SessionExpiredModal() {
   const { sessionExpired, lastEmail, user, signIn, signOut } = useAuth();
   if (!sessionExpired) return null;

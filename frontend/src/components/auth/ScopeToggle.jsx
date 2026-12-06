@@ -1,9 +1,9 @@
 import { useAuth } from "../../context/AuthContext";
 
-// UC-16: só para admin, "Show: Everyone / Only mine". A escolha vale para Ideas,
-// Planning, Cycles e Dashboard ao mesmo tempo (fica lembrada neste navegador);
-// trocar remonta a página e as listas são buscadas de novo (MainLayout).
-// Para member não aparece: ele sempre vê só o que é seu.
+// UC-16: admin only, "Show: Everyone / Only mine". The choice applies to Ideas,
+// Planning, Cycles and Dashboard at once (it is remembered in this browser);
+// switching remounts the page and the lists are fetched again (MainLayout).
+// It does not appear for members: they always see only their own.
 export default function ScopeToggle({ className = "" }) {
   const { isAdmin, scope, setScope } = useAuth();
   if (!isAdmin) return null;
@@ -12,7 +12,7 @@ export default function ScopeToggle({ className = "" }) {
     { id: "mine", label: "Only mine" },
   ];
   return (
-    <div className={`flex shrink-0 items-center gap-2 text-sm ${className}`}>
+    <div className={`flex shrink-0 items-center gap-2 text-sm ${className}`} data-tour="scope-toggle">
       <span className="text-ui-text-muted" id="scope-toggle-label">
         Show:
       </span>

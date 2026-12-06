@@ -1,194 +1,116 @@
-"""Tour de boas-vindas (v1): progresso por conta e "fatos" calculados dos dados.
+"""Guided tours: one platform tour and a short one per area.
 
-docs/onboarding/PLANO_TOUR.md e ESPECIFICACAO_TOUR.md (§3, §4). Regras da v1:
-- os fatos olham só o que é da própria pessoa (mesmo admin com "Everyone");
-- um passo visto feito pelos dados fica "done" para sempre (não reabre se a pessoa
-  apagar o planning depois — achado RT-02 da revisão);
-- passo que depende de outro aparece como "blocked" com o motivo, e pode ser pulado;
-- o total conta só os passos que valem para a pessoa.
+docs/tours-and-help/04-plan-and-execution.md §9. Rules:
+- the tours don't look at the person's data: with an empty or full database, the steps are
+  the same and none marks itself;
+- the person opens any tour whenever they want (Settings → Tours or the user menu),
+  goes forward, back, jumps to any step and closes it; "Resume tour" goes back to the step
+  where they stopped;
+- no tour goes beyond 9 steps (so it isn't tiring);
+- stores only: welcome seen, tour open, current tour and step.
 """
 from typing import Dict, List, Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import exists, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from models.category import Category
-from models.checklist import PlanningChecklistItem
-from models.cycle import Cycle, cycle_planning
-from models.idea import Idea
 from models.onboarding import UserOnboarding
-from models.planning import Planning
 from models.user import AppUser
 from services import auth_service
 from services import visibility as vis
 
-# kind: "do" conclui por fato dos dados; "read" e "confirm" concluem por botão
-# ("Got it" / "Keep as is"); "confirm" também pode concluir por fato (T-08).
-STEPS: Dict[str, dict] = {
-    "T-01": {"kind": "do", "fact": "has_idea"},
-    "T-02": {"kind": "do", "fact": "has_planned_idea", "requires": ("has_idea", "Create an idea first.")},
-    "T-03": {"kind": "do", "fact": "owns_cycle_with_planning", "requires": ("has_planning", "Create a planning first.")},
-    "T-04": {"kind": "read"},
-    "T-05": {
-        "kind": "do",
-        "fact": "has_categorized_idea",
-        "requires": ("has_idea", "Create an idea first."),
-        "applies": ("categories_exist", "No categories yet. Only admins can add them."),
-    },
-    "T-06": {"kind": "do", "fact": "categories_exist"},
-    "T-07": {"kind": "confirm"},
-    "T-08": {"kind": "confirm", "fact": "has_other_accounts"},
-    "T-09": {"kind": "read"},
+# Steps of each tour. "admin_only" stays out of the member's sequence.
+_TOURS = {
+    # Overview: where each area is and the idea → planning → cycle flow.
+    "platform": ["P-01", "P-02", "P-03", "P-04", "P-05", "P-06", "P-07", "P-08", "P-09"],
+    "dashboard": ["D-01", "D-02", "D-03", "D-04", "D-05", "D-06"],
+    "ideas": ["I-01", "I-02", "I-03", "I-04", "I-05"],
+    "planning": ["L-01", "L-02", "L-03", "L-04", "L-05", "L-06"],
+    "cycles": ["C-01", "C-02", "C-03", "C-04"],
+    "settings": ["S-01", "S-02", "S-03", "S-04", "S-05", "S-06", "S-07"],
 }
-MEMBER_SEQUENCE = ["T-01", "T-02", "T-03", "T-04", "T-05", "T-07"]
-ADMIN_SEQUENCE = ["T-01", "T-02", "T-03", "T-04", "T-06", "T-07", "T-08", "T-09"]
-MARKS = ("done", "skipped")
+# P-03: "Everyone / Only mine" (only admins see it). S-05 and S-06: Users and Owners tabs.
+ADMIN_ONLY = {"P-03", "S-05", "S-06"}
+MAX_STEPS = 9
 
 
-def sequence_for(user: AppUser) -> List[str]:
-    return ADMIN_SEQUENCE if vis.is_admin(user) else MEMBER_SEQUENCE
+def tours_for(user: AppUser) -> Dict[str, List[str]]:
+    admin = vis.is_admin(user)
+    return {tour: [s for s in steps if admin or s not in ADMIN_ONLY] for tour, steps in _TOURS.items()}
 
 
-def compute_facts(db: Session, user: AppUser) -> Dict[str, bool]:
-    """Consultas EXISTS sobre os dados da própria pessoa."""
-    mine = vis.mine_idea_clause(user)
-    my_plannings = select(Planning.id).join(Idea, Idea.id == Planning.idea_id).where(mine)
+def _row(db: Session, user: AppUser) -> Optional[UserOnboarding]:
+    return db.query(UserOnboarding).filter(UserOnboarding.user_id == user.id).first()
 
-    def ask(stmt) -> bool:
-        return bool(db.execute(select(stmt)).scalar())
 
+def _view(user: AppUser, row: Optional[UserOnboarding]) -> dict:
+    tours = tours_for(user)
+    tour = row.current_tour if row is not None else None
+    step = row.current_step if row is not None else None
+    if tour not in tours:
+        # No tour (or an old tour that no longer exists): nothing in progress.
+        tour, step = None, None
+    elif step not in tours[tour]:
+        # Step from another role (the account changed from admin to member, for example): restarts the tour.
+        step = None
     return {
-        "has_idea": ask(exists().where(mine)),
-        "has_planning": ask(my_plannings.exists()),
-        "has_planned_idea": ask(
-            exists().where(PlanningChecklistItem.planning_id.in_(my_plannings))
-        ),
-        "owns_cycle_with_planning": ask(
-            select(cycle_planning.c.cycle_id)
-            .join(Cycle, Cycle.id == cycle_planning.c.cycle_id)
-            .where(Cycle.owner_user_id == user.id)
-            .exists()
-        ),
-        "has_categorized_idea": ask(exists().where(mine, Idea.category_id.isnot(None))),
-        "categories_exist": ask(select(Category.id).exists()),
-        "has_other_accounts": ask(exists().where(AppUser.id != user.id)),
-    }
-
-
-def _row(db: Session, user: AppUser, lock: bool = False) -> Optional[UserOnboarding]:
-    q = db.query(UserOnboarding).filter(UserOnboarding.user_id == user.id)
-    if lock:
-        # populate_existing: recarrega do banco (a cópia em memória pode estar velha — revisão, achado 7).
-        q = q.with_for_update().populate_existing()
-    return q.first()
-
-
-def _ensure_row(db: Session, user: AppUser) -> UserOnboarding:
-    """Cria a linha se não existir (duas abas ao mesmo tempo não colidem) e a trava."""
-    db.execute(insert(UserOnboarding).values(user_id=user.id).on_conflict_do_nothing(index_elements=["user_id"]))
-    db.flush()
-    return _row(db, user, lock=True)
-
-
-def _view(user: AppUser, row: Optional[UserOnboarding], facts: Dict[str, bool]) -> dict:
-    marks = dict(row.steps) if row is not None else {}
-    items = []
-    for step_id in sequence_for(user):
-        spec = STEPS[step_id]
-        mark = marks.get(step_id)
-        applies = spec.get("applies")
-        requires = spec.get("requires")
-        reason = None
-        if mark in MARKS:
-            state = mark
-        elif applies and not facts.get(applies[0]):
-            state, reason = "not_applicable", applies[1]
-        elif requires and not facts.get(requires[0]):
-            state, reason = "blocked", requires[1]
-        else:
-            state = "todo"
-        items.append({"id": step_id, "kind": spec["kind"], "state": state, "reason": reason})
-    counted = [i for i in items if i["state"] != "not_applicable"]
-    resolved = [i for i in counted if i["state"] in MARKS]
-    return {
-        "status": row.status if row is not None else "new",
-        "welcome_seen": bool(row is not None and row.welcome_seen_at is not None),
-        "checklist_hidden": bool(row is not None and row.checklist_hidden),
         "role": user.role,
-        "steps": items,
-        "done": sum(1 for i in counted if i["state"] == "done"),
-        "resolved": len(resolved),
-        "total": len(counted),
-        "all_resolved": len(counted) > 0 and len(resolved) == len(counted),
-        "facts": facts,
+        "welcome_seen": bool(row is not None and row.welcome_seen_at is not None),
+        "active": bool(row is not None and row.active and tour is not None),
+        "current_tour": tour,
+        "current_step": step,
+        "tours": tours,
     }
-
-
-def _record_facts(db: Session, user: AppUser, facts: Dict[str, bool], row: Optional[UserOnboarding]) -> Optional[UserOnboarding]:
-    """Grava "done" nos passos cujo fato acabou de ser visto (passo não reabre depois)."""
-    marks = dict(row.steps) if row is not None else {}
-    new_done = [
-        step_id
-        for step_id in sequence_for(user)
-        if STEPS[step_id].get("fact") and facts.get(STEPS[step_id]["fact"]) and marks.get(step_id) != "done"
-    ]
-    if not new_done:
-        return row
-    row = _ensure_row(db, user)
-    merged = dict(row.steps)
-    for step_id in new_done:
-        merged[step_id] = "done"
-    row.steps = merged
-    row.updated_at = auth_service.utcnow()
-    db.commit()
-    db.refresh(row)
-    return row
 
 
 def get_onboarding(db: Session, user: AppUser) -> dict:
-    facts = compute_facts(db, user)
-    row = _record_facts(db, user, facts, _row(db, user))
-    return _view(user, row, facts)
+    return _view(user, _row(db, user))
 
 
-def update_onboarding(
-    db: Session,
-    user: AppUser,
-    status_value: Optional[str] = None,
-    welcome_seen: Optional[bool] = None,
-    checklist_hidden: Optional[bool] = None,
-    steps: Optional[Dict[str, str]] = None,
-    restart: bool = False,
-) -> dict:
-    """Mescla só o que veio (duas abas não apagam as marcas uma da outra)."""
-    if steps:
-        invalid = [k for k, v in steps.items() if k not in STEPS or v not in ("done", "skipped", "todo")]
-        if invalid:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                                detail=f"Unknown tour step or value: {', '.join(sorted(invalid))}")
-    row = _ensure_row(db, user)
+def _invalid(detail: str) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail)
+
+
+def update_onboarding(db: Session, user: AppUser, fields: dict) -> dict:
+    """`fields` carries only what the screen sent (two tabs: the last write wins)."""
+    tours = tours_for(user)
+    # Creates the row if it doesn't exist; two tabs at the same time don't collide.
+    db.execute(insert(UserOnboarding).values(user_id=user.id).on_conflict_do_nothing(index_elements=["user_id"]))
+    db.flush()
+    row = db.query(UserOnboarding).filter(UserOnboarding.user_id == user.id).with_for_update().populate_existing().one()
+
+    if "current_tour" in fields:
+        tour = fields["current_tour"]
+        if tour is not None and tour not in tours:
+            db.rollback()
+            raise _invalid(f"Unknown tour: {tour}")
+    else:
+        # A stored tour that no longer exists (renamed/removed) or that the account
+        # no longer has: counts as "none", as in _view. Before, even closing the
+        # tour (PUT {"active": false}) gave 422 and the person was stuck.
+        tour = row.current_tour if row.current_tour in tours else None
+        if tour is None and row.current_tour is not None:
+            row.current_tour = None
+            row.current_step = None
+    step = fields.get("current_step")
+    if step is not None and (tour is None or step not in tours[tour]):
+        db.rollback()
+        raise _invalid(f"Unknown step for this tour and account: {step}")
+
     now = auth_service.utcnow()
-    if restart:
-        # Recomeça: limpa as marcas (os fatos são regravados na leitura), volta a mostrar a lista.
-        row.steps = {}
-        row.status = "running"
-        row.checklist_hidden = False
-    if status_value is not None:
-        row.status = status_value
-    if welcome_seen:
+    if fields.get("welcome_seen"):
         row.welcome_seen_at = row.welcome_seen_at or now
-    if checklist_hidden is not None:
-        row.checklist_hidden = checklist_hidden
-    if steps:
-        merged = dict(row.steps)
-        for step_id, value in steps.items():
-            if value == "todo":
-                merged.pop(step_id, None)
-            else:
-                merged[step_id] = value
-        row.steps = merged
+    if fields.get("active") is not None:
+        row.active = fields["active"]
+    if "current_tour" in fields:
+        row.current_tour = tour
+        if "current_step" not in fields:
+            # Switched tour without saying the step: starts from the first one.
+            row.current_step = None
+    if "current_step" in fields:
+        row.current_step = step
     row.updated_at = now
     db.commit()
-    return get_onboarding(db, user)
+    db.refresh(row)
+    return _view(user, row)

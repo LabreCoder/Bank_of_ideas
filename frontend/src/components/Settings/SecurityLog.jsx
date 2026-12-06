@@ -3,12 +3,12 @@ import { usersApi } from "../../services/users";
 import { Button } from "../ui";
 import { formatDateTime, roleLabel } from "./accountFormat";
 
-// "Security log" (US-17, SEC-10): só leitura. Não há editar nem excluir, de
-// propósito, e a tela diz isso. Nunca mostra token, hash ou senha (a API nem
-// os devolve).
+// "Security log" (US-17, SEC-10): read-only. There is no edit or delete, on
+// purpose, and the screen says so. Never shows token, hash or password (the API doesn't
+// even return them).
 
 const PAGE = 100;
-const MAX = 500; // limite da API (/auth-events/?limit ≤ 500)
+const MAX = 500; // API limit (/auth-events/?limit ≤ 500)
 
 const EVENT_LABELS = {
   admin_created: "Admin account created",
@@ -45,7 +45,7 @@ function actorLabel(actor) {
   return actor || "—";
 }
 
-// Resumo curto dos detalhes que ajudam a ler o evento (antes → depois).
+// Short summary of the details that help read the event (before → after).
 function detailText(entry) {
   const d = entry.details;
   if (!d || typeof d !== "object") return null;

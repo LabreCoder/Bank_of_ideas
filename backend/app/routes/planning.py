@@ -1,4 +1,4 @@
-# Cria os caminhos de URL (endpoints) que o frontend vai acessar para gerenciar plannings e checklists.
+# Creates the URL paths (endpoints) the frontend calls to manage plannings and checklists.
 from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
@@ -7,14 +7,13 @@ from auth_deps import current_user
 from database.connection import get_db
 from models.user import AppUser
 from schemas.planning import PlanningCreate, PlanningUpdate, PlanningResponse
-from schemas.checklist import ChecklistItemCreate, ChecklistItemUpdate
 from services import planning_service
 
 router = APIRouter(prefix="/planning", tags=["Planning"])
 
 
 @router.get("/", response_model=List[PlanningResponse])
-@router.get("/plannings", response_model=List[PlanningResponse], deprecated=True)  # alias antigo (B09)
+@router.get("/plannings", response_model=List[PlanningResponse], deprecated=True)  # legacy alias (B09)
 def list_planning(
     scope: Optional[Literal["all", "mine"]] = Query(default=None, description="Admins only: 'mine' shows only your own items"),
     user: AppUser = Depends(current_user),

@@ -22,16 +22,16 @@ function SearchIcon() {
 }
 
 /**
- * Filtros padrão (Ideas, Planning, Cycles) — Etapa 2, como no protótipo:
- * sem caixa em volta; pílulas compactas (que quebram linha, nunca rolam para
- * o lado) e uma linha de busca + controles em texto pequeno.
+ * Standard filters (Ideas, Planning, Cycles) — Stage 2, as in the prototype:
+ * no box around them; compact pills (which wrap, never scroll
+ * sideways) and a row with search + controls in small text.
  *
  * Props:
  * - tabs: { items: [{ value, label, count, icon? }], active, onChange(value), label? }
  * - search: { value, onChange(value), placeholder, label }
- * - children: controles extras da página (selects, toggle, popover...)
- * - chips: [{ key, label, onRemove }] dos filtros ativos
- * - activeCount: nº de filtros fora do padrão (0 esconde "Clear filters")
+ * - children: extra page controls (selects, toggle, popover...)
+ * - chips: [{ key, label, onRemove }] of the active filters
+ * - activeCount: number of non-default filters (0 hides "Clear filters")
  * - onClear
  */
 export default function FilterBar({

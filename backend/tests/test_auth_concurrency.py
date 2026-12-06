@@ -1,5 +1,5 @@
-"""Login, fase 1A: critérios "ao mesmo tempo" (US-08, US-11, US-13) com requisições
-realmente simultâneas (threads + barreira, cada uma com a própria conexão)."""
+"""Login, phase 1A: "at the same time" criteria (US-08, US-11, US-13) with truly
+simultaneous requests (threads + barrier, each with its own connection)."""
 import threading
 
 from fastapi import HTTPException
@@ -54,7 +54,7 @@ def test_parallel_logins_cannot_bypass_lockout(member):
     finally:
         close_clients(clients)
     details = [r.json()["detail"] for r in results]
-    # Só 5 senhas chegam a ser testadas; as outras já esbarram no bloqueio.
+    # Only 5 passwords actually get checked; the others already hit the lockout.
     assert details.count("Incorrect email or password.") == 5
     assert details.count(auth.MSG_LOCKED) == 5
 
@@ -74,8 +74,8 @@ def test_same_token_submitted_twice_at_the_same_time(admin_client, member):
 
 
 def test_two_admins_demoting_each_other_at_the_same_time(admin_client, admin_user, member):
-    """A e B são os únicos admins; A rebaixa B e B rebaixa A no mesmo instante:
-    uma ação vence, a outra recebe a trava do último admin."""
+    """A and B are the only admins; A demotes B and B demotes A at the same instant:
+    one action wins, the other gets the last-admin lock."""
     member_data, _ = member
     admin_client.put(f"/users/{member_data['id']}", json={"role": "admin"})
 
@@ -92,7 +92,7 @@ def test_two_admins_demoting_each_other_at_the_same_time(admin_client, admin_use
         finally:
             db.close()
 
-    for _ in range(3):  # repete para não depender de quem chega primeiro
+    for _ in range(3):  # repeat so it doesn't depend on who arrives first
         results = run_together([
             lambda: demote(admin_user.id, member_data["id"]),
             lambda: demote(member_data["id"], admin_user.id),
@@ -101,7 +101,7 @@ def test_two_admins_demoting_each_other_at_the_same_time(admin_client, admin_use
         with SessionLocal() as db:
             admins = db.query(AppUser).filter(AppUser.role == "admin").all()
             assert len(admins) == 1
-            # Devolve o papel a quem perdeu, para a próxima rodada.
+            # Give the role back to whoever lost, for the next round.
             loser = member_data["id"] if admins[0].id == admin_user.id else admin_user.id
             db.get(AppUser, loser).role = "admin"
             db.commit()
@@ -129,4 +129,4 @@ def test_double_click_create_reset_link(admin_client, member):
         ]
     finally:
         close_clients([checker])
-    assert len(valid) == 1  # só o último link gerado vale
+    assert len(valid) == 1  # only the last generated link is valid

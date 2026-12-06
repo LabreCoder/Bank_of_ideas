@@ -1,7 +1,7 @@
-// Estilos de status de ideia (D07) — fonte única, junto com os de planning
-// (utils/planningStatus.js). Antes, "In Planning" era âmbar no IdeaCard e
-// índigo no IdeaDetailPanel. Índigo evita confundir com o âmbar de
-// "In Development" (status de planning).
+// Idea status styles (D07) — single source, together with the planning ones
+// (utils/planningStatus.js). Before, "In Planning" was amber in IdeaCard and
+// indigo in IdeaDetailPanel. Indigo avoids confusion with the amber of
+// "In Development" (a planning status).
 export { STATUS_FALLBACK_STYLE } from "./planningStatus.js";
 
 export const IDEA_STATUS_STYLES = {

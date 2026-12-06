@@ -14,8 +14,8 @@ from schemas.checklist import (
 
 
 def _check_date_order(model):
-    # Quando as duas datas vêm no payload. No update, a comparação com o valor
-    # já gravado (quando só uma vem) é feita em planning_service.update_planning.
+    # When both dates come in the payload. On update, the comparison with the value
+    # already stored (when only one comes) is done in planning_service.update_planning.
     if model.start_date and model.due_date and model.due_date < model.start_date:
         raise ValueError("due_date cannot be earlier than start_date")
     return model
@@ -52,7 +52,7 @@ class PlanningUpdate(BaseModel):
     checklist_items: Optional[List[ChecklistItemUpdate]] = None
 
     normalize_dates = field_validator("start_date", "due_date", mode="before")(_empty_date_to_none)
-    # status é NOT NULL no banco: null explícito -> 422 (omitir mantém o atual).
+    # status is NOT NULL in the database: explicit null -> 422 (omitting keeps the current one).
     _status_not_null = field_validator("status")(reject_null)
     _date_order = model_validator(mode="after")(_check_date_order)
 

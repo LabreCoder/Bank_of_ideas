@@ -1,18 +1,18 @@
-# E03 — Perfil de produção.
+# E03 — Production profile.
 #
 #   docker compose -f docker-compose.prod.yml up -d --build
-#   -> app em http://127.0.0.1:8080 (mude WEB_BIND/WEB_PORT no .env)
+#   -> app at http://127.0.0.1:8080 (change WEB_BIND/WEB_PORT in .env)
 #
-# Diferenças em relação ao docker-compose.yml (desenvolvimento):
-# - frontend: build estático servido por nginx (sem Vite dev server, sem hot reload);
-# - api: sem --reload, com workers, sem bind mounts e sem pytest na imagem;
-# - db: nenhuma porta publicada (só a API acessa, pela rede interna);
-# - projeto, containers e VOLUME DO BANCO próprios (bank_of_ideas_prod_*):
-#   o banco de produção não se mistura com o de desenvolvimento.
+# Differences from docker-compose.yml (development):
+# - frontend: static build served by nginx (no Vite dev server, no hot reload);
+# - api: no --reload, with workers, no bind mounts and no pytest in the image;
+# - db: no published port (only the API reaches it, via the internal network);
+# - its own project, containers and DATABASE VOLUME (bank_of_ideas_prod_*):
+#   the production database never mixes with the development one.
 #
-# ATENÇÃO: a API ainda não tem autenticação. Publicar a porta para a rede
-# (WEB_BIND=0.0.0.0) deixa qualquer pessoa que alcance a máquina ler e alterar
-# os dados. Faça isso só em rede confiável, ou depois de existir autenticação.
+# WARNING: the API requires login (phase 1B), but the production configuration is still
+# pending (phase 1D: APP_ENV, APP_ORIGIN, AUTH_SECRET_KEY and real IP behind nginx).
+# Only publish the port to the network (WEB_BIND=0.0.0.0) after that.
 name: bank_of_ideas_prod
 
 services:
@@ -46,7 +46,7 @@ services:
       DB_PORT: "5432"
       UVICORN_RELOAD: "false"
       UVICORN_WORKERS: ${UVICORN_WORKERS:-2}
-      # O navegador fala com o nginx (mesma origem); CORS só para chamadas diretas.
+      # The browser talks to nginx (same origin); CORS only for direct calls.
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
     depends_on:
       db:

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-// Precisa bater exatamente com os blocos [data-theme="..."] definidos em theme-variables.css.
+// Must match exactly the [data-theme="..."] blocks defined in theme-variables.css.
 export const AVAILABLE_THEMES = [
   { id: "cyan", label: "Cyan" },
   { id: "indigo", label: "Blue" },
@@ -14,8 +14,8 @@ export const AVAILABLE_THEMES = [
   { id: "stone", label: "Stone" },
 ];
 
-// Tamanho do texto da interface (acessibilidade). Precisa bater com os
-// seletores html[data-text-size="..."] em index.css.
+// Interface text size (accessibility). Must match the
+// html[data-text-size="..."] selectors in index.css.
 export const TEXT_SIZES = [
   { id: "default", label: "Default" },
   { id: "large", label: "Large" },
@@ -29,8 +29,8 @@ const DEFAULT_THEME = "cyan";
 const DEFAULT_MODE = "dark";
 const DEFAULT_TEXT_SIZE = "default";
 
-// localStorage pode lançar exceção (modo privado, armazenamento bloqueado).
-// Nesses casos a preferência só não persiste — a interface não quebra.
+// localStorage may throw (private mode, blocked storage).
+// In those cases the preference just doesn't persist — the interface doesn't break.
 function readStorage(key) {
   try {
     return localStorage.getItem(key);
@@ -43,7 +43,7 @@ function writeStorage(key, value) {
   try {
     localStorage.setItem(key, value);
   } catch {
-    // ignora: preferência fica só na sessão atual
+    // ignore: the preference stays only in the current session
   }
 }
 
@@ -53,8 +53,8 @@ const isTextSize = (id) => TEXT_SIZES.some((s) => s.id === id);
 const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
-  // Valores salvos são validados: um tema removido ou valor corrompido no
-  // storage cai no padrão em vez de deixar a página sem cor de destaque.
+  // Saved values are validated: a removed theme or a corrupted value in
+  // storage falls back to the default instead of leaving the page without an accent color.
   const [theme, setThemeState] = useState(() => {
     const stored = readStorage(STORAGE_KEY);
     return isTheme(stored) ? stored : DEFAULT_THEME;

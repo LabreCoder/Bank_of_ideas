@@ -3,10 +3,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 const MARGIN = 16;
 const MAX_WIDTH = 288;
 
-// M5 — ajuda (?) em pontos-chave (ESPECIFICACAO_TOUR.md §2.5). Padrão "disclosure":
-// abre ao clicar (não ao passar o mouse); Esc, clique fora ou rolar a página fecham.
-// O painel é posicionado em relação à tela (fixed), sempre dentro dela, para não
-// criar rolagem lateral em 320px (RT-17 e auditoria da v1).
+// M5 — help (?) at key points (docs/tours-and-help/02-specification.md §2.5). "Disclosure" pattern:
+// opens on click (not on hover); Esc, an outside click or scrolling the page close it.
+// The panel is positioned relative to the viewport (fixed), always inside it, so it doesn't
+// create horizontal scrolling at 320px (RT-17 and the v1 audit).
 export default function HelpTip({ label, children }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
@@ -20,7 +20,7 @@ export default function HelpTip({ label, children }) {
     const vw = window.innerWidth;
     const width = Math.min(MAX_WIDTH, vw - 2 * MARGIN);
     const left = Math.max(MARGIN, Math.min(r.left, vw - width - MARGIN));
-    // Perto do pé da tela (ou da barra de baixo no celular), abre para cima.
+    // Near the bottom of the screen (or the bottom bar on mobile), it opens upward.
     const vh = window.innerHeight;
     const openUp = r.bottom + 180 > vh - 72;
     setPos(openUp ? { bottom: vh - r.top + 8, left, width } : { top: r.bottom + 8, left, width });
@@ -60,7 +60,7 @@ export default function HelpTip({ label, children }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={(e) => {
-          // Dentro de um link/linha clicável, o (?) não dispara a navegação.
+          // Inside a link/clickable row, the (?) doesn't trigger navigation.
           e.preventDefault();
           e.stopPropagation();
           setOpen((v) => !v);

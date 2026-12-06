@@ -1,7 +1,7 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { cycleApi } from "../../services/cycle";
-import { usersApi } from "../../services/users";
+import { useList } from "../../services/queries";
 import { useAuth } from "../../context/AuthContext";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import CycleProgressRing from "./CycleProgressRing";
@@ -28,8 +28,8 @@ function planningName(p) {
   return p.idea?.name || `Planning #${p.id}`;
 }
 
-// Cartão de um planning vinculado: link, prazo, checklist e "Unbind".
-// readOnly (ciclo alheio, UC-19): a ação vira "Remove my planning from this cycle".
+// Card of a bound planning: link, deadline, checklist and "Unbind".
+// readOnly (someone else's cycle, UC-19): the action becomes "Remove my planning from this cycle".
 function BoundPlanning({ planning, onUnbind, disabled, readOnly }) {
   const stage = stageFromPlanningStatus(planning.status);
   const items = planning.checklist_items ?? [];
@@ -84,11 +84,11 @@ export default function CycleDetailPage({
   onDeleted,
 }) {
   const navigate = useNavigate();
-  const fieldId = useId(); // liga <label htmlFor> aos campos
+  const fieldId = useId(); // links <label htmlFor> to the fields
   const { isAdmin } = useAuth();
 
-  // UC-19: ciclo de outra pessoa com planning meu → só leitura; só dá para
-  // tirar os próprios plannings dele.
+  // UC-19: someone else's cycle with my planning → read-only; I can only
+  // remove my own plannings from it.
   const readOnly = cycle.can_edit === false;
   const hiddenCount = cycle.hidden_plannings || 0;
 
@@ -98,8 +98,15 @@ export default function CycleDetailPage({
   const [dueDate, setDueDate] = useState(cycle.due_date || "");
   // Admin: "Cycle owner" ("" = Unassigned).
   const [ownerId, setOwnerId] = useState(cycle.owner_user_id == null ? "" : String(cycle.owner_user_id));
-  const [users, setUsers] = useState(null);
-  const [usersError, setUsersError] = useState(null);
+  // Accounts for the "Cycle owner" selector (admin only): the same cached list that
+  // Settings → Users uses (services/queries.js). null = still loading.
+  const [, , usersQuery] = useList("users", { enabled: isAdmin });
+  const users = usersQuery.data
+    ? Array.isArray(usersQuery.data)
+      ? usersQuery.data
+      : usersQuery.data.items ?? []
+    : null;
+  const usersError = usersQuery.error ? usersQuery.error.message || "Failed to load users." : null;
 
   const [selectedPlanningId, setSelectedPlanningId] = useState("");
   const [saving, setSaving] = useState(false);
@@ -109,11 +116,11 @@ export default function CycleDetailPage({
   const [conflictPrompt, setConflictPrompt] = useState(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [savedRecently, setSavedRecently] = useState(false);
-  const [removingMine, setRemovingMine] = useState(null); // planning a tirar (ciclo alheio)
+  const [removingMine, setRemovingMine] = useState(null); // planning to remove (someone else's cycle)
   const [confirmingRemoveHidden, setConfirmingRemoveHidden] = useState(false);
 
-  // Troca de ciclo (outra URL): recomeça o rascunho. Vincular/desvincular
-  // atualiza `cycle` mas não deve apagar o que o usuário está digitando.
+  // Cycle change (another URL): restart the draft. Binding/unbinding
+  // updates `cycle` but must not erase what the user is typing.
   useEffect(() => {
     setName(cycle.name);
     setDescription(cycle.description || "");
@@ -131,22 +138,30 @@ export default function CycleDetailPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cycle.id]);
 
-  // Lista de contas para o seletor "Cycle owner" (só admin).
+  // The same cycle updated (bind, list updated in the background by the cache, another
+  // tab): only the fields the person hasn't touched follow the server. Before, the
+  // background update left the screen "unsaved" and Save rewrote old
+  // values (review of 2026-12-06).
+  const lastServer = useRef(null);
   useEffect(() => {
-    if (!isAdmin) return undefined;
-    let cancelled = false;
-    usersApi
-      .list()
-      .then((data) => {
-        if (!cancelled) setUsers(Array.isArray(data) ? data : data?.items ?? []);
-      })
-      .catch((err) => {
-        if (!cancelled) setUsersError(err.message || "Failed to load users.");
-      });
-    return () => {
-      cancelled = true;
+    const next = {
+      id: cycle.id,
+      name: cycle.name,
+      description: cycle.description || "",
+      startDate: cycle.start_date || "",
+      dueDate: cycle.due_date || "",
+      ownerId: cycle.owner_user_id == null ? "" : String(cycle.owner_user_id),
     };
-  }, [isAdmin]);
+    const prev = lastServer.current;
+    lastServer.current = next;
+    if (!prev || prev.id !== next.id) return; // another cycle: the effect above restarts everything
+    const follow = (key) => (current) => (current === prev[key] ? next[key] : current);
+    setName(follow("name"));
+    setDescription(follow("description"));
+    setStartDate(follow("startDate"));
+    setDueDate(follow("dueDate"));
+    setOwnerId(follow("ownerId"));
+  }, [cycle]);
 
   const ownerChanged = isAdmin && ownerId !== (cycle.owner_user_id == null ? "" : String(cycle.owner_user_id));
 
@@ -160,8 +175,8 @@ export default function CycleDetailPage({
 
   const { allowNextNavigation, leaveDialog } = useUnsavedChangesGuard(dirty);
 
-  // D09: um único "Save" envia nome, descrição, início e fim (e o dono, se o
-  // admin mudou). O backend valida tudo junto e não salva nada se houver conflito (409).
+  // D09: a single "Save" sends name, description, start and end (and the owner, if the
+  // admin changed it). The backend validates everything together and saves nothing on conflict (409).
   const handleSave = async () => {
     if (!name.trim()) {
       setError("Name is required.");
@@ -191,7 +206,7 @@ export default function CycleDetailPage({
       setOwnerId(updated.owner_user_id == null ? "" : String(updated.owner_user_id));
       setSavedRecently(true);
     } catch (err) {
-      // 409: as novas datas deixam plannings vinculados fora do período.
+      // 409: the new dates leave bound plannings outside the period.
       if (err.status === 409 && err.detail?.conflicts) {
         setConflictPrompt(err.detail.conflicts);
       } else {
@@ -216,8 +231,8 @@ export default function CycleDetailPage({
       if (err.status === 422 && err.detail?.requires_confirmation) {
         setConfirmationPrompt(err.detail);
       } else if (err.status === 409) {
-        // Conflito de data → "Edit planning". O 409 "This planning isn't visible
-        // to the cycle owner." não tem o que editar no planning: só a mensagem.
+        // Date conflict → "Edit planning". The 409 "This planning isn't visible
+        // to the cycle owner." has nothing to edit in the planning: only the message.
         const conflictId = err.detail?.conflicts?.[0]?.planning_id;
         setBindConflict({
           message: err.message,
@@ -244,8 +259,8 @@ export default function CycleDetailPage({
     }
   };
 
-  // Ciclo alheio: "Remove my planning from this cycle". Sem nenhum planning
-  // meu sobrando, o ciclo deixa de aparecer para mim → volta para a lista.
+  // Someone else's cycle: "Remove my planning from this cycle". With none of my
+  // plannings left, the cycle no longer appears to me → back to the list.
   const handleRemoveMine = async () => {
     if (!removingMine) return;
     setSaving(true);
@@ -255,7 +270,7 @@ export default function CycleDetailPage({
       setRemovingMine(null);
       if ((updated.plannings ?? []).length === 0) {
         onDeleted(cycle.id);
-        navigate("/cycle");
+        navigate("/cycle", { replace: true });
         return;
       }
       onUpdated(updated);
@@ -286,10 +301,10 @@ export default function CycleDetailPage({
     try {
       await cycleApi.delete(cycle.id);
       setConfirmingDelete(false);
-      // As alterações não salvas deixam de fazer sentido: libera a navegação.
+      // Unsaved changes no longer make sense: release navigation.
       allowNextNavigation();
       onDeleted(cycle.id);
-      navigate("/cycle");
+      navigate("/cycle", { replace: true });
     } catch (err) {
       setError(err.message || "Failed to delete cycle.");
       setConfirmingDelete(false);
@@ -299,7 +314,7 @@ export default function CycleDetailPage({
 
   const bound = cycle.plannings ?? [];
   const boundIds = new Set(bound.map((p) => p.id));
-  // D09: plannings concluídos/cancelados não entram na lista de vínculo.
+  // D09: completed/canceled plannings are not in the binding list.
   const unassigned = (availablePlannings ?? []).filter(
     (p) => !boundIds.has(p.id) && !TERMINAL_PLANNING_STATUSES.has(p.status)
   );
@@ -314,14 +329,14 @@ export default function CycleDetailPage({
     return p ? planningName(p) : "This planning";
   })();
 
-  // "Cycle owner": "Unassigned" + contas ativas. Se o dono atual não está na
-  // lista (conta desativada), ele aparece mesmo assim para o valor não sumir.
+  // "Cycle owner": "Unassigned" + active accounts. If the current owner is not in the
+  // list (deactivated account), it appears anyway so the value doesn't vanish.
   const ownerOptions = (users ?? []).filter((u) => u.is_active);
   const currentOwnerMissing =
     cycle.owner_user_id != null && !ownerOptions.some((u) => u.id === cycle.owner_user_id);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="animate-fade-in flex flex-col gap-4">
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm text-ui-text-muted">
         <Link to="/cycle" className="shrink-0 hover:text-ui-text-primary hover:underline">
           ← Cycles
@@ -509,8 +524,8 @@ export default function CycleDetailPage({
                   >
                     <option value="">Select a planning to add...</option>
                     {unassigned.map((p) => {
-                      // D09: N:N continua permitido, mas o usuário vê quando o
-                      // planning já pertence a outro ciclo.
+                      // D09: N:N is still allowed, but the user sees when the
+                      // planning already belongs to another cycle.
                       const others = (planningCycleNames?.get(p.id) ?? [])
                         .filter((c) => c.id !== cycle.id)
                         .map((c) => c.name);
@@ -645,8 +660,8 @@ export default function CycleDetailPage({
                   <p className="mb-1 font-semibold">These cycle dates conflict with bound plannings:</p>
                   <ul className="mb-2 list-disc pl-5 text-xs">
                     {conflictPrompt.map((c, i) => (
-                      // Conflito de planning que eu não vejo vem com planning_id 0
-                      // e nome "A planning you can't see": sem link.
+                      // A conflict with a planning I can't see comes with planning_id 0
+                      // and name "A planning you can't see": no link.
                       <li key={`${c.planning_id}-${i}`} className="break-words">
                         {c.idea_name}: due {formatShortDate(c.candidate_due_date)} — {c.message}
                         {c.planning_id ? (

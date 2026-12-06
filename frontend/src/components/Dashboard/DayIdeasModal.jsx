@@ -21,8 +21,8 @@ function checklistItemsForDate(checklistItems = [], dateKey) {
   return checklistItems.filter((item) => item.due_date === dateKey);
 }
 
-// Um único cartão cobre as três visões (month/week/day); `variant` decide
-// quais linhas de detalhe aparecem, como antes.
+// A single card covers the three views (month/week/day); `variant` decides
+// which detail rows appear, as before.
 function PlanningCard({ planning, dateKey, variant, onOpenPlanning }) {
   const allItems = planning.checklist_items || [];
   const dueItems = checklistItemsForDate(allItems, dateKey);

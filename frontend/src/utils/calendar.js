@@ -1,11 +1,11 @@
-// Funções puras de data para o calendário.
+// Pure date functions for the calendar.
 //
-// Ponto de atenção pra estudar (é o bug mais comum em calendários JS):
-// `new Date("2026-07-10")` é interpretado como UTC meia-noite. Em
-// timezones negativos (como o Brasil, UTC-3), isso pode "voltar" pro dia
-// anterior quando exibido localmente. Por isso NUNCA usamos `new Date(string)`
-// direto aqui — sempre quebramos a string em ano/mês/dia e construímos a
-// data manualmente com `new Date(year, month, day)`, que é sempre local.
+// Worth studying (it's the most common bug in JS calendars):
+// `new Date("2026-07-10")` is parsed as UTC midnight. In
+// negative timezones (like Brazil, UTC-3), that can "go back" to the
+// previous day when displayed locally. That's why we NEVER use `new Date(string)`
+// directly here — we always split the string into year/month/day and build the
+// date manually with `new Date(year, month, day)`, which is always local.
 
 import {
   formatLongDate,
@@ -53,10 +53,10 @@ export function shiftAnchorDate(anchorDate, view, direction) {
   if (view === "day") return addDays(anchorDate, direction);
   if (view === "week") return addDays(anchorDate, direction * 7);
 
-  // Visão mensal: `setMonth` sobre um dia 29–31 transborda para o mês seguinte
-  // (31/jan + 1 mês = 3/mar). Montamos a data no mês de destino e limitamos o
-  // dia ao último dia desse mês, preservando o dia quando ele existe (útil ao
-  // voltar para as visões de dia/semana).
+  // Month view: `setMonth` on day 29–31 overflows into the next month
+  // (Jan 31 + 1 month = Mar 3). We build the date in the target month and clamp the
+  // day to that month's last day, keeping the day when it exists (useful when
+  // going back to the day/week views).
   const year = anchorDate.getFullYear();
   const targetMonth = anchorDate.getMonth() + direction;
   const lastDayOfTarget = new Date(year, targetMonth + 1, 0).getDate();
@@ -74,9 +74,9 @@ export function getPeriodLabel(anchorDate, view) {
   return formatMonthYear(anchorDate);
 }
 
-// Gera a matriz de semanas (arrays de 7 dias) pro mês informado, incluindo
-// dias do mês anterior/seguinte pra completar as semanas — padrão de
-// qualquer calendário em grid.
+// Builds the matrix of weeks (arrays of 7 days) for the given month, including
+// days from the previous/next month to complete the weeks — the standard for
+// any grid calendar.
 export function getMonthMatrix(year, month) {
   const firstDayOfMonth = new Date(year, month, 1);
   const startWeekday = firstDayOfMonth.getDay(); // 0 = domingo
@@ -86,8 +86,8 @@ export function getMonthMatrix(year, month) {
   const weeks = [];
   let cursor = new Date(gridStart);
 
-  // 6 semanas cobre qualquer mês possível (inclusive fevereiro bissexto
-  // caindo numa semana ruim).
+  // 6 weeks cover any possible month (including a leap-year February
+  // falling on a bad week).
   for (let week = 0; week < 6; week++) {
     const days = [];
     for (let day = 0; day < 7; day++) {
@@ -112,7 +112,7 @@ export function isToday(date) {
   );
 }
 
-// Rótulos no locale da interface (APP_LOCALE em dateFormat.js).
+// Labels in the interface locale (APP_LOCALE in dateFormat.js).
 export const WEEKDAY_LABELS = getWeekdayLabels("short");
 
 export const MONTH_LABELS = getMonthLabels("long");

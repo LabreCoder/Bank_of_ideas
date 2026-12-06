@@ -1,9 +1,9 @@
 import { StageGlyph } from "../ui";
 import { stageFromPlanningStatus } from "../../utils/stage";
 
-// Classes do chip por estágio (Etapa 2): tracejado = Shaping, cor de destaque =
-// In progress / Shipped, esmaecido + riscado = Archived. O glifo reforça o
-// estágio sem depender só da cor.
+// Chip classes per stage (Stage 2): dashed = Shaping, accent color =
+// In progress / Shipped, faded + struck through = Archived. The glyph reinforces the
+// stage without relying on color alone.
 const CHIP_BASE = "flex min-w-0 items-center gap-1 rounded border px-1 py-0.5 text-[11px] leading-4";
 const CHIP_BY_STAGE = {
   draft: "border-dashed border-ui-text-muted/60 text-ui-text-muted",
@@ -17,7 +17,7 @@ export function planningStage(planning) {
   return stageFromPlanningStatus(planning.status);
 }
 
-// Chip compacto (não interativo): vai dentro de botões do calendário.
+// Compact chip (not interactive): goes inside calendar buttons.
 export default function PlanningChip({ planning, className = "" }) {
   const stage = planningStage(planning);
   const name = planning.idea?.name || "Untitled";

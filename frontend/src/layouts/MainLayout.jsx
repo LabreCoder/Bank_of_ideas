@@ -13,14 +13,14 @@ import Coachmark from "../components/onboarding/Coachmark.jsx";
 // renders whichever page component matches the current URL
 // (Dashboard, Ideas, Planning or Settings).
 export default function MainLayout() {
-  // Admin trocou "Everyone / Only mine": a key remonta a página e as listas são buscadas de novo.
+  // Admin switched "Everyone / Only mine": the key remounts the page and the lists are fetched again.
   const { scope, user } = useAuth();
   return (
-    // Tour de boas-vindas (v1): estado por conta (key = user.id: outra conta, outro tour).
+    // Welcome tour (v1): per-account state (key = user.id: another account, another tour).
     <OnboardingProvider key={user?.id ?? "anon"}>
     <div className="min-h-screen bg-ui-page text-ui-text-primary">
-      {/* Acessibilidade: primeiro item do Tab. Invisível até receber foco;
-          leva direto ao conteúdo sem passar pela navegação do topo. */}
+      {/* Accessibility: first Tab stop. Invisible until it gets focus;
+          goes straight to the content without going through the top navigation. */}
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-accent-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
@@ -28,11 +28,11 @@ export default function MainLayout() {
         Skip to content
       </a>
       <Topbar />
-      {/* min-w-0: sem isso, um filho flex nunca encolhe menor que seu
-          conteúdo (min-width: auto é o padrão do Flexbox). Grids largos,
-          como o calendário do Dashboard, "empurram" a página inteira mais
-          larga que a tela em vez de se ajustar ao espaço disponível.
-          tabIndex -1: o link "Skip to content" consegue mover o foco para cá. */}
+      {/* min-w-0: without it, a flex child never shrinks below its
+          content (min-width: auto is the Flexbox default). Wide grids,
+          like the Dashboard calendar, "push" the whole page wider
+          than the screen instead of fitting the available space.
+          tabIndex -1: the "Skip to content" link can move focus here. */}
       <main
         id="main"
         tabIndex={-1}

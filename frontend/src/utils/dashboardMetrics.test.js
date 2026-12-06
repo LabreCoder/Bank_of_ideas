@@ -1,4 +1,4 @@
-// C06 — todos os blocos do Dashboard usam o mesmo conjunto (sem ideias inativas).
+// C06 — every Dashboard block uses the same set (no inactive ideas).
 //   docker compose exec frontend npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -55,19 +55,19 @@ test("inactive ideas and their plannings are excluded from every block", () => {
   assert.deepEqual(scoped.ideas.map((i) => i.id), [1]);
   assert.deepEqual(scoped.plannings.map((p) => p.id), [10]);
   assert.equal(funnel.total, 1);
-  assert.deepEqual(rows.map((r) => r.planning.id), [10]); // tabela "Projects"
-  assert.deepEqual(upcoming[0].plannings.map((p) => p.id), [10]); // próximos dias / calendário
-  assert.equal(kpis.totalItems, 1); // % de checklist só da ideia ativa
+  assert.deepEqual(rows.map((r) => r.planning.id), [10]); // "Projects" table
+  assert.deepEqual(upcoming[0].plannings.map((p) => p.id), [10]); // next days / calendar
+  assert.equal(kpis.totalItems, 1); // checklist % only from the active idea
   assert.equal(kpis.checklistPct, 100);
   assert.equal(kpis.upcomingCount, 1);
 });
 
 test("cycle filters also ignore inactive ideas", () => {
-  assert.deepEqual(dashboard("5").scoped.plannings, []); // ciclo só tem o planning inativo
+  assert.deepEqual(dashboard("5").scoped.plannings, []); // cycle only has the inactive planning
   assert.deepEqual(dashboard(CYCLE_FILTER_NONE).scoped.plannings.map((p) => p.id), [10]);
 });
 
-// ---- Etapa 2: funil por estágio e novos blocos ----
+// ---- Stage 2: funnel by stage and new blocks ----
 import { buildCategoryStages, buildIntensityWeeks, buildNextDeliveries, buildSubtitle, findEmptyWeek } from "./dashboardMetrics.js";
 
 test("funnel uses the maturity scale keys", () => {

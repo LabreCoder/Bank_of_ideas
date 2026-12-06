@@ -4,8 +4,8 @@ import { stageFromPlanningStatus } from "../../utils/stage";
 import { formatShortDate, toLocalDate } from "../../utils/dateFormat";
 import { startOfToday } from "../../utils/cycleStatus";
 
-// Régua do ciclo: início → fim, trecho já percorrido até hoje, marca "Today"
-// e um pino por planning vinculado na data de prazo (vermelho se cai fora do ciclo).
+// Cycle ruler: start → end, stretch already covered up to today, "Today" mark
+// and a pin per bound planning on its deadline date (red if it falls outside the cycle).
 export default function CycleRuler({ cycle }) {
   const start = toLocalDate(cycle.start_date);
   const end = toLocalDate(cycle.due_date);

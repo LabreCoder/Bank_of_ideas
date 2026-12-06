@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import InUseNotice from "./InUseNotice";
 import { ownersApi } from "../../services/owners";
+import { useList, useListsStatus } from "../../services/queries";
 import { Button, IconButton, Input, Label } from "../ui";
 
 const EMPTY_DRAFT = { name: "" };
@@ -29,15 +30,17 @@ function ideaCountLabel(count = 0) {
   return count === 1 ? "1 idea" : `${count} ideas`;
 }
 
-// Aba só de admin (UC-21). Cada owner mostra se está ligado a uma conta e
-// quantas ideias tem (UC-18). Owner ligado a conta não se exclui por aqui:
-// a trava é explicada na tela e, se a API recusar, a mensagem dela aparece.
-// onInvite(owner): "Invite as user" para owners sem conta (abre Users).
+// Admin-only tab (UC-21). Each owner shows whether it is linked to an account and
+// how many ideas it has (UC-18). An owner linked to an account can't be deleted here:
+// the lock is explained on screen and, if the API refuses, its message appears.
+// onInvite(owner): "Invite as user" for owners without an account (opens Users).
 export default function OwnersPanel({ onInvite }) {
-  const [owners, setOwners] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  // Owner que a API recusou remover (409): mostra o aviso com o atalho.
+  // Cached list (services/queries.js), the same one used by Ideas and Planning.
+  const [owners, setOwners, ownersQuery] = useList("owner");
+  const { loading, loadError } = useListsStatus([ownersQuery], "It was not possible to load the owners.");
+  const [actionError, setError] = useState(null);
+  const error = actionError || loadError;
+  // Owner the API refused to remove (409): shows the notice with the shortcut.
   const [blocked, setBlocked] = useState(null);
 
   const [newDraft, setNewDraft] = useState(EMPTY_DRAFT);
@@ -45,23 +48,6 @@ export default function OwnersPanel({ onInvite }) {
 
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState(EMPTY_DRAFT);
-
-  const loadOwners = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await ownersApi.list();
-      setOwners(data);
-    } catch (err) {
-      setError(err.message || "It was not possible to load the owners.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadOwners();
-  }, []);
 
   const handleAdd = async () => {
     if (!newDraft.name.trim()) return;
@@ -71,7 +57,12 @@ export default function OwnersPanel({ onInvite }) {
       const created = await ownersApi.create({
         name: newDraft.name.trim(),
       });
-      setOwners((prev) => [{ has_account: false, account_email: null, idea_count: 0, ...created }, ...prev]);
+      // Same order as the server (by name): doesn't "jump" on the next refresh.
+      setOwners((prev) =>
+        [...prev, { has_account: false, account_email: null, idea_count: 0, ...created }].sort((a, b) =>
+          a.name.localeCompare(b.name)
+        )
+      );
       setNewDraft(EMPTY_DRAFT);
     } catch (err) {
       setError(err.message || "It was not possible to add the owner.");
@@ -104,7 +95,7 @@ export default function OwnersPanel({ onInvite }) {
     }
   };
 
-  // D03: exclusão só depois de confirmar no ConfirmDialog.
+  // D03: deletion only after confirming in the ConfirmDialog.
   const [pendingDelete, setPendingDelete] = useState(null);
 
   const handleDelete = async (owner) => {
@@ -114,8 +105,8 @@ export default function OwnersPanel({ onInvite }) {
       await ownersApi.delete(owner.id);
       setOwners((prev) => prev.filter((o) => o.id !== owner.id));
     } catch (err) {
-      // 409 "…still linked to one or more ideas": aviso com atalho para as ideias.
-      // Outro 409 (owner ligado a uma conta, UC-21): a mensagem da API explica.
+      // 409 "…still linked to one or more ideas": notice with a shortcut to the ideas.
+      // Another 409 (owner linked to an account, UC-21): the API message explains.
       if (err.status === 409 && /one or more ideas/i.test(err.message || "")) setBlocked({ id: owner.id, name: owner.name });
       else if (err.status === 409) setError(err.message);
       else setError(err.message || "It was not possible to remove the owner.");
@@ -123,13 +114,13 @@ export default function OwnersPanel({ onInvite }) {
   };
 
   return (
-    <section className="panel" aria-labelledby="settings-owners-title">
+    <section className="panel" aria-labelledby="settings-owners-title" data-tour="owners-panel">
       <h3 id="settings-owners-title" className="panel-title">
         Owners <small className="num">{owners.length}</small>
       </h3>
 
       <div className="p-4">
-        {/* Formulário de criação */}
+        {/* Creation form */}
         <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
           <Input
             type="text"

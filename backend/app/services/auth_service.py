@@ -1,7 +1,7 @@
-"""Fluxos de autenticação: sessões, tokens, limite de tentativas, log e login.
+"""Authentication flows: sessions, tokens, attempt limits, log and login.
 
-Especificação: docs/auth/CASOS_DE_USO.md (UC-03..UC-09, UC-14, SEC-04..SEC-10).
-Tudo que precisa valer entre os 2 processos de produção fica no PostgreSQL.
+Specification: docs/accounts-and-login/01-use-case-specification.md (UC-03..UC-09, UC-14, SEC-04..SEC-10).
+Everything that must hold across the 2 production processes lives in PostgreSQL.
 """
 import threading
 from dataclasses import dataclass
@@ -17,7 +17,7 @@ from models.owner import Owner
 from models.user import AppUser, AuthEvent, AuthToken, LoginAttempt, UserSession
 from services import security
 
-# Mensagens de interface (inglês, definidas uma vez — CASOS_DE_USO.md).
+# Interface messages (English, defined once — docs/accounts-and-login/01-use-case-specification.md).
 MSG_BAD_CREDENTIALS = "Incorrect email or password."
 MSG_LOCKED = "Too many failed attempts. Try again later, or ask an admin to unlock your account."
 MSG_IP_LIMIT = "Too many attempts from this network. Try again in a few minutes."
@@ -57,7 +57,7 @@ def record_event(
     actor_kind: Optional[str] = None,
     details: Optional[dict] = None,
 ) -> None:
-    """Grava um evento de segurança. Nunca recebe senha, token ou hash. Não faz commit."""
+    """Records a security event. Never receives a password, token or hash. Doesn't commit."""
     meta = meta or RequestMeta()
     db.add(
         AuthEvent(
@@ -72,7 +72,7 @@ def record_event(
     )
 
 
-# ---------------------------------------------------- tentativas (UC-14, SEC-06)
+# ---------------------------------------------------- attempts (UC-14, SEC-06)
 
 def record_attempt(db: Session, success: bool, meta: RequestMeta, email: Optional[str] = None) -> None:
     db.add(
@@ -85,7 +85,7 @@ def record_attempt(db: Session, success: bool, meta: RequestMeta, email: Optiona
 
 
 def is_locked(db: Session, email: str) -> bool:
-    """5 falhas seguidas do mesmo e-mail, dentro de 15 min entre si, e a última há menos de 15 min."""
+    """5 consecutive failures for the same e-mail, within 15 min of each other, and the last one less than 15 min ago."""
     key = security.email_key(email)
     recent = (
         db.query(LoginAttempt)
@@ -101,16 +101,16 @@ def is_locked(db: Session, email: str) -> bool:
 
 
 def lock_email(db: Session, email: str) -> None:
-    """Serializa as tentativas do mesmo e-mail até o fim da transação (advisory lock do
-    PostgreSQL, vale entre os 2 processos). Sem isso, logins em paralelo passariam todos
-    pela checagem de bloqueio antes de qualquer falha ser gravada (revisão da 1A, achado 1)."""
+    """Serializes attempts for the same e-mail until the end of the transaction (PostgreSQL
+    advisory lock, holds across the 2 processes). Without it, parallel logins would all pass
+    the lockout check before any failure was recorded (1A review, finding 1)."""
     db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": security.email_key(email)})
 
 
 def verify_current_password(db: Session, user: AppUser, password: Optional[str], meta: RequestMeta,
                             where: str) -> None:
-    """"Current password" (UC-09, UC-10): conta para o bloqueio como um login falho.
-    Conta bloqueada → 429 (não 401: a sessão continua válida)."""
+    """"Current password" (UC-09, UC-10): counts toward the lockout like a failed login.
+    Locked account → 429 (not 401: the session stays valid)."""
     check_ip_limit(db, meta)
     lock_email(db, user.email)
     if is_locked(db, user.email):
@@ -137,7 +137,7 @@ def clear_failures(db: Session, email: str) -> None:
 
 
 def check_ip_limit(db: Session, meta: RequestMeta) -> None:
-    """100 falhas por IP em 15 min nas rotas públicas de auth → 429."""
+    """100 failures per IP in 15 min on the public auth routes → 429."""
     if not meta.ip:
         return
     since = utcnow() - cfg.IP_WINDOW
@@ -151,12 +151,12 @@ def check_ip_limit(db: Session, meta: RequestMeta) -> None:
 
 
 def _ip_failure(db: Session, meta: RequestMeta) -> None:
-    """Falha que conta só por IP (token inválido etc.). Commit imediato, pois a resposta é erro."""
+    """A failure that counts only per IP (invalid token etc.). Immediate commit, since the response is an error."""
     record_attempt(db, success=False, meta=meta)
     db.commit()
 
 
-# ------------------------------------------------------------ sessões (SEC-04)
+# ------------------------------------------------------------ sessions (SEC-04)
 
 def create_session(db: Session, user: AppUser, persistent: bool, meta: RequestMeta) -> str:
     raw = security.new_token()
@@ -178,7 +178,7 @@ def create_session(db: Session, user: AppUser, persistent: bool, meta: RequestMe
 
 
 def resolve_session(db: Session, raw: Optional[str]) -> Optional[Tuple[UserSession, AppUser]]:
-    """Sessão válida → (sessão, conta); senão None. Atualiza last_seen_at a cada 5 min."""
+    """Valid session → (session, account); otherwise None. Updates last_seen_at every 5 min."""
     if not raw:
         return None
     session = (
@@ -230,9 +230,9 @@ def create_token(
     ttl: timedelta,
     created_by_user_id: Optional[int] = None,
 ) -> str:
-    """Novo token de convite/reset; o anterior do mesmo propósito deixa de valer.
-    Trava a linha da conta: dois cliques simultâneos esperam um pelo outro em vez de
-    colidir no índice "um token ativo" (revisão da 1A, achado 7)."""
+    """New invite/reset token; the previous one with the same purpose stops working.
+    Locks the account row: two simultaneous clicks wait for each other instead of
+    colliding on the "one active token" index (1A review, finding 7)."""
     db.query(AppUser.id).filter(AppUser.id == user_id).with_for_update().first()
     revoke_tokens(db, user_id, purpose)
     raw = security.new_token()
@@ -265,7 +265,7 @@ def _token_is_usable(token: AuthToken, user: Optional[AppUser]) -> bool:
 
 
 def find_valid_token(db: Session, raw: str, purpose: str) -> Optional[Tuple[AuthToken, AppUser]]:
-    """Valida sem consumir (POST /auth/token/check nunca consome)."""
+    """Validates without consuming (POST /auth/token/check never consumes)."""
     if not raw:
         return None
     token = (
@@ -285,7 +285,7 @@ def find_valid_token(db: Session, raw: str, purpose: str) -> Optional[Tuple[Auth
 
 
 def consume_token(db: Session, raw: str, purpose: str) -> Optional[AuthToken]:
-    """Consumo atômico: dois envios simultâneos do mesmo token → só um vence."""
+    """Atomic consumption: two simultaneous submissions of the same token → only one wins."""
     if not raw:
         return None
     row = db.execute(
@@ -308,7 +308,7 @@ def consume_token(db: Session, raw: str, purpose: str) -> Optional[AuthToken]:
 
 
 def app_link(path: str, raw_token: str) -> str:
-    """Links sempre a partir de APP_ORIGIN; token no fragmento (#token=), que não vai ao servidor."""
+    """Links always built from APP_ORIGIN; token in the fragment (#token=), which isn't sent to the server."""
     return f"{cfg.APP_ORIGIN}{path}#token={raw_token}"
 
 
@@ -320,7 +320,7 @@ def reset_link(raw: str) -> str:
     return app_link("/reset-password", raw)
 
 
-# -------------------------------------------------------------- utilidades
+# -------------------------------------------------------------- utilities
 
 def find_user_by_email(db: Session, email: str) -> Optional[AppUser]:
     return db.query(AppUser).filter(func.lower(AppUser.email) == security.normalize_email(email)).first()
@@ -348,10 +348,10 @@ def admin_exists(db: Session) -> bool:
     )
 
 
-# --------------------------------------------------- avisos de conta (UC-04)
+# --------------------------------------------------- account notices (UC-04)
 
 def pending_notices(db: Session, user: AppUser) -> List[str]:
-    """Avisos sobre o que outra pessoa fez na conta desde a última vez que foram mostrados."""
+    """Notices about what someone else did to the account since the last time they were shown."""
     since = user.notices_seen_at or user.created_at
     events = (
         db.query(AuthEvent)
@@ -374,16 +374,16 @@ def pending_notices(db: Session, user: AppUser) -> List[str]:
     return notices
 
 
-# ------------------------------------------------------------- limpeza
+# ------------------------------------------------------------- cleanup
 
 _cleanup_lock = threading.Lock()
 _last_cleanup: Optional[datetime] = None
 
 
 def cleanup(db: Session, force: bool = False) -> dict:
-    """Apaga sessões vencidas/revogadas, tokens vencidos ou usados, tentativas com mais
-    de 24 h e log além da retenção. Sem agendador: roda no máximo 1x/h por processo,
-    no login, e pelo comando `cli cleanup` (force=True)."""
+    """Deletes expired/revoked sessions, expired or used tokens, attempts older
+    than 24 h and log entries beyond retention. No scheduler: runs at most once per hour per process,
+    on login, and through the `cli cleanup` command (force=True)."""
     global _last_cleanup
     now = utcnow()
     with _cleanup_lock:
@@ -416,11 +416,11 @@ def cleanup(db: Session, force: bool = False) -> dict:
     return counts
 
 
-# ---------------------------------------------------------------- fluxos
+# ---------------------------------------------------------------- flows
 
 def login(db: Session, email: str, password: str, persistent: bool, meta: RequestMeta):
-    """UC-04. Devolve (conta, token da sessão, avisos). Mensagens iguais para conta
-    inexistente, desativada, só convidada ou senha errada (SEC-09)."""
+    """UC-04. Returns (account, session token, notices). Same messages for a nonexistent,
+    deactivated or only-invited account or a wrong password (SEC-09)."""
     check_ip_limit(db, meta)
     cleanup(db)
     email_n = security.normalize_email(email)
@@ -462,7 +462,7 @@ def login(db: Session, email: str, password: str, persistent: bool, meta: Reques
 
 
 def logout(db: Session, raw: Optional[str], meta: RequestMeta) -> None:
-    """UC-05. Sempre sucesso (204), mesmo com sessão já vencida."""
+    """UC-05. Always succeeds (204), even with an already expired session."""
     session = revoke_session(db, raw)
     if session is not None:
         record_event(db, "logout", meta, actor_user_id=session.user_id, target_user_id=session.user_id)
@@ -496,7 +496,7 @@ def accept_invite(
     meta: RequestMeta,
     current_raw_session: Optional[str] = None,
 ):
-    """UC-03. Encerra a sessão de outra conta neste navegador, grava a senha e entra."""
+    """UC-03. Ends another account's session in this browser, saves the password and signs in."""
     check_ip_limit(db, meta)
     found = find_valid_token(db, raw, "invite")
     if found is None:
@@ -537,7 +537,7 @@ def reset_password(
     meta: RequestMeta,
     current_raw_session: Optional[str] = None,
 ):
-    """UC-08. Consome o token, troca a senha, derruba todas as sessões, zera falhas e entra."""
+    """UC-08. Consumes the token, changes the password, drops every session, clears failures and signs in."""
     check_ip_limit(db, meta)
     found = find_valid_token(db, raw, "reset")
     if found is None:
@@ -584,7 +584,7 @@ def change_password(
     confirm: Optional[str],
     meta: RequestMeta,
 ) -> None:
-    """UC-09. Falha de senha atual conta para o bloqueio; sucesso derruba as OUTRAS sessões."""
+    """UC-09. A wrong current password counts toward the lockout; success drops the OTHER sessions."""
     verify_current_password(db, user, current, meta, where="change_password")
     if new == current:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=MSG_SAME_PASSWORD)

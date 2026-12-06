@@ -1,6 +1,6 @@
-"""Gestão de contas pelo admin e pela linha de comando.
+"""Account management by the admin and from the command line.
 
-UC-01, UC-02, UC-10, UC-11, UC-12, UC-13, UC-17, UC-20 em docs/auth/CASOS_DE_USO.md.
+UC-01, UC-02, UC-10, UC-11, UC-12, UC-13, UC-17, UC-20 in docs/accounts-and-login/01-use-case-specification.md.
 """
 from typing import List, Optional
 
@@ -96,12 +96,12 @@ def list_users(db: Session) -> List[dict]:
     return [user_view(db, u) for u in users]
 
 
-# ------------------------------------------------------ trava do último admin
+# ------------------------------------------------------ last-admin lock
 
 def _lock_admins(db: Session) -> List[AppUser]:
-    """Trava as contas admin ativas até o fim da transação (R-11): duas ações
-    simultâneas de rebaixar/desativar não conseguem zerar os admins. Admin só
-    convidado (sem senha) não conta: ele ainda não consegue entrar."""
+    """Locks the active admin accounts until the end of the transaction (R-11): two
+    simultaneous demote/deactivate actions can't bring the admins down to zero. An admin
+    who is only invited (no password) doesn't count: they can't sign in yet."""
     return (
         db.query(AppUser)
         .filter(AppUser.role == "admin", AppUser.is_active.is_(True), AppUser.password_hash.isnot(None))
@@ -124,7 +124,7 @@ def _ensure_not_self(actor: AppUser, target: AppUser) -> None:
         raise _err(status.HTTP_409_CONFLICT, MSG_SELF)
 
 
-# ---------------------------------------------------------- owner da conta
+# ---------------------------------------------------------- account owner
 
 def _owner_has_account(db: Session, owner_id: int, except_user_id: Optional[int] = None) -> bool:
     q = db.query(AppUser.id).filter(AppUser.owner_id == owner_id)
@@ -134,7 +134,7 @@ def _owner_has_account(db: Session, owner_id: int, except_user_id: Optional[int]
 
 
 def _resolve_owner(db: Session, owner_id: Optional[int], owner_name: Optional[str]) -> Owner:
-    """Owner existente SEM conta, ou um novo com o nome informado."""
+    """Existing owner WITHOUT an account, or a new one with the given name."""
     if owner_id is not None:
         owner = db.get(Owner, owner_id)
         if owner is None:
@@ -170,7 +170,7 @@ def _check_email_free(db: Session, email_n: str, except_user_id: Optional[int] =
     raise _err(status.HTTP_409_CONFLICT, MSG_EMAIL_EXISTS if for_invite else MSG_EMAIL_IN_USE)
 
 
-# ------------------------------------------------------------ criar contas
+# ------------------------------------------------------------ create accounts
 
 def create_admin(
     db: Session,
@@ -179,7 +179,7 @@ def create_admin(
     name: Optional[str] = None,
     owner_id: Optional[int] = None,
 ) -> AppUser:
-    """UC-01 (linha de comando). Também serve para criar outros admins depois."""
+    """UC-01 (command line). Also used to create other admins later."""
     email_n = _validate_email(email)
     _check_email_free(db, email_n, for_invite=True)
     owner = _resolve_owner(db, owner_id, name)
@@ -211,7 +211,7 @@ def invite_user(
     owner_name: Optional[str],
     meta: auth.RequestMeta,
 ):
-    """UC-02. Conta sem senha + convite de 72 h. Devolve (conta, link)."""
+    """UC-02. Account without a password + 72 h invite. Returns (account, link)."""
     email_n = _validate_email(email)
     _check_email_free(db, email_n, for_invite=True)
     owner = _resolve_owner(db, owner_id, owner_name)
@@ -244,7 +244,7 @@ def new_invite_link(db: Session, actor: AppUser, user_id: int, meta: auth.Reques
 
 
 def new_reset_link(db: Session, user: AppUser, actor: Optional[AppUser], meta: auth.RequestMeta) -> str:
-    """UC-13 (admin, 24 h) e UC-17 (linha de comando, 1 h)."""
+    """UC-13 (admin, 24 h) and UC-17 (command line, 1 h)."""
     if not user.is_active:
         raise _err(status.HTTP_409_CONFLICT, "This account is deactivated. Reactivate it first.")
     if user.password_hash is None:
@@ -257,13 +257,13 @@ def new_reset_link(db: Session, user: AppUser, actor: Optional[AppUser], meta: a
     return auth.reset_link(raw)
 
 
-# --------------------------------------------------------- editar contas
+# --------------------------------------------------------- edit accounts
 
 def update_profile(db: Session, user: AppUser, name: Optional[str], email: Optional[str],
                    current_password: Optional[str], meta: auth.RequestMeta) -> AppUser:
-    """UC-10: a própria pessoa muda nome e e-mail (e-mail exige a senha atual).
-    Tudo é validado antes de qualquer alteração: uma senha atual errada grava a falha
-    (conta para o bloqueio) sem gravar junto uma troca de nome."""
+    """UC-10: the person changes their own name and e-mail (e-mail requires the current password).
+    Everything is validated before any change: a wrong current password records the failure
+    (it counts toward the lockout) without also saving a name change."""
     if name is not None and not name.strip():
         raise _err(status.HTTP_422_UNPROCESSABLE_CONTENT, MSG_NAME_REQUIRED)
     email_n = _validate_email(email) if email is not None else None
@@ -290,10 +290,10 @@ def _change_email(db: Session, user: AppUser, email_n: str, actor: AppUser, meta
 
 def admin_update_user(db: Session, actor: AppUser, user_id: int, name: Optional[str], email: Optional[str],
                       role: Optional[str], owner_id: Optional[int], meta: auth.RequestMeta) -> AppUser:
-    """UC-11: nome, e-mail, papel e owner vinculado."""
+    """UC-11: name, e-mail, role and linked owner."""
     user = get_user(db, user_id)
     if actor.id == user.id and email is not None and security.normalize_email(email) != user.email:
-        # O próprio e-mail só muda em "Profile", com a senha atual (UC-10; revisão da 1A, achado 6).
+        # One's own e-mail only changes in "Profile", with the current password (UC-10; 1A review, finding 6).
         raise _err(status.HTTP_409_CONFLICT, MSG_OWN_EMAIL)
     if role is not None and role != user.role:
         _ensure_not_self(actor, user)
@@ -328,7 +328,7 @@ def admin_update_user(db: Session, actor: AppUser, user_id: int, name: Optional[
     return user
 
 
-# ------------------------------------------- desativar, reativar, excluir (UC-12)
+# ------------------------------------------- deactivate, reactivate, delete (UC-12)
 
 def deactivate(db: Session, actor: AppUser, user_id: int, meta: auth.RequestMeta) -> AppUser:
     user = get_user(db, user_id)
@@ -369,7 +369,7 @@ def _has_data(db: Session, user: AppUser) -> bool:
 
 
 def delete_user(db: Session, actor: AppUser, user_id: int, meta: auth.RequestMeta) -> None:
-    """Só conta sem dados; o owner fica sem conta."""
+    """Only an account without data; the owner is left without an account."""
     user = get_user(db, user_id)
     _ensure_not_self(actor, user)
     _ensure_not_last_admin(db, user)
@@ -382,8 +382,8 @@ def delete_user(db: Session, actor: AppUser, user_id: int, meta: auth.RequestMet
 
 
 def anonymize(db: Session, actor: AppUser, user_id: int, meta: auth.RequestMeta) -> None:
-    """UC-20: apaga a conta, sessões e tokens; owner vira "Former user #id"; ideias ficam;
-    ciclos ficam sem dono; o log sobre a pessoa perde IP, navegador e e-mails."""
+    """UC-20: deletes the account, sessions and tokens; the owner becomes "Former user #id"; ideas stay;
+    cycles are left without an owner; the log about the person loses IP, browser and e-mails."""
     user = get_user(db, user_id)
     _ensure_not_self(actor, user)
     _ensure_not_last_admin(db, user)
@@ -408,7 +408,7 @@ def anonymize(db: Session, actor: AppUser, user_id: int, meta: auth.RequestMeta)
 
 def unlock(db: Session, user: Optional[AppUser], email: str, actor: Optional[AppUser],
            meta: auth.RequestMeta) -> None:
-    """UC-14: zera as falhas do e-mail (admin "Unlock" ou `cli unlock --email`)."""
+    """UC-14: clears the e-mail's failures (admin "Unlock" or `cli unlock --email`)."""
     auth.clear_failures(db, email)
     auth.record_event(db, "account_unlocked", meta, actor_user_id=actor.id if actor else None,
                       target_user_id=user.id if user else None)
@@ -416,7 +416,7 @@ def unlock(db: Session, user: Optional[AppUser], email: str, actor: Optional[App
 
 
 def link_owner(db: Session, owner_id: int, email: str) -> AppUser:
-    """UC-17 `cli link-owner`: liga um owner sem conta a uma conta que ainda não tem ideias."""
+    """UC-17 `cli link-owner`: links an owner without an account to an account that has no ideas yet."""
     user = auth.find_user_by_email(db, email)
     if user is None:
         raise _err(status.HTTP_404_NOT_FOUND, MSG_USER_NOT_FOUND)

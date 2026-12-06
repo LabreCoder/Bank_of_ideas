@@ -3,8 +3,8 @@ import FilterSelect from "./FilterSelect";
 import ToggleSwitch from "./ToggleSwitch";
 
 /**
- * Filtros de ideia compartilhados por Ideas e Planning: abas, nome, categoria,
- * responsável e "Show inactive". Recebe o estado do hook useIdeaFilters.
+ * Idea filters shared by Ideas and Planning: tabs, name, category,
+ * owner and "Show inactive". Receives the state from the useIdeaFilters hook.
  */
 export default function IdeaFilterBar({
   tabs,

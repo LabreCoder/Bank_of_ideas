@@ -1,4 +1,4 @@
-"""Rotas de login e da própria conta (/auth). UC-01, UC-03..UC-10 em docs/auth/CASOS_DE_USO.md."""
+"""Routes for login and for one's own account (/auth). UC-01, UC-03..UC-10 in docs/accounts-and-login/01-use-case-specification.md."""
 from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 
@@ -57,7 +57,7 @@ def _me(db: Session, user: AppUser) -> MeResponse:
 
 @router.get("/status", response_model=AuthStatusResponse)
 def auth_status(db: Session = Depends(get_db)):
-    """Público. Sem admin, o frontend mostra "No admin yet" com o comando create-admin."""
+    """Public. With no admin, the frontend shows "No admin yet" with the create-admin command."""
     return AuthStatusResponse(admin_exists=auth.admin_exists(db))
 
 
@@ -105,7 +105,7 @@ def change_password(payload: PasswordChange, request: Request, found=Depends(cur
 
 @router.post("/token/check", response_model=TokenCheckResponse)
 def check_token(payload: TokenCheckRequest, request: Request, db: Session = Depends(get_db)):
-    """Só valida; nunca consome o token."""
+    """Only validates; never consumes the token."""
     user = auth.check_token(db, payload.token, payload.purpose, request_meta(request))
     return TokenCheckResponse(email=user.email, name=auth.owner_name(db, user))
 
@@ -128,9 +128,9 @@ def reset_password(payload: ResetPasswordRequest, request: Request, response: Re
     return LoginResponse(user=_me(db, user), notices=["Your password was changed."])
 
 
-# ---------------------------------------------------------------- tour (v1)
-# docs/onboarding/PLANO_TOUR.md: progresso do tour de boas-vindas da própria conta.
-# Não existe rota para ler o tour de outra pessoa.
+# ---------------------------------------------------------------- tour (v2)
+# docs/tours-and-help/04-plan-and-execution.md §8 and §9: guided step-by-step for one's own account.
+# There is no route to read another person's tour.
 
 
 @router.get("/me/onboarding", response_model=OnboardingResponse)
@@ -141,12 +141,5 @@ def get_onboarding(user: AppUser = Depends(current_user), db: Session = Depends(
 @router.put("/me/onboarding", response_model=OnboardingResponse)
 def update_onboarding(payload: OnboardingUpdate, user: AppUser = Depends(current_user),
                       db: Session = Depends(get_db)):
-    return onboarding_service.update_onboarding(
-        db,
-        user,
-        status_value=payload.status,
-        welcome_seen=payload.welcome_seen,
-        checklist_hidden=payload.checklist_hidden,
-        steps=payload.steps,
-        restart=payload.restart,
-    )
+    # Only the fields sent (current_step: null means "back to the start", unlike not sending it).
+    return onboarding_service.update_onboarding(db, user, payload.model_dump(exclude_unset=True))

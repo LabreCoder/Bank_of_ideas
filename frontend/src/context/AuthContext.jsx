@@ -1,16 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { authApi } from "../services/auth";
 import { setListScope, setUnauthorizedHandler } from "../services/api";
+import { queryClient } from "../queryClient";
 
-// Quem está logado (fase 1C do login, docs/auth/PROXIMO_PASSO_1B_1C.md §4.1).
+// Who is signed in (login phase 1C, docs/accounts-and-login/04-phases-1b-1c-execution-log.md §4.1).
 //
 // status:
-//   "loading"    — conferindo /auth/status e /auth/me
-//   "no-admin"   — instância nova: ninguém criou o admin ainda (UC-01)
-//   "signed-out" — precisa entrar
-//   "signed-in"  — user preenchido
-// sessionExpired: uma chamada recebeu 401 no meio do uso → modal por cima da
-// página, sem desmontar o que estava aberto (UC-06).
+//   "loading"    — checking /auth/status and /auth/me
+//   "no-admin"   — new instance: nobody has created the admin yet (UC-01)
+//   "signed-out" — needs to sign in
+//   "signed-in"  — user filled in
+// sessionExpired: a call got a 401 mid-use → modal over the
+// page, without unmounting what was open (UC-06).
 
 const AuthContext = createContext(null);
 
@@ -28,23 +29,34 @@ export function AuthProvider({ children }) {
   const [status, setStatus] = useState("loading");
   const [user, setUser] = useState(null);
   const [sessionExpired, setSessionExpired] = useState(false);
-  // Avisos mostrados uma vez depois de entrar (UC-04, UC-08).
+  // Notices shown once after signing in (UC-04, UC-08).
   const [notices, setNotices] = useState([]);
-  // Admin: "Show: Everyone / Only mine" (UC-16). Member sempre vê só o seu.
+  // Admin: "Show: Everyone / Only mine" (UC-16). Members always see only their own.
   const [scope, setScopeState] = useState(readScope);
-  // E-mail do último /auth/me, em memória, para o modal de sessão expirada.
+  // Email from the last /auth/me, in memory, for the session-expired modal.
   const lastEmail = useRef(null);
   const statusRef = useRef(status);
   statusRef.current = status;
+  // Account whose data is in the list cache (queryClient.js).
+  const cachedUserId = useRef(null);
+
+  // Signed out or switched accounts: nothing from the previous account's cache may show up.
+  const forgetCachedData = useCallback(() => {
+    queryClient.clear();
+    cachedUserId.current = null;
+  }, []);
 
   const applyUser = useCallback((me) => {
+    const nextId = me?.id ?? null;
+    if (cachedUserId.current !== null && nextId !== cachedUserId.current) queryClient.clear();
+    cachedUserId.current = nextId;
     setUser(me);
     lastEmail.current = me?.email ?? lastEmail.current;
     setListScope(me?.role === "admin" ? readScope() : "all");
   }, []);
 
-  // Cada login/saída aumenta a geração: um refresh() que ainda estava em voo não
-  // pode sobrescrever o resultado de um signIn/signOut feito depois (revisão da 1C).
+  // Each sign-in/sign-out bumps the generation: a refresh() still in flight
+  // must not overwrite the result of a signIn/signOut made later (1C review).
   const generation = useRef(0);
 
   const refresh = useCallback(async () => {
@@ -58,13 +70,14 @@ export function AuthProvider({ children }) {
     } catch (err) {
       if (gen !== generation.current) return null;
       if (err.status !== 401) {
-        // Servidor fora do ar ou rede: não é "deslogado" (o cookie pode estar válido).
+        // Server down or network error: that's not "signed out" (the cookie may still be valid).
         setStatus("error");
         return null;
       }
       try {
         const { admin_exists: adminExists } = await authApi.status();
         if (gen !== generation.current) return null;
+        forgetCachedData();
         setUser(null);
         setStatus(adminExists ? "signed-out" : "no-admin");
       } catch {
@@ -72,7 +85,7 @@ export function AuthProvider({ children }) {
       }
       return null;
     }
-  }, [applyUser]);
+  }, [applyUser, forgetCachedData]);
 
   useEffect(() => {
     refresh();
@@ -90,6 +103,9 @@ export function AuthProvider({ children }) {
       const result = await authApi.login(email, password, remember);
       generation.current += 1;
       applyUser(result.user);
+      // Same account (e.g. signed in again after the session expired): the cache stays,
+      // but it is refreshed in the background. Another account: applyUser already cleared the cache.
+      queryClient.invalidateQueries();
       setNotices(result.notices || []);
       setSessionExpired(false);
       setStatus("signed-in");
@@ -98,11 +114,12 @@ export function AuthProvider({ children }) {
     [applyUser]
   );
 
-  // Convite aceito / senha redefinida: a API já iniciou a sessão.
+  // Invite accepted / password reset: the API has already started the session.
   const signedInWith = useCallback(
     (result) => {
       generation.current += 1;
       applyUser(result.user);
+      queryClient.invalidateQueries();
       setNotices(result.notices || []);
       setSessionExpired(false);
       setStatus("signed-in");
@@ -110,9 +127,9 @@ export function AuthProvider({ children }) {
     [applyUser]
   );
 
-  // Só limpa a tela quando o servidor confirmou a saída (204) ou a sessão já não
-  // valia (401). Se a chamada falhar, a sessão continua e o erro sobe para a tela:
-  // em computador compartilhado, um F5 não pode "entrar de novo" sozinho.
+  // Only clears the screen when the server confirmed the sign-out (204) or the session was
+  // no longer valid (401). If the call fails, the session continues and the error goes up to the screen:
+  // on a shared computer, an F5 must not "sign in again" by itself.
   const signOut = useCallback(async ({ everywhere = false } = {}) => {
     try {
       await (everywhere ? authApi.logoutAll() : authApi.logout());
@@ -120,18 +137,19 @@ export function AuthProvider({ children }) {
       if (err.status !== 401) throw err;
     }
     generation.current += 1;
+    forgetCachedData();
     setUser(null);
     setNotices([]);
     setSessionExpired(false);
     setStatus("signed-out");
-  }, []);
+  }, [forgetCachedData]);
 
   const setScope = useCallback((next) => {
     const value = next === "mine" ? "mine" : "all";
     try {
       localStorage.setItem(SCOPE_STORAGE_KEY, value);
     } catch {
-      // navegador sem armazenamento: vale só nesta aba
+      // browser without storage: applies only to this tab
     }
     setListScope(value);
     setScopeState(value);

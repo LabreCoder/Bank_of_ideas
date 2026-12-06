@@ -1,7 +1,7 @@
 import { STAGES, showsStatusDetail } from "../../utils/stage";
 
-// Indicador da escala de maturidade (Etapa 2). Forma do ícone + rótulo,
-// para não depender só da cor (WCAG 1.4.1).
+// Maturity scale indicator (Stage 2). Icon shape + label,
+// so it doesn't rely on color alone (WCAG 1.4.1).
 
 export function StageGlyph({ stage, className = "h-3.5 w-3.5" }) {
   const common = { className: `shrink-0 ${className}`, viewBox: "0 0 14 14", "aria-hidden": true };
@@ -42,7 +42,7 @@ export function StageGlyph({ stage, className = "h-3.5 w-3.5" }) {
   }
 }
 
-// Rótulo do estágio, com o status atual como detalhe enquanto está em aberto.
+// Stage label, with the current status as a detail while it is still open.
 export function StageChip({ stage, status, className = "" }) {
   const info = STAGES[stage] || STAGES.shaping;
   const detail = status && showsStatusDetail(stage) ? status : null;
@@ -55,7 +55,7 @@ export function StageChip({ stage, status, className = "" }) {
   );
 }
 
-// Medidor de 4 degraus (Draft → Shipped). Decorativo: o rótulo já diz o estágio.
+// 4-step meter (Draft → Shipped). Decorative: the label already states the stage.
 export function StageMeter({ stage, className = "" }) {
   const level = STAGES[stage]?.level ?? 0;
   return (
@@ -67,9 +67,9 @@ export function StageMeter({ stage, className = "" }) {
   );
 }
 
-// Classe do cartão por estágio: contorno tracejado (Draft), sólido (Shaping),
-// borda de destaque + preenchimento leve (In progress), mais forte (Shipped),
-// esmaecido (Archived ou ideia inativa).
+// Card class per stage: dashed outline (Draft), solid (Shaping),
+// accent border + light fill (In progress), stronger (Shipped),
+// faded (Archived or inactive idea).
 export function stageCardClass(stage, { inactive = false, interactive = true } = {}) {
   return [
     "stage-card",
@@ -80,7 +80,7 @@ export function stageCardClass(stage, { inactive = false, interactive = true } =
     .join(" ");
 }
 
-// Marca textual para ideia inativa (não depende só do esmaecido).
+// Text marker for an inactive idea (doesn't rely on the fading alone).
 export function InactiveTag({ className = "" }) {
   return (
     <span className={`inline-flex w-max items-center rounded-full border border-dashed border-ui-text-muted px-2 text-[11px] leading-[18px] text-ui-text-muted ${className}`}>

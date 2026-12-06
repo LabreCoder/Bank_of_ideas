@@ -2,15 +2,15 @@ import { useTheme } from "../../context/ThemeContext";
 import { STAGE_ORDER } from "../../utils/stage";
 import { StageChip } from "../ui";
 
-// Amostra clicável (como no protótipo): um rádio nativo escondido (teclado e
-// leitor de tela continuam funcionando) + uma pílula que mostra a seleção.
+// Clickable swatch (as in the prototype): a hidden native radio (keyboard and
+// screen reader keep working) + a pill that shows the selection.
 function Swatch({ name, checked, onChange, label, dotTheme }) {
   return (
     <label className="cursor-pointer">
       <input type="radio" name={name} checked={checked} onChange={onChange} className="peer sr-only" />
       <span className="inline-flex items-center gap-2 rounded-md border border-ui-border bg-ui-surface px-2.5 py-1.5 text-[13px] text-ui-text-secondary transition-colors hover:text-ui-text-primary peer-checked:border-ui-text-primary peer-checked:font-medium peer-checked:text-ui-text-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-500">
         {dotTheme && (
-          // data-theme aqui faz a bolinha ler a escala daquele tema, sem trocar o tema do app.
+          // data-theme here makes the dot read that theme's scale, without changing the app theme.
           <i
             data-theme={dotTheme}
             aria-hidden="true"
@@ -24,7 +24,7 @@ function Swatch({ name, checked, onChange, label, dotTheme }) {
   );
 }
 
-// Escala sem "archived": é a que aparece no funil do Dashboard.
+// Scale without "archived": it is the one shown in the Dashboard funnel.
 const PREVIEW_STAGES = STAGE_ORDER.filter((s) => s !== "archived");
 
 export default function ThemePanel() {
@@ -51,7 +51,7 @@ export default function ThemePanel() {
           </div>
         </div>
 
-        {/* Acessibilidade: aumenta texto, espaçamentos e controles da interface toda. */}
+        {/* Accessibility: enlarges text, spacing and controls across the whole interface. */}
         <div role="radiogroup" aria-labelledby="settings-text-size-heading" className="section-rule">
           <h4 id="settings-text-size-heading" className="text-[13px] font-medium text-ui-text-primary">
             Text size

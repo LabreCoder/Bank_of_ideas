@@ -31,7 +31,7 @@ def _load_options():
 
 
 def _get_visible_or_404(db: Session, user: AppUser, idea_id: int) -> Idea:
-    """Ideia de outra pessoa responde 404, igual a uma que não existe (UC-15)."""
+    """Someone else's idea answers 404, just like one that doesn't exist (UC-15)."""
     idea = db.query(Idea).options(*_load_options()).filter(Idea.id == idea_id).first()
     if idea is None or not vis.idea_visible(user, idea):
         raise vis.not_found("Idea")
@@ -39,7 +39,7 @@ def _get_visible_or_404(db: Session, user: AppUser, idea_id: int) -> Idea:
 
 
 def _check_owner_usable(db: Session, owner_id: int) -> None:
-    """Owner precisa existir; owner de conta desativada não recebe ideia (UC-12)."""
+    """The owner must exist; the owner of a deactivated account gets no ideas (UC-12)."""
     if db.get(Owner, owner_id) is None:
         raise HTTPException(status_code=400, detail="Invalid category_id or owner_id")
     account = db.query(AppUser).filter(AppUser.owner_id == owner_id).first()
@@ -64,7 +64,7 @@ def get_idea(db: Session, user: AppUser, idea_id: int) -> IdeaResponse:
 
 
 def create_idea(db: Session, user: AppUser, payload: IdeaCreate) -> IdeaResponse:
-    # Sem owner informado, a ideia fica com o owner de quem criou.
+    # With no owner given, the idea goes to the creator's owner.
     owner_id = payload.owner_id if payload.owner_id is not None else user.owner_id
     _check_owner_usable(db, owner_id)
     idea = Idea(
@@ -72,10 +72,10 @@ def create_idea(db: Session, user: AppUser, payload: IdeaCreate) -> IdeaResponse
         description=payload.description,
         category_id=payload.category_id,
         owner_id=owner_id,
-        # Coluna antiga (removida na 1.1): continua copiando o owner.
+        # Legacy column (removed in 1.1): keeps copying the owner.
         created_by=owner_id,
-        # Login (1B): quem criou. A ideia continua visível para essa conta
-        # mesmo se o owner for outra pessoa (decisão 4).
+        # Login (1B): who created it. The idea stays visible to that account
+        # even if the owner is someone else (decision 4).
         created_by_user_id=user.id,
     )
     db.add(idea)

@@ -1,15 +1,15 @@
-// Formatação de datas centralizada (D05).
+// Centralized date formatting (D05).
 //
-// Toda data exibida na interface passa por aqui, com o locale vindo de
-// APP_LOCALE. O idioma da interface ainda é uma DECISÃO PENDENTE (pt-BR,
-// inglês ou seletor): hoje a interface está em inglês, então o padrão é
-// "en-US". Para mudar, basta trocar a constante abaixo.
+// Every date shown in the interface goes through here, with the locale coming from
+// APP_LOCALE. The interface language is still a PENDING DECISION (pt-BR,
+// English or a selector): today the interface is in English, so the default is
+// "en-US". To change it, just swap the constant below.
 export const APP_LOCALE = "en-US";
 
 export const NO_DUE_DATE_LABEL = "No due date";
 
-// "YYYY-MM-DD" -> Date local. Nunca usar `new Date("2026-07-10")` direto:
-// isso é UTC meia-noite e pode "voltar" um dia em fusos negativos (Brasil, UTC-3).
+// "YYYY-MM-DD" -> local Date. Never use `new Date("2026-07-10")` directly:
+// that is UTC midnight and can "go back" a day in negative timezones (Brazil, UTC-3).
 export function toLocalDate(value) {
   if (value instanceof Date) return value;
   if (!value) return null;
@@ -23,12 +23,12 @@ export function formatDate(value, options, fallback = "") {
   return date ? date.toLocaleDateString(APP_LOCALE, options) : fallback;
 }
 
-// "Aug 31" — prazos curtos (cards, tabela, checklist).
+// "Aug 31" — short deadlines (cards, table, checklist).
 export function formatShortDate(value, fallback = NO_DUE_DATE_LABEL) {
   return formatDate(value, { month: "short", day: "2-digit" }, fallback);
 }
 
-// "Aug 31, 2026" — datas completas compactas (início/fim de planning).
+// "Aug 31, 2026" — compact full dates (planning start/end).
 export function formatMediumDate(value, fallback = "--") {
   return formatDate(value, { month: "short", day: "2-digit", year: "numeric" }, fallback);
 }
@@ -57,13 +57,13 @@ export function formatMonthYear(value, { month = "long", year = "numeric" } = {}
   return formatDate(value, { month, year });
 }
 
-// Rótulos dos dias da semana começando no domingo (índice = Date#getDay()).
+// Weekday labels starting on Sunday (index = Date#getDay()).
 export function getWeekdayLabels(style = "short") {
-  // 2026-11-01 é um domingo.
+  // 2026-11-01 is a Sunday.
   return Array.from({ length: 7 }, (_, i) => formatWeekday(new Date(2026, 10, 1 + i), style));
 }
 
-// Nomes dos meses (índice = Date#getMonth()).
+// Month names (index = Date#getMonth()).
 export function getMonthLabels(style = "long") {
   return Array.from({ length: 12 }, (_, i) => formatDate(new Date(2026, i, 1), { month: style }));
 }

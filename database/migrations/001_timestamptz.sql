@@ -1,15 +1,15 @@
 -- ============================================================
--- 001 — idea.created_at e planning.created_at passam a TIMESTAMPTZ
+-- 001 — idea.created_at and planning.created_at become TIMESTAMPTZ
 --
--- Antes: TIMESTAMP (sem fuso) no banco, DateTime(timezone=True) nos models.
--- A API devolvia datas "ingênuas" e o navegador as lia como hora local.
+-- Before: TIMESTAMP (no time zone) in the database, DateTime(timezone=True) in the models.
+-- The API returned "naive" dates and the browser read them as local time.
 --
--- Os valores existentes foram gravados com NOW() num servidor em UTC
--- (SHOW timezone; -> UTC no container db), então são interpretados como UTC.
+-- The existing values were written with NOW() on a server in UTC
+-- (SHOW timezone; -> UTC in the db container), so they are interpreted as UTC.
 --
--- Aplicar (uma vez, em bancos criados antes desta mudança):
+-- Apply (once, on databases created before this change):
 --   Get-Content database/migrations/001_timestamptz.sql | docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
--- Bancos novos já nascem com TIMESTAMPTZ pelo schema.sql.
+-- New databases are already born with TIMESTAMPTZ through schema.sql.
 -- ============================================================
 BEGIN;
 

@@ -1,6 +1,6 @@
-"""Login, fase 1B: cada pessoa vê o que é seu; admin vê tudo.
+"""Login, phase 1B: each person sees what is theirs; admin sees everything.
 
-Critérios US-14, US-15, US-18, US-20, US-21 e UC-12/UC-19/UC-21 de docs/auth/CASOS_DE_USO.md.
+Criteria US-14, US-15, US-18, US-20, US-21 and UC-12/UC-19/UC-21 from docs/accounts-and-login/01-use-case-specification.md.
 """
 import pytest
 
@@ -65,8 +65,8 @@ def test_member_sees_only_own_ideas_everywhere(ana, bruno, admin_client):
 def test_idea_given_to_someone_else_stays_visible_to_both(ana, bruno):
     (ana_u, a), (bruno_u, b) = ana, bruno
     idea = new_idea(a, "Shared by ownership", owner_id=bruno_u["owner_id"])
-    assert a.get(f"/ideas/{idea['id']}").status_code == 200  # criou
-    assert b.get(f"/ideas/{idea['id']}").status_code == 200  # é o owner
+    assert a.get(f"/ideas/{idea['id']}").status_code == 200  # created it
+    assert b.get(f"/ideas/{idea['id']}").status_code == 200  # is the owner
 
 
 def test_owner_change_on_idea_not_created_by_me_hides_it(ana, bruno, admin_client, db_session):
@@ -104,7 +104,7 @@ def test_admin_scope_mine(admin_client, ana):
     new_idea(admin_client, "Admin idea")
     assert {i["name"] for i in admin_client.get("/ideas/").json()} == {"Ana idea", "Admin idea"}
     assert [i["name"] for i in admin_client.get("/ideas/", params={"scope": "mine"}).json()] == ["Admin idea"]
-    # Para member o parâmetro não amplia nada.
+    # For a member the parameter doesn't widen anything.
     assert [i["name"] for i in a.get("/ideas/", params={"scope": "all"}).json()] == ["Ana idea"]
 
 
@@ -119,8 +119,8 @@ def test_categories_and_owners_are_admin_only_for_writes(ana, admin_client):
     assert a.delete(f"/category/{cat['id']}").status_code == 403
 
     owners = a.get("/owner/").json()
-    assert all(o["account_email"] is None for o in owners)  # member não vê e-mails
-    assert all(o["idea_count"] == 0 for o in owners)  # nem quantas ideias os outros têm
+    assert all(o["account_email"] is None for o in owners)  # a member doesn't see e-mails
+    assert all(o["idea_count"] == 0 for o in owners)  # nor how many ideas the others have
     assert a.post("/owner/", json={"name": "New"}).status_code == 403
     assert a.put(f"/owner/{ana_u['owner_id']}", json={"name": "Hack"}).status_code == 403
     assert a.delete(f"/owner/{ana_u['owner_id']}").status_code == 403
@@ -165,15 +165,15 @@ def test_admin_cannot_bind_planning_invisible_to_cycle_owner(ana, bruno, admin_c
     pa = new_planning(a, new_idea(a, "Ana idea")["id"], due_date="2026-02-01")
     r = admin_client.post(f"/cycle/{cycle['id']}/bind", json={"planning_id": pa["id"]})
     assert r.status_code == 409 and r.json()["detail"] == "This planning isn't visible to the cycle owner."
-    # Member também não consegue vincular planning que não vê (404).
+    # A member also can't link a planning they can't see (404).
     pb = new_planning(b, new_idea(b, "Bruno idea")["id"], due_date="2026-02-01")
     ca = a.post("/cycle/", json={"name": "Ana cycle", "start_date": "2026-01-01"}).json()
     assert a.post(f"/cycle/{ca['id']}/bind", json={"planning_id": pb["id"]}).status_code == 404
 
 
 def test_cycle_with_planning_the_owner_cannot_see(ana, bruno):
-    """Ana vincula um planning seu ao próprio ciclo e depois passa a ideia (que ela não
-    criou) para o Bruno: o ciclo continua dela, mas o planning vira "you can't see"."""
+    """Ana links a planning of hers to her own cycle and then hands the idea (which she didn't
+    create) over to Bruno: the cycle stays hers, but the planning becomes "you can't see"."""
     (ana_u, a), (bruno_u, b) = ana, bruno
     idea = new_idea(b, "Bruno made, Ana owns", owner_id=ana_u["owner_id"])
     p = new_planning(a, idea["id"], due_date="2026-02-10", status="Completed")
@@ -186,14 +186,14 @@ def test_cycle_with_planning_the_owner_cannot_see(ana, bruno):
     assert view["total_plannings"] == 0 and view["progress_percentage"] == 0.0
     assert "Bruno made" not in a.get(f"/cycle/{cycle['id']}").text
 
-    # 409 de datas sem nome nem id do planning alheio.
+    # Date 409 without the name or id of someone else's planning.
     r = a.put(f"/cycle/{cycle['id']}", json={"due_date": "2026-02-01"})
     assert r.status_code == 409
     conflict = r.json()["detail"]["conflicts"][0]
     assert conflict["idea_name"] == "A planning you can't see" and conflict["planning_id"] == 0
     assert "Bruno made" not in r.text
 
-    # "Remove plannings you can't see": desvincula sem apagar.
+    # "Remove plannings you can't see": unlinks without deleting.
     after = a.delete(f"/cycle/{cycle['id']}/hidden-plannings").json()
     assert after["hidden_plannings"] == 0
     assert b.get(f"/planning/{p['id']}").status_code == 200
@@ -204,7 +204,8 @@ def test_my_planning_in_someone_elses_cycle_is_read_only(ana, admin_client):
     idea = new_idea(a, "Ana idea")
     p = new_planning(a, idea["id"], due_date="2026-02-10")
     cycle = admin_client.post("/cycle/", json={"name": "Admin cycle", "start_date": "2026-01-01",
-                                               "due_date": "2026-03-01"}).json()
+                                               "due_date": "2026-03-01",
+                                               "description": "Admin's private notes"}).json()
     assert admin_client.post(f"/cycle/{cycle['id']}/bind", json={"planning_id": p["id"]}).status_code == 200
     other = new_planning(admin_client, new_idea(admin_client, "Admin idea")["id"], due_date="2026-02-11")
     admin_client.post(f"/cycle/{cycle['id']}/bind", json={"planning_id": other["id"]})
@@ -213,21 +214,26 @@ def test_my_planning_in_someone_elses_cycle_is_read_only(ana, admin_client):
     assert [c["name"] for c in listed] == ["Admin cycle"]
     view = listed[0]
     assert view["can_edit"] is False and view["owner_name"] == "Root Person"
-    assert [x["id"] for x in view["plannings"]] == [p["id"]] and view["hidden_plannings"] == 1
+    # UC-19, "the other side": only name, period, owner and my plannings. The description
+    # and the count of what I can't see stay with the owner (review of 2026-12-06).
+    assert [x["id"] for x in view["plannings"]] == [p["id"]] and view["hidden_plannings"] == 0
+    assert view["description"] is None
+    owner_view = admin_client.get(f"/cycle/{cycle['id']}").json()
+    assert owner_view["description"] == "Admin's private notes" and owner_view["can_edit"] is True
 
     r = a.put(f"/cycle/{cycle['id']}", json={"name": "Mine now"})
     assert r.status_code == 403
     assert r.json()["detail"] == "This cycle belongs to Root Person. You can only remove your own plannings from it."
     assert a.delete(f"/cycle/{cycle['id']}").status_code == 403
 
-    # O 409 do planning cita o ciclo, para oferecer "Remove my planning from this cycle".
+    # The planning's 409 names the cycle, to offer "Remove my planning from this cycle".
     r = a.put(f"/planning/{p['id']}", json={"due_date": "2026-04-01"})
     assert r.status_code == 409 and r.json()["detail"]["conflicts"][0]["cycle_name"] == "Admin cycle"
 
     r = a.delete(f"/cycle/{cycle['id']}/unbind/{p['id']}")
     assert r.status_code == 200
     assert a.get("/cycle/").json() == []
-    assert len(admin_client.get(f"/cycle/{cycle['id']}").json()["plannings"]) == 1  # o do admin ficou
+    assert len(admin_client.get(f"/cycle/{cycle['id']}").json()["plannings"]) == 1  # the admin's one stayed
 
 
 def test_only_admin_changes_cycle_owner(ana, bruno, admin_client):
@@ -239,14 +245,14 @@ def test_only_admin_changes_cycle_owner(ana, bruno, admin_client):
     assert b.get(f"/cycle/{cycle['id']}").json()["can_edit"] is True
     unassigned = admin_client.put(f"/cycle/{cycle['id']}", json={"owner_user_id": None}).json()
     assert unassigned["owner_user_id"] is None and unassigned["owner_name"] is None
-    assert b.get("/cycle/").json() == []  # "Unassigned" só para admins
+    assert b.get("/cycle/").json() == []  # "Unassigned" only for admins
 
 
 def test_assign_old_cycles_by_majority(ana, bruno, admin_client, db_session):
     (ana_u, a), (bruno_u, b) = ana, bruno
     pa = [new_planning(a, new_idea(a, f"A{i}")["id"]) for i in range(1)]
     pb = [new_planning(b, new_idea(b, f"B{i}")["id"]) for i in range(3)]
-    # Ciclos antigos (de antes das contas): sem dono.
+    # Old cycles (from before accounts): no owner.
     majority = Cycle(name="Old majority", start_date=auth.utcnow().date())
     tie = Cycle(name="Old tie", start_date=auth.utcnow().date())
     db_session.add_all([majority, tie])
@@ -263,7 +269,7 @@ def test_assign_old_cycles_by_majority(ana, bruno, admin_client, db_session):
     assert cycles["Old majority"]["owner_name"] == "Bruno Lima"
     assert cycles["Old tie"]["owner_user_id"] is None
     bruno_view = {c["name"]: c for c in b.get("/cycle/").json()}
-    assert bruno_view["Old majority"]["hidden_plannings"] == 1  # o planning da Ana
+    assert bruno_view["Old majority"]["hidden_plannings"] == 1  # Ana's planning
 
 
 # ------------------------------------------------------------------ US-21

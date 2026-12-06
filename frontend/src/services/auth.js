@@ -1,6 +1,6 @@
 import { api } from "./api";
 
-// Login e a própria conta (/auth). docs/auth/CASOS_DE_USO.md UC-01..UC-10.
+// Login and the user's own account (/auth). docs/accounts-and-login/01-use-case-specification.md UC-01..UC-10.
 export const authApi = {
   status: () => api.get("/auth/status"),
   login: (email, password, remember) => api.post("/auth/login", { email, password, remember }),

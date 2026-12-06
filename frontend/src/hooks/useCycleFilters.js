@@ -8,7 +8,7 @@ export function useCycleFilters() {
     setFilters((prev) => ({ ...prev, [field]: value }));
   }, []);
 
-  // Limpar mantém a aba (status) selecionada.
+  // Clearing keeps the selected tab (status).
   const resetFilters = useCallback(
     () => setFilters((prev) => ({ ...DEFAULT_CYCLE_FILTERS, statuses: prev.statuses })),
     []

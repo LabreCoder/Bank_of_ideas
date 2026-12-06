@@ -7,8 +7,8 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
-    # E01: só a API acessa o banco (rede interna do Docker). A porta fica
-    # publicada apenas em 127.0.0.1 para um cliente SQL local; não é exposta à rede.
+    # E01: only the API reaches the database (Docker internal network). The port is
+    # published only on 127.0.0.1 for a local SQL client; it is not exposed to the network.
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -26,20 +26,20 @@ services:
       context: ./backend
       dockerfile: Dockerfile
       args:
-        INSTALL_DEV: "true"   # instala pytest/httpx (requirements-dev.txt)
+        INSTALL_DEV: "true"   # installs pytest/httpx (requirements-dev.txt)
     container_name: bank_ideas_api
     restart: unless-stopped
-    # E01: API sem autenticação -> só acessível neste computador.
+    # E01: only reachable on this computer (the API requires login since phase 1B; network deploy is phase 1D).
     ports:
       - "127.0.0.1:8000:8000"
     env_file:
       - .env
     environment:
-      # Sem cache do pytest: ele criaria /app/.pytest_cache e pastas temporárias
-      # que derrubam o reloader do uvicorn (FileNotFoundError no StatReload).
+      # No pytest cache: it would create /app/.pytest_cache and temporary folders
+      # that crash the uvicorn reloader (FileNotFoundError in StatReload).
       PYTEST_ADDOPTS: "-p no:cacheprovider"
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
-    # E02: saudável só quando /health responde (testa o banco com SELECT 1).
+    # E02: healthy only when /health responds (tests the database with SELECT 1).
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=4).status == 200 else 1)"]
       interval: 15s
@@ -51,7 +51,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backend/app:/app
-      # Testes ficam fora de app/; montados para rodar "docker compose exec api pytest -q"
+      # Tests live outside app/; mounted to run "docker compose exec api pytest -q"
       - ./backend/tests:/app/tests
 
   frontend:
@@ -68,8 +68,8 @@ services:
       # (installed during build) instead of letting the bind mount
       # above overwrite it with your host's (possibly empty/missing) one.
       - /app/node_modules
-    # E01: o navegador chama /api no próprio frontend e o Vite repassa para
-    # http://api:8000 (vite.config.js). Não há mais URL fixa da API.
+    # E01: the browser calls /api on the frontend itself and Vite forwards it to
+    # http://api:8000 (vite.config.js). There is no longer a fixed API URL.
     depends_on:
       api:
         condition: service_healthy

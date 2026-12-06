@@ -11,7 +11,7 @@ test("automatic color follows the position in the full list", () => {
 test("a color chosen by the user wins over the automatic one", () => {
   const map = buildCategoryColorMap([{ id: 1, color: "#112233" }, { id: 2 }]);
   assert.equal(getCategoryColor(map, 1), "#112233");
-  // as outras continuam pela posição (não "andam" quando uma é escolhida)
+  // the others keep their position-based color (they don't "shift" when one is chosen)
   assert.equal(getCategoryColor(map, 2), CATEGORY_PALETTE[1]);
 });
 

@@ -1,6 +1,6 @@
 import { ButtonLink, Card } from "../ui";
 
-// Mensagem para ids de URL que não existem (D02).
+// Message for URL ids that don't exist (D02).
 export default function NotFoundMessage({ title, listPath, listLabel }) {
   return (
     <Card padding={8} className="text-center">

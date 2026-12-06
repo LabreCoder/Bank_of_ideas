@@ -1,4 +1,4 @@
-# Gera uma conexão com o banco de dados
+# Creates a connection to the database
 import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
@@ -19,8 +19,8 @@ DATABASE_URL = (
     f"@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 )
 
-# E02: pool_pre_ping testa a conexão antes de usar; se o Postgres reiniciou,
-# a conexão morta é descartada em vez de gerar erro 500 na próxima requisição.
+# E02: pool_pre_ping tests the connection before using it; if Postgres restarted,
+# the dead connection is discarded instead of causing a 500 error on the next request.
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 
 SessionLocal = sessionmaker(

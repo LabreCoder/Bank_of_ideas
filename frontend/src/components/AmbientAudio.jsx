@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import { useSound } from "../context/SoundContext";
 
-// Arquivos em public/ são servidos a partir da RAIZ do site pelo Vite —
-// o caminho é absoluto (/audio/...), nunca relativo ao arquivo JS
-// (../../public/audio/... nunca vai resolver certo).
-// Só faixas locais: nada de CDN externo (pode sair do ar e não funciona sem internet).
+// Files in public/ are served from the site ROOT by Vite —
+// the path is absolute (/audio/...), never relative to the JS file
+// (../../public/audio/... will never resolve correctly).
+// Local tracks only: no external CDN (it can go down and doesn't work offline).
 const SOUNDS = {
   piano: "/audio/piano.mp3",
   soft: "/audio/soft.mp3",
@@ -26,8 +26,8 @@ export default function AmbientAudio() {
       return;
     }
 
-    // Só troca o src se a faixa realmente mudou — trocar toda vez que
-    // "playing" muda reiniciaria a faixa do zero mesmo sem trocar de som.
+    // Only swaps the src if the track really changed — swapping every time
+    // "playing" changes would restart the track from zero even without changing sound.
     if (currentSrcRef.current !== src) {
       audio.src = src;
       currentSrcRef.current = src;
@@ -35,17 +35,17 @@ export default function AmbientAudio() {
 
     audio.loop = true;
     audio.play().catch(() => {
-      // Autoplay bloqueado pelo navegador até o usuário interagir com a
-      // página — comum no primeiro load, ignora silenciosamente.
+      // Autoplay blocked by the browser until the user interacts with the
+      // page — common on first load, ignored silently.
     });
   }, [sound, playing]);
 
-  // Volume muda na hora, sem reiniciar a faixa.
+  // Volume changes immediately, without restarting the track.
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
   }, [volume]);
 
-  // Sem `controls`: é headless de propósito, o play/pause é feito via
-  // Context por outro componente (hoje o SoundPanel, depois o ícone).
+  // No `controls`: it is headless on purpose, play/pause is done via
+  // Context by another component (today the SoundPanel, later the icon).
   return <audio ref={audioRef} />;
 }

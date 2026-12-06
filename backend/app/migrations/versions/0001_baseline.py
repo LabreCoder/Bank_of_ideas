@@ -1,11 +1,11 @@
-"""baseline: estado de database/schema.sql (inclui a migração manual 001_timestamptz)
+"""baseline: state of database/schema.sql (includes the manual migration 001_timestamptz)
 
-Ponto de partida do Alembic (X03). Não executa nada:
-- bancos novos são criados por database/schema.sql (docker-entrypoint-initdb.d);
-- bancos já existentes estão nesse mesmo estado.
-Em ambos os casos, `alembic upgrade head` registra esta revisão e aplica só as
-seguintes. Daqui para frente, toda mudança de banco vira uma revisão nova
-(database/schema.sql fica como a foto do baseline).
+Starting point for Alembic (X03). It runs nothing:
+- new databases are created by database/schema.sql (docker-entrypoint-initdb.d);
+- existing databases are already in this same state.
+In both cases, `alembic upgrade head` records this revision and applies only the
+following ones. From here on, every database change becomes a new revision
+(database/schema.sql stays as the snapshot of the baseline).
 
 Revision ID: 0001_baseline
 Revises:

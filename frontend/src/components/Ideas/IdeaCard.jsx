@@ -1,7 +1,7 @@
 import { InactiveTag, StageChip, StageMeter, stageCardClass } from "../ui";
 import { formatShortDate, toLocalDate } from "../../utils/dateFormat";
 
-// Iniciais do responsável (ex.: "Ana Souza" -> "AS").
+// Owner initials (e.g. "Ana Souza" -> "AS").
 function initials(name = "") {
   return name
     .split(/\s+/)
@@ -11,7 +11,7 @@ function initials(name = "") {
     .join("");
 }
 
-// Prazo no rodapé: atrasado em vermelho, próximo (até 3 dias) em âmbar, senão a data.
+// Deadline in the footer: overdue in red, soon (within 3 days) in amber, otherwise the date.
 function DueLabel({ dueDate, stage }) {
   if (!dueDate) return <span className="text-ui-text-muted">No date</span>;
   const due = toLocalDate(dueDate);
@@ -24,8 +24,8 @@ function DueLabel({ dueDate, stage }) {
   return <span className="num">{formatShortDate(dueDate)}</span>;
 }
 
-// Cartão da ideia (Etapa 2): borda/preenchimento mostram o estágio de maturidade.
-// `data-tour` (opcional): alvo do tour de boas-vindas (a lista passa só no primeiro card).
+// Idea card (Stage 2): border/fill show the maturity stage.
+// `data-tour` (optional): target of the welcome tour (the list passes it only on the first card).
 export default function IdeaCard({ idea, stage, planningStatus, dueDate, categoryColor, onOpen, "data-tour": dataTour }) {
   return (
     <button

@@ -5,14 +5,16 @@ import { useOnboarding } from "../../context/OnboardingContext";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import { Button, Card } from "../ui";
 
-// M1 — boas-vindas no primeiro acesso (ESPECIFICACAO_TOUR.md §2.1; RT-03: componente
-// próprio, com rolagem interna e botões que quebram linha, cabe em 320px).
-// Foco preso só aqui (D-02). Esc = "Skip for now". Espera o modal de sessão fechar.
+// M1 — welcome on first access (docs/tours-and-help/02-specification.md §2.1; RT-03: its own
+// component, with internal scrolling and wrapping buttons, fits in 320px).
+// Focus is trapped only here (D-02). Esc = "Skip for now". Waits for the session modal to close.
+// v2: shows once per account; the tour doesn't look at the data, so the text is the same
+// with an empty or full database.
 export default function WelcomeDialog() {
   const { user, isAdmin, sessionExpired } = useAuth();
   const onboarding = useOnboarding();
   const data = onboarding?.data;
-  if (!data || sessionExpired || data.status !== "new" || data.welcome_seen) return null;
+  if (!data || sessionExpired || data.welcome_seen) return null;
   return createPortal(<WelcomeContent user={user} isAdmin={isAdmin} data={data} onboarding={onboarding} />, document.body);
 }
 
@@ -23,7 +25,6 @@ function WelcomeContent({ user, isAdmin, data, onboarding }) {
   const textId = useId();
   const { trapTab } = useDialogFocus(panelRef, { initialFocusRef: startRef });
   const firstName = (user?.name || "").trim().split(/\s+/)[0];
-  const already = data.done;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
@@ -49,23 +50,21 @@ function WelcomeContent({ user, isAdmin, data, onboarding }) {
         </h2>
         <div id={textId} className="mt-3 min-h-0 space-y-2 overflow-y-auto text-sm text-ui-text-secondary">
           <p>
-            Bank of Ideas takes an idea from a rough draft to something shipped. A short tour shows you how in{" "}
-            {data.total} steps, using your own work. You can pause at any time.
+            Bank of Ideas takes an idea from a rough draft to something shipped. A short tour of{" "}
+            {data.tours?.platform?.length || 0} steps shows you where everything is. Go forward, go back or jump to
+            any step, and close it whenever you like.
           </p>
-          {isAdmin && <p>It also covers categories, people and owners, which only admins manage.</p>}
-          {already > 0 && (
-            <p>
-              {already} of them {already === 1 ? "is" : "are"} already done, so the tour skips{" "}
-              {already === 1 ? "it" : "them"}.
-            </p>
-          )}
-          <p className="text-ui-text-muted">You can find the tour again in your account menu.</p>
+          {isAdmin && <p>As an admin, you'll also see where people, owners and categories are managed.</p>}
+          <p className="text-ui-text-muted">
+            Each area — Dashboard, Ideas, Planning, Cycles and Settings — also has its own short tour. Find them all in
+            Settings → Tours, or in your account menu.
+          </p>
         </div>
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={() => onboarding.skipWelcome()}>
             Skip for now
           </Button>
-          <Button ref={startRef} onClick={() => onboarding.takeTour()}>
+          <Button ref={startRef} onClick={() => onboarding.start("platform")}>
             Take the tour
           </Button>
         </div>

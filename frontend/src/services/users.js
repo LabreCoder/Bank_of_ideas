@@ -1,9 +1,9 @@
 import { api } from "./api";
 
-// Gestão de contas pelo admin (/users) e log de segurança (/auth-events).
-// docs/auth/CASOS_DE_USO.md UC-02, UC-11..UC-14, UC-20, SEC-10.
+// Account management by the admin (/users) and security log (/auth-events).
+// docs/accounts-and-login/01-use-case-specification.md UC-02, UC-11..UC-14, UC-20, SEC-10.
 export const usersApi = {
-  list: () => api.get("/users/"),
+  list: (options) => api.get("/users/", options),
   invite: (payload) => api.post("/users/", payload),
   update: (id, payload) => api.put(`/users/${id}`, payload),
   remove: (id) => api.delete(`/users/${id}`),

@@ -2,6 +2,7 @@ from collections import Counter
 from typing import Dict, List, Optional, Tuple
 from datetime import date
 from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from services._loading import planning_load_options
@@ -22,7 +23,7 @@ from schemas.cycle import (
     DateCandidateOrigin,
 )
 
-# Login (1B, UC-19): mensagens de interface.
+# Login (1B, UC-19): interface messages.
 HIDDEN_PLANNING = "A planning you can't see"
 MSG_NOT_VISIBLE_TO_OWNER = "This planning isn't visible to the cycle owner."
 
@@ -95,20 +96,23 @@ def _serialize_planning(planning: Planning) -> PlanningResponse:
 
 def cycle_view(db: Session, user: AppUser, cycle: Cycle,
                owner_cache: Optional[Dict[int, Optional[str]]] = None) -> CycleResponse:
-    """O ciclo como `user` pode vê-lo (UC-19): só os plannings visíveis, com status e
-    progresso calculados sobre eles; os demais viram só uma contagem."""
+    """The cycle as `user` can see it (UC-19): only the visible plannings, with status and
+    progress computed over them; the others become just a count."""
     visible = [p for p in cycle.plannings if vis.planning_visible(user, p)]
     completed, total, progress = _compute_progress(visible)
     cycle_status = _compute_cycle_status(visible)
+    can_edit = vis.cycle_editable(user, cycle)
+    # UC-19, "the other side": in someone else's cycle, only name, period, owner and my
+    # plannings. The description and the count of what I can't see stay with the owner.
     return CycleResponse(
         id=cycle.id,
         name=cycle.name,
-        description=cycle.description,
+        description=cycle.description if can_edit else None,
         start_date=cycle.start_date,
         due_date=cycle.due_date,
         status=cycle_status,
-        # D09: o status continua vindo só dos plannings (3 valores); o atraso é
-        # um indicador à parte.
+        # D09: the status still comes only from the plannings (3 values); being overdue is
+        # a separate indicator.
         is_overdue=bool(cycle.due_date and cycle.due_date < date.today() and cycle_status != "Finished"),
         completed_plannings=completed,
         total_plannings=total,
@@ -117,8 +121,8 @@ def cycle_view(db: Session, user: AppUser, cycle: Cycle,
         plannings=[_serialize_planning(p) for p in visible],
         owner_user_id=cycle.owner_user_id,
         owner_name=_owner_name(db, cycle, owner_cache),
-        can_edit=vis.cycle_editable(user, cycle),
-        hidden_plannings=len(cycle.plannings) - len(visible),
+        can_edit=can_edit,
+        hidden_plannings=len(cycle.plannings) - len(visible) if can_edit else 0,
     )
 
 
@@ -132,7 +136,7 @@ def _load_cycle(db: Session, cycle_id: int) -> Optional[Cycle]:
 
 
 def _get_cycle_or_404(db: Session, cycle_id: int, user: AppUser) -> Cycle:
-    """Ciclo que a pessoa não vê responde 404, igual a um que não existe."""
+    """A cycle the person can't see answers 404, just like one that doesn't exist."""
     cycle = _load_cycle(db, cycle_id)
     if not cycle or not vis.cycle_visible(user, cycle):
         raise HTTPException(status_code=404, detail="Cycle not found")
@@ -140,7 +144,7 @@ def _get_cycle_or_404(db: Session, cycle_id: int, user: AppUser) -> Cycle:
 
 
 def _get_editable_cycle(db: Session, cycle_id: int, user: AppUser) -> Cycle:
-    """Só o dono do ciclo e os admins alteram o ciclo; quem só tem planning nele vê em modo leitura."""
+    """Only the cycle owner and the admins change the cycle; whoever only has a planning in it sees it read-only."""
     cycle = _get_cycle_or_404(db, cycle_id, user)
     if not vis.cycle_editable(user, cycle):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_msg_read_only(_owner_name(db, cycle)))
@@ -171,8 +175,8 @@ def find_planning_conflicts(
     plannings: List[Planning], start_date: date, due_date: Optional[date],
     user: Optional[AppUser] = None,
 ) -> List[PlanningDateValidationResult]:
-    """Plannings vinculados cuja due_date cai fora do período [start_date, due_date] do ciclo.
-    Com `user`, os que ele não vê aparecem sem nome nem id (UC-19)."""
+    """Linked plannings whose due_date falls outside the cycle period [start_date, due_date].
+    With `user`, those they can't see show up without name or id (UC-19)."""
     conflicts = []
     for planning in plannings:
         if not planning.due_date or not _out_of_period(planning.due_date, start_date, due_date):
@@ -199,8 +203,8 @@ def find_planning_conflicts(
 
 
 def raise_planning_conflicts(message: str, conflicts: List[PlanningDateValidationResult]) -> None:
-    # mode="json": datas e enums viram texto. Sem isso o 409 virava 500
-    # ("Object of type date is not JSON serializable") — achado da Fase 0.
+    # mode="json": dates and enums become text. Without it the 409 became a 500
+    # ("Object of type date is not JSON serializable") — Phase 0 finding.
     raise HTTPException(
         status_code=status.HTTP_409_CONFLICT,
         detail={
@@ -213,8 +217,8 @@ def raise_planning_conflicts(message: str, conflicts: List[PlanningDateValidatio
 def _raise_bind_conflict(
     planning: Planning, candidate: date, origin: DateCandidateOrigin, message: str
 ) -> None:
-    """X01: bind fora do período usa o mesmo 409 com `conflicts` dos demais
-    conflitos de data (antes era 400 com texto simples)."""
+    """X01: a bind outside the period uses the same 409 with `conflicts` as the other
+    date conflicts (it used to be a 400 with plain text)."""
     raise_planning_conflicts(
         message,
         [
@@ -232,8 +236,8 @@ def _raise_bind_conflict(
 
 
 def find_cycle_conflicts_for_planning_due(planning: Planning, new_due_date: Optional[date]) -> List[dict]:
-    """Ciclos aos quais o planning está vinculado cujo período não comporta new_due_date.
-    O 409 cita o ciclo (mesmo de outra pessoa) para o member poder usar
+    """Cycles the planning is linked to whose period doesn't fit new_due_date.
+    The 409 names the cycle (even someone else's) so the member can use
     "Remove my planning from this cycle" (UC-19)."""
     if new_due_date is None:
         return []
@@ -286,7 +290,7 @@ def create_cycle(db: Session, user: AppUser, payload: CycleCreate) -> CycleRespo
         description=payload.description,
         start_date=payload.start_date,
         due_date=payload.due_date,
-        owner_user_id=user.id,  # UC-19: cada ciclo tem dono
+        owner_user_id=user.id,  # UC-19: every cycle has an owner
     )
     db.add(cycle)
     db.commit()
@@ -300,7 +304,7 @@ def list_cycles(db: Session, user: AppUser, scope: Optional[str] = None) -> List
     if clause is not None:
         query = query.filter(clause)
     cycles = query.order_by(Cycle.created_at.desc()).all()
-    # Nomes dos donos numa consulta só (sem N+1 na lista).
+    # Owner names in a single query (no N+1 in the list).
     owner_ids = {c.owner_user_id for c in cycles if c.owner_user_id is not None}
     cache: Dict[int, Optional[str]] = {}
     if owner_ids:
@@ -330,12 +334,12 @@ def bind_planning_to_cycle(db: Session, user: AppUser, cycle_id: int, payload: C
             detail="Planning is already bound to this cycle.",
         )
 
-    # UC-19: o ciclo só aceita plannings que o dono dele enxerga (vale também para admin).
+    # UC-19: the cycle only accepts plannings its owner can see (this applies to admins too).
     if not vis.visible_to_account(db, cycle.owner_user_id, planning):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=MSG_NOT_VISIBLE_TO_OWNER)
 
     if not cycle.due_date:
-        # Sem due_date no ciclo, ao menos o início precisa ser respeitado.
+        # Without a due_date on the cycle, at least the start must be respected.
         if planning.due_date and planning.due_date < cycle.start_date:
             _raise_bind_conflict(
                 planning,
@@ -345,7 +349,7 @@ def bind_planning_to_cycle(db: Session, user: AppUser, cycle_id: int, payload: C
                 f"cycle start_date ({cycle.start_date}).",
             )
         cycle.plannings.append(planning)
-        db.commit()
+        _commit_bind(db)
         db.refresh(cycle)
         return cycle_view(db, user, cycle)
 
@@ -360,6 +364,30 @@ def bind_planning_to_cycle(db: Session, user: AppUser, cycle_id: int, payload: C
                 f"Calculated due_date ({candidate_date}) from origin '{origin.value}' "
                 f"falls outside the cycle range ({cycle.start_date} to {cycle.due_date}).",
             )
+
+        if not planning.due_date:
+            # The proposed due date will become the planning's due date: it must also
+            # respect the planning's own start and the other cycles the planning
+            # is already in. Without this the bind stored due < start (and then
+            # any edit of the planning gave 422) or a due date outside another cycle.
+            if planning.start_date and candidate_date < planning.start_date:
+                _raise_bind_conflict(
+                    planning,
+                    candidate_date,
+                    origin,
+                    f"Calculated due_date ({candidate_date}) from origin '{origin.value}' "
+                    f"is earlier than the planning start_date ({planning.start_date}).",
+                )
+            other_cycles = find_cycle_conflicts_for_planning_due(planning, candidate_date)
+            if other_cycles:
+                _raise_bind_conflict(
+                    planning,
+                    candidate_date,
+                    origin,
+                    f"Calculated due_date ({candidate_date}) from origin '{origin.value}' "
+                    "doesn't fit another cycle this planning is in. "
+                    + " ".join(c["message"] for c in other_cycles),
+                )
 
         if not planning.due_date and not payload.confirm_candidate_due_date:
             raise HTTPException(
@@ -379,14 +407,30 @@ def bind_planning_to_cycle(db: Session, user: AppUser, cycle_id: int, payload: C
             planning.due_date = candidate_date
 
     cycle.plannings.append(planning)
-    db.commit()
+    _commit_bind(db)
     db.refresh(cycle)
     return cycle_view(db, user, cycle)
 
 
+def _commit_bind(db: Session) -> None:
+    """Two identical binds at the same time (double click, two tabs): both pass
+    the "already bound" check and the second one hits the primary key of
+    cycle_planning. Answers like the normal case (400), instead of 500."""
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if getattr(getattr(exc.orig, "diag", None), "constraint_name", None) == "cycle_planning_pkey":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Planning is already bound to this cycle.",
+            ) from exc
+        raise
+
+
 def unbind_planning_from_cycle(db: Session, user: AppUser, cycle_id: int, planning_id: int) -> CycleResponse:
-    """Dono/admin desvinculam qualquer planning; quem só tem planning num ciclo alheio
-    pode tirar o próprio ("Remove my planning from this cycle", UC-19)."""
+    """Owner/admin unlink any planning; whoever only has a planning in someone else's cycle
+    can take their own out ("Remove my planning from this cycle", UC-19)."""
     cycle = _get_cycle_or_404(db, cycle_id, user)
     planning = _get_planning_or_404(db, planning_id, user)
 
@@ -403,7 +447,7 @@ def unbind_planning_from_cycle(db: Session, user: AppUser, cycle_id: int, planni
 
 
 def remove_hidden_plannings(db: Session, user: AppUser, cycle_id: int) -> CycleResponse:
-    """ "Remove plannings you can't see from this cycle": desvincula (não apaga)."""
+    """ "Remove plannings you can't see from this cycle": unlinks (doesn't delete)."""
     cycle = _get_editable_cycle(db, cycle_id, user)
     for planning in [p for p in cycle.plannings if not vis.planning_visible(user, p)]:
         cycle.plannings.remove(planning)
@@ -439,7 +483,7 @@ def update_cycle(db: Session, user: AppUser, cycle_id: int, payload: CycleUpdate
     cycle = _get_editable_cycle(db, cycle_id, user)
     updates = payload.model_dump(exclude_unset=True)
 
-    # "Cycle owner": só admin troca o dono (null = "Unassigned").
+    # "Cycle owner": only an admin changes the owner (null = "Unassigned").
     if "owner_user_id" in updates:
         new_owner = updates.pop("owner_user_id")
         if new_owner != cycle.owner_user_id:
@@ -451,9 +495,9 @@ def update_cycle(db: Session, user: AppUser, cycle_id: int, payload: CycleUpdate
                                         detail="Choose an active user as the cycle owner.")
             cycle.owner_user_id = new_owner
 
-    # Período efetivo depois do update (payload ou valor gravado). D09: a
-    # due_date pode vir junto, então início e fim são validados em conjunto e
-    # nada é salvo se houver erro (o update é atômico).
+    # Effective period after the update (payload or stored value). D09: the
+    # due_date may come along, so start and end are validated together and
+    # nothing is saved if there is an error (the update is atomic).
     new_start = updates.get("start_date", cycle.start_date)
     new_due = updates["due_date"] if "due_date" in updates else cycle.due_date
     start_changed = new_start != cycle.start_date
@@ -489,11 +533,11 @@ def delete_cycle(db: Session, user: AppUser, cycle_id: int) -> None:
 
 
 def assign_unowned_cycles(db: Session, user: AppUser, meta=None) -> AssignUnownedResult:
-    """UC-18 passo 5, "Assign old cycles" (admin): cada ciclo sem dono vai para a conta
-    dona da MAIORIA dos plannings vinculados (dono do planning = conta do owner da
-    ideia). Empate ou nenhum planning com conta → continua "Unassigned"."""
+    """UC-18 step 5, "Assign old cycles" (admin): each cycle without an owner goes to the account
+    that owns the MAJORITY of the linked plannings (planning owner = account of the idea's
+    owner). A tie or no planning with an account → stays "Unassigned"."""
     vis.require_admin(user)
-    from services import auth_service  # import local: evita ciclo de imports
+    from services import auth_service  # local import: avoids an import cycle
 
     account_by_owner = {
         a.owner_id: a.id for a in db.query(AppUser).filter(AppUser.is_active.is_(True)).all()

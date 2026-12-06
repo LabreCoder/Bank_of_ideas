@@ -1,6 +1,6 @@
-# Cria os caminhos de URL (endpoints) que o frontend vai acessar para enviar ou pedir dados.
-# Login (1B): todas as rotas exigem sessão (registrado em main.py) e só mostram
-# as ideias que a pessoa pode ver (services/visibility.py).
+# Creates the URL paths (endpoints) the frontend calls to send or request data.
+# Login (1B): every route requires a session (registered in main.py) and only shows
+# the ideas the person can see (services/visibility.py).
 from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -17,7 +17,7 @@ ScopeParam = Query(default=None, description="Admins only: 'mine' shows only you
 
 
 @router.get("/", response_model=List[IdeaResponse])
-@router.get("/list", response_model=List[IdeaResponse], deprecated=True)  # alias antigo (B09)
+@router.get("/list", response_model=List[IdeaResponse], deprecated=True)  # legacy alias (B09)
 def list_ideas(
     active: Optional[bool] = Query(default=None, description="Filter by active status"),
     scope: Optional[Literal["all", "mine"]] = ScopeParam,

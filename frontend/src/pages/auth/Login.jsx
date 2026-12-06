@@ -5,13 +5,13 @@ import { Button, Input, Label } from "../../components/ui";
 import { AuthMessage, AuthShell, PasswordField } from "../../components/auth/AuthShell";
 import NoAdmin from "./NoAdmin";
 
-// `next` só pode ser um caminho interno ("/…" sem "//"), para o login não virar
-// um redirecionador para outro site (UC-04).
+// `next` can only be an internal path ("/…" without "//"), so the login doesn't become
+// a redirector to another site (UC-04).
 const PUBLIC_PATHS = ["/login", "/accept-invite", "/reset-password", "/forgot-password"];
 
 export function safeNext(next) {
   const fallback = "/dashboard";
-  // Barra invertida e caracteres de controle: o navegador lê "/\evil.com" como "//evil.com".
+  // Backslash and control characters: the browser reads "/\evil.com" as "//evil.com".
   if (typeof next !== "string" || !next.startsWith("/") || /[\\\u0000-\u001f]/.test(next)) return fallback;
   try {
     const url = new URL(next, window.location.origin);
@@ -23,7 +23,7 @@ export function safeNext(next) {
   }
 }
 
-// UC-04: login só por e-mail.
+// UC-04: login by e-mail only.
 export default function Login() {
   const { status, signIn } = useAuth();
   const navigate = useNavigate();

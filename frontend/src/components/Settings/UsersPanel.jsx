@@ -4,14 +4,14 @@ import OneTimeLink from "./OneTimeLink";
 import SecurityLog from "./SecurityLog";
 import { useAuth } from "../../context/AuthContext";
 import { usersApi } from "../../services/users";
-import { ownersApi } from "../../services/owners";
+import { useList, useListsStatus } from "../../services/queries";
 import { Badge, Button, Input, Label, Select } from "../ui";
 import { ACCOUNT_STATUS_TONES, formatDateTime, roleLabel } from "./accountFormat";
 
-// Settings → "Users", só admin (UC-02, UC-11, UC-12, UC-13, UC-14, UC-20;
-// F7 em docs/auth/PROXIMO_PASSO_1B_1C.md). As travas (último admin, a própria
-// conta, conta com dados) são do servidor; aqui as ações que não se aplicam
-// nem aparecem e, quando a API recusa, a mensagem dela vai para a linha.
+// Settings → "Users", admin only (UC-02, UC-11, UC-12, UC-13, UC-14, UC-20;
+// F7 in docs/accounts-and-login/04-phases-1b-1c-execution-log.md). The locks (last admin, your own
+// account, account with data) belong to the server; here actions that don't apply
+// don't even appear and, when the API refuses, its message goes to the row.
 
 const EMPTY_INVITE = { email: "", role: "member", ownerMode: "new", ownerName: "", ownerId: "" };
 
@@ -27,7 +27,7 @@ function ownerOptionLabel(owner) {
   return `${owner.name} · ${ideas}`;
 }
 
-// Textos das confirmações (UC-12, UC-13, UC-20).
+// Confirmation texts (UC-12, UC-13, UC-20).
 function confirmConfig(kind, user) {
   const name = displayName(user);
   switch (kind) {
@@ -74,10 +74,15 @@ function confirmConfig(kind, user) {
 export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
   const { user: me, refresh } = useAuth();
 
-  const [users, setUsers] = useState([]);
-  const [owners, setOwners] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  // Cached lists (services/queries.js). Every action here already marks the lists
+  // as stale (queryClient.js); the refetches below only wait for the new list
+  // to arrive before releasing the row.
+  const [users, setUsers, usersQuery] = useList("users");
+  const [owners, , ownersQuery] = useList("owner");
+  const { loading, loadError: error, refetch: refetchLists } = useListsStatus(
+    [usersQuery, ownersQuery],
+    "It was not possible to load the users."
+  );
 
   // Convite
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -85,10 +90,10 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
   const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState(null);
 
-  // Link mostrado uma vez: { where: "invite" | userId, link, message }
+  // Link shown once: { where: "invite" | userId, link, message }
   const [revealed, setRevealed] = useState(null);
 
-  // Edição e ações por linha
+  // Editing and per-row actions
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
@@ -99,33 +104,13 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
 
   const freeOwners = owners.filter((o) => !o.has_account);
 
-  const loadAll = async ({ quiet = false } = {}) => {
-    if (!quiet) setLoading(true);
-    setError(null);
-    try {
-      const [userList, ownerList] = await Promise.all([usersApi.list(), ownersApi.list()]);
-      setUsers(userList);
-      setOwners(ownerList);
-    } catch (err) {
-      setError(err.message || "It was not possible to load the users.");
-    } finally {
-      if (!quiet) setLoading(false);
-    }
-  };
+  // Fetches both lists again without hiding the table (before: loadAll quiet).
+  const loadAll = () => refetchLists();
 
-  const reloadOwners = async () => {
-    try {
-      setOwners(await ownersApi.list());
-    } catch {
-      // a lista de owners só alimenta os campos de owner; mantém a anterior
-    }
-  };
+  // The owners list only feeds the owner fields: if it fails, the previous one stays.
+  const reloadOwners = () => ownersQuery.refetch({ cancelRefetch: false });
 
-  useEffect(() => {
-    loadAll();
-  }, []);
-
-  // Owners → "Invite as user": abre o convite já com o owner escolhido.
+  // Owners → "Invite as user": opens the invite with the chosen owner already set.
   useEffect(() => {
     if (!inviteOwnerId) return;
     setInviteDraft({ ...EMPTY_INVITE, ownerMode: "existing", ownerId: String(inviteOwnerId) });
@@ -153,7 +138,12 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
     else payload.owner_id = Number(inviteDraft.ownerId);
     try {
       const { user, link } = await usersApi.invite(payload);
-      setUsers((prev) => [user, ...prev.filter((u) => u.id !== user.id)]);
+      // Same order as the server (by e-mail): doesn't "jump" on the next refresh.
+      setUsers((prev) =>
+        [...prev.filter((u) => u.id !== user.id), user].sort((a, b) =>
+          a.email.toLowerCase().localeCompare(b.email.toLowerCase())
+        )
+      );
       setRevealed({
         where: "invite",
         link,
@@ -169,7 +159,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
     }
   };
 
-  // ------------------------------------------------------------- edição (UC-11)
+  // ------------------------------------------------------------- editing (UC-11)
 
   const startEditing = (user) => {
     setRowError(null);
@@ -186,8 +176,8 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
     const isSelf = user.id === me?.id;
     const ownerId = Number(editDraft.ownerId);
     const ownerChanged = ownerId !== user.owner_id;
-    // Ao trocar o owner, o nome mostrado passa a ser o do novo owner; só manda
-    // "name" se o admin o mudou depois disso (senão renomearia o novo owner).
+    // When the owner changes, the displayed name becomes the new owner's; only send
+    // "name" if the admin changed it after that (otherwise it would rename the new owner).
     const baseName = ownerChanged ? owners.find((o) => o.id === ownerId)?.name ?? "" : user.name || "";
     const payload = {};
     if (ownerChanged) payload.owner_id = ownerId;
@@ -213,7 +203,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
     }
   };
 
-  // ------------------------------------------------------ ações (UC-12/13/14/20)
+  // ------------------------------------------------------ actions (UC-12/13/14/20)
 
   const runAction = async (kind, user) => {
     setRowError(null);
@@ -228,7 +218,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
         case "invite-link": {
           const { link } = await usersApi.inviteLink(user.id);
           setRevealed({ where: user.id, link, message: `Send this link to ${displayName(user)}. ${INVITE_LINK_DAYS}` });
-          await loadAll({ quiet: true });
+          await loadAll();
           break;
         }
         case "unlock":
@@ -244,11 +234,11 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
           break;
         case "delete":
           await usersApi.remove(user.id);
-          await loadAll({ quiet: true });
+          await loadAll();
           break;
         case "anonymize":
           await usersApi.anonymize(user.id);
-          await loadAll({ quiet: true });
+          await loadAll();
           break;
         default:
           break;

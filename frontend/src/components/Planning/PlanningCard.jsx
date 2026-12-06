@@ -4,8 +4,9 @@ import { stageFromPlanningStatus } from "../../utils/stage";
 import { InactiveTag, StageChip, StageMeter, stageCardClass } from "../ui";
 import { checklistProgress, isPlanningLate, nextUndoneItem } from "./planningHelpers";
 
-// Cartão da lista: borda/preenchimento mostram o estágio de maturidade.
-export default function PlanningCard({ planning }) {
+// List card: border/fill show the maturity stage.
+// `data-tour` (optional): target of the tours (the list passes it only on the first card).
+export default function PlanningCard({ planning, "data-tour": dataTour }) {
   const items = planning.checklist_items || [];
   const stage = stageFromPlanningStatus(planning.status);
   const inactive = planning.idea?.is_active === false;
@@ -17,6 +18,7 @@ export default function PlanningCard({ planning }) {
   return (
     <Link
       to={`/planning/${planning.id}`}
+      data-tour={dataTour}
       data-stage={stage}
       className={`${stageCardClass(stage, { inactive })} flex flex-col gap-3 p-4 text-left`}
     >

@@ -3,9 +3,9 @@
    using Tailwind utility classes directly in JSX (no custom CSS files
    per component, which is the idiomatic Tailwind approach).
 
-   D04: o tema (claro/escuro) vem só dos tokens ui-* e status-* definidos em
-   theme-variables.css. Não há mais sobrescrita de classes do Tailwind
-   (antes: html[data-mode="dark"] .bg-white {...}). */
+   D04: the theme (light/dark) comes only from the ui-* and status-* tokens defined in
+   theme-variables.css. Tailwind classes are no longer overridden
+   (before: html[data-mode="dark"] .bg-white {...}). */
 
 @import "./theme-variables.css";
 @tailwind base;
@@ -13,9 +13,9 @@
 @tailwind utilities;
 
 @layer base {
-  /* Tamanho de texto ajustável (Settings > Theme). O Tailwind usa rem em
-     fontes, espaçamentos e tamanhos, então mudar o font-size da raiz escala
-     a interface inteira de forma proporcional, sem quebrar o layout. */
+  /* Adjustable text size (Settings > Theme). Tailwind uses rem in
+     fonts, spacing and sizes, so changing the root font-size scales
+     the whole interface proportionally, without breaking the layout. */
   html[data-text-size="large"] {
     font-size: 112.5%;
   }
@@ -27,15 +27,15 @@
     @apply bg-ui-page text-ui-text-primary;
   }
 
-  /* Foco visível para quem navega pelo teclado. Só aparece com :focus-visible
-     (teclado), não no clique do mouse. Elementos que já têm anel próprio
-     (focus:outline-none + focus:ring) continuam com o anel deles. */
+  /* Visible focus for keyboard users. Only shows with :focus-visible
+     (keyboard), not on mouse click. Elements that already have their own ring
+     (focus:outline-none + focus:ring) keep their own ring. */
   :focus-visible {
     outline: 2px solid rgb(var(--color-accent-500));
     outline-offset: 2px;
   }
 
-  /* Respeita a opção "reduzir movimento" do sistema operacional. */
+  /* Respects the operating system's "reduce motion" option. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -47,8 +47,8 @@
     }
   }
 
-  /* Campos de formulário seguem o tema por padrão; classes utilitárias no
-     JSX continuam podendo sobrescrever (camada base tem prioridade menor). */
+  /* Form fields follow the theme by default; utility classes in the
+     JSX can still override them (the base layer has lower priority). */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
   textarea {
@@ -62,10 +62,10 @@
 }
 
 @layer components {
-  /* Barra de abas que rola na horizontal em telas estreitas, em vez de
-     alargar a página. A linha de baixo é uma sombra interna (não border),
-     para a aba ativa continuar cobrindo a linha sem precisar de -mb-px,
-     que seria cortado pelo overflow. Mesmo visual da versão com border-b. */
+  /* Tab bar that scrolls horizontally on narrow screens, instead of
+     widening the page. The bottom line is an inset shadow (not a border),
+     so the active tab keeps covering the line without needing -mb-px,
+     which would be clipped by the overflow. Same look as the border-b version. */
   .tablist-scroll {
     overflow-x: auto;
     overflow-y: hidden;
@@ -75,15 +75,15 @@
   .tablist-scroll::-webkit-scrollbar {
     display: none;
   }
-  /* O contorno de foco fica dentro da aba para não ser cortado pela rolagem. */
+  /* The focus outline stays inside the tab so the scrolling doesn't clip it. */
   .tablist-scroll > [role="tab"]:focus-visible {
     outline-offset: -2px;
   }
-  /* O painel logo abaixo das abas não repete a linha: a das abas já separa. */
+  /* The panel right below the tabs doesn't repeat the line: the tabs' line already separates. */
   .tablist-scroll + .panel {
     border-top: 0;
   }
-  /* Celular: nada rola para o lado. Abas e filtros quebram linha. */
+  /* Mobile: nothing scrolls sideways. Tabs and filters wrap. */
   @media (max-width: 767px) {
     .tablist-scroll {
       flex-wrap: wrap;
@@ -91,9 +91,9 @@
     }
   }
 
-  /* ---------- Etapa 2: escala de maturidade ----------
-     Uso: <div className={stageCardClass(stage)} data-stage={stage}>.
-     A cor vem do destaque escolhido (data-theme), em qualquer um dos 10 temas. */
+  /* ---------- Stage 2: maturity scale ----------
+     Usage: <div className={stageCardClass(stage)} data-stage={stage}>.
+     The color comes from the chosen accent (data-theme), in any of the 10 themes. */
   .stage-card {
     position: relative;
     min-width: 0;
@@ -154,10 +154,10 @@
     background: rgb(var(--color-ui-accent));
   }
 
-  /* Painel em estilo de divisórias (base da variação Híbrida, como no
-     protótipo): sem caixa, só uma linha em cima e um título pequeno. O
-     conteúdo encosta na mesma margem do título (o padding lateral que os
-     componentes colocam é zerado aqui, de propósito). */
+  /* Divider-style panel (basis of the Hybrid variation, as in the
+     prototype): no box, just a line on top and a small title. The
+     content sits on the same margin as the title (the side padding that the
+     components add is reset here, on purpose). */
   .panel {
     border-top: 1px solid rgb(var(--color-ui-border));
     min-width: 0;
@@ -185,9 +185,9 @@
     color: rgb(var(--color-ui-text-muted));
   }
 
-  /* Topo sempre escuro, também no modo claro (destoa do conteúdo de propósito).
-     Redeclara só as variáveis de superfície/texto: a cor de destaque continua a
-     do tema escolhido. Tudo dentro do topo (menu, painel de som) herda o escuro. */
+  /* Top bar always dark, in light mode too (it contrasts with the content on purpose).
+     Redeclares only the surface/text variables: the accent color stays the one
+     of the chosen theme. Everything inside the top bar (menu, sound panel) inherits the dark look. */
   .topbar-dark {
     --color-ui-page: 17 17 19;
     --color-ui-surface: 22 22 25;
@@ -203,9 +203,9 @@
     color-scheme: dark;
   }
 
-  /* Separação por linhas (sem blocos nem sombras). No modo claro a linha entre
-     faixas é um pouco mais marcada; no escuro continua a de sempre. A cor forte
-     vale só onde a página usa .rule-sections (Dashboard). */
+  /* Separation by lines (no blocks or shadows). In light mode the line between
+     bands is a bit stronger; in dark mode it stays as usual. The strong color
+     applies only where the page uses .rule-sections (Dashboard). */
   [data-mode="light"] .rule-sections .panel,
   [data-mode="light"] .section-rule {
     border-top-color: rgb(var(--color-ui-text-muted) / 0.45);
@@ -214,7 +214,7 @@
     border-top: 1px solid rgb(var(--color-ui-border));
     padding-top: 1.5rem;
   }
-  /* Duas colunas lado a lado: uma linha vertical entre elas, sem caixa. */
+  /* Two side-by-side columns: a vertical line between them, no box. */
   @media (min-width: 1024px) {
     .rule-sections .rule-cols {
       column-gap: 0;
@@ -230,7 +230,7 @@
     }
   }
 
-  /* Interruptor claro/escuro de arrastar (ThemeModeSwitch). --p: 0 claro, 1 escuro. */
+  /* Drag-to-toggle light/dark switch (ThemeModeSwitch). --p: 0 light, 1 dark. */
   .mode-switch {
     --p: 0;
     position: relative;
@@ -275,23 +275,23 @@
     transform: translateX(calc((1 - var(--p)) * 14px));
   }
 
-  /* Números alinhados (datas, contagens). */
+  /* Aligned digits (dates, counts). */
   .num {
     font-variant-numeric: tabular-nums;
   }
 }
 
-/* Tour de boas-vindas (v1): contorno do elemento que o balão aponta.
-   ui-accent-strong tem contraste suficiente nos 10 temas × 2 modos (RT-07);
-   não briga com o contorno de foco do teclado. */
+/* Welcome tour (v1): outline of the element the balloon points at.
+   ui-accent-strong has enough contrast in the 10 themes × 2 modes (RT-07);
+   doesn't clash with the keyboard focus outline. */
 .tour-target:not(:focus-visible) {
   outline: 2px solid rgb(var(--color-ui-accent-strong));
   outline-offset: 4px;
   border-radius: 6px;
 }
 
-/* Tour (v1), celular: espaço no fim da página enquanto o balão fica fixo embaixo,
-   para ele não cobrir o botão final do formulário do passo. */
+/* Tour (v1), mobile: space at the end of the page while the balloon is fixed at the bottom,
+   so it doesn't cover the final button of the step's form. */
 @media (max-width: 767px) {
   body.tour-balloon-open main#main {
     padding-bottom: 50vh;

@@ -1,11 +1,11 @@
 import { getCategoryColor } from "../../utils/categoryColors";
 import { STAGES } from "../../utils/stage";
 
-// Limite por categoria pra a linha não crescer sem fim; o resto vira "+N".
+// Limit per category so the row doesn't grow endlessly; the rest becomes "+N".
 const MAX_TILES = 40;
 
-// Um quadradinho por ideia. O estágio aparece pela forma do preenchimento
-// (tracejado, contorno, meio preenchido, cheio com ✓), não só pela cor.
+// One little square per idea. The stage shows through the fill shape
+// (dashed, outline, half filled, full with ✓), not only through color.
 function Tile({ item, color }) {
   const base = {
     width: 22,
@@ -36,7 +36,7 @@ function Tile({ item, color }) {
 
 export default function CategoryBalanceCard({ rows, colorMap }) {
   return (
-    <section className="panel" aria-labelledby="energy-title">
+    <section className="panel" aria-labelledby="energy-title" data-tour="energy">
       <h3 id="energy-title" className="panel-title">
         Where your energy goes <small>one square per idea</small>
       </h3>
@@ -79,8 +79,8 @@ export default function CategoryBalanceCard({ rows, colorMap }) {
             <span>Solid &#10003;: shipped</span>
           </p>
 
-          {/* Mesma informação em tabela, para leitores de tela. */}
-          {/* Tabela não respeita width:1px; o wrapper sr-only é que a tira do layout. */}
+          {/* Same information as a table, for screen readers. */}
+          {/* Tables ignore width:1px; the sr-only wrapper is what removes it from the layout. */}
           <div className="sr-only">
           <table>
             <caption>Ideas by category and stage</caption>

@@ -1,13 +1,13 @@
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-// "Voltar" que respeita o histórico (D02): se a tela foi aberta a partir de
-// outra tela do app, volta para ela; se foi acessada direto (link, F5 em nova
-// aba), vai para `fallback` (normalmente a lista).
+// "Back" that respects history (D02): if the screen was opened from
+// another screen in the app, it goes back to it; if it was accessed directly (link, F5 in a new
+// tab), it goes to `fallback` (usually the list).
 export function useGoBack(fallback) {
   const navigate = useNavigate();
   const location = useLocation();
-  // O React Router usa a key "default" para a primeira entrada da sessão.
+  // React Router uses the key "default" for the session's first entry.
   const hasInternalHistory = location.key !== "default";
 
   const goBack = useCallback(() => {

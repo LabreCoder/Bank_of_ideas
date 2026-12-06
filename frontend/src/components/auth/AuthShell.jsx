@@ -1,12 +1,13 @@
 import { useId, useState } from "react";
 import { Card, Input, Label } from "../ui";
 
-// Moldura das telas públicas (login, convite, reset): nome do app, um cartão
-// central e nada de navegação. Mesmos tokens e componentes do resto do app.
+// Frame for the public screens (login, invite, reset): app name, a centered
+// card and no navigation. Same tokens and components as the rest of the app.
 export function AuthShell({ title, subtitle, children, footer }) {
   return (
     <div className="flex min-h-screen flex-col bg-ui-page text-ui-text-primary">
-      <header className="topbar-dark border-b border-ui-border bg-ui-page/95">
+      {/* Same theme-colored line as the app's top bar (Topbar). */}
+      <header className="topbar-dark border-b-2 border-accent-600 bg-ui-page/95">
         <div className="mx-auto flex w-full max-w-[1700px] items-center px-4 py-2.5 sm:px-6 lg:px-8">
           <span className="text-[15px] font-semibold text-ui-text-primary">Bank of Ideas</span>
         </div>
@@ -25,7 +26,7 @@ export function AuthShell({ title, subtitle, children, footer }) {
   );
 }
 
-// Aviso dentro do cartão (erro do servidor ou informação).
+// Notice inside the card (server error or information).
 export function AuthMessage({ tone = "error", children }) {
   if (!children) return null;
   const tones = {
@@ -40,7 +41,7 @@ export function AuthMessage({ tone = "error", children }) {
   );
 }
 
-// Campo de senha com "Show password" (SEC-02: colar é permitido, nada bloqueia gerenciadores de senha).
+// Password field with "Show password" (SEC-02: pasting is allowed, nothing blocks password managers).
 export function PasswordField({ label, value, onChange, autoComplete = "current-password", autoFocus = false, id }) {
   const fallbackId = useId();
   const inputId = id || fallbackId;
@@ -72,22 +73,22 @@ export function PasswordField({ label, value, onChange, autoComplete = "current-
   );
 }
 
-// Token dos links de convite/reset: vem no fragmento (#token=…), que o navegador
-// não envia ao servidor; é lido uma vez e apagado da barra (UC-03, UC-08).
-// Fica guardado só nesta aba (sessionStorage) para um F5 não "invalidar" o link;
-// clearStoredToken apaga depois de usado.
+// Token from invite/reset links: it comes in the fragment (#token=…), which the browser
+// does not send to the server; it is read once and removed from the address bar (UC-03, UC-08).
+// It is kept only in this tab (sessionStorage) so an F5 doesn't "invalidate" the link;
+// clearStoredToken deletes it after use.
 const tokenKey = (purpose) => `boi-link-token-${purpose}`;
 
 export function takeTokenFromHash(purpose) {
   const match = window.location.hash.match(/token=([^&]+)/);
   if (match) {
     const token = decodeURIComponent(match[1]);
-    // Mantém o estado do react-router (idx/key) na entrada do histórico.
+    // Keeps the react-router state (idx/key) in the history entry.
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     try {
       sessionStorage.setItem(tokenKey(purpose), token);
     } catch {
-      // sem armazenamento: o token vale só enquanto a página estiver aberta
+      // no storage: the token is valid only while the page stays open
     }
     return token;
   }
@@ -102,6 +103,6 @@ export function clearStoredToken(purpose) {
   try {
     sessionStorage.removeItem(tokenKey(purpose));
   } catch {
-    // nada a apagar
+    // nothing to clear
   }
 }

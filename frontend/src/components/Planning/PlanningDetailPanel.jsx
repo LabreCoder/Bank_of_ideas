@@ -39,12 +39,12 @@ function TrashIcon() {
   );
 }
 
-// Itens criados no cliente usam id string ("tmp-N") até o servidor devolver o id real.
+// Items created on the client use a string id ("tmp-N") until the server returns the real id.
 const isTempId = (id) => typeof id === "string";
 
-// D01: o checklist grava na hora (como no detalhe da ideia), com atualização
-// otimista e reversão em caso de erro. Só os campos do planning (status,
-// datas, detalhes) dependem do botão Save.
+// D01: the checklist saves immediately (as in the idea detail), with optimistic
+// updates and rollback on error. Only the planning fields (status,
+// dates, details) depend on the Save button.
 export default function PlanningDetailPanel({
   planning,
   cycles = [],
@@ -53,11 +53,11 @@ export default function PlanningDetailPanel({
   onUpdated,
   onDeleted,
 }) {
-  const fieldId = useId(); // D10: liga <label htmlFor> aos campos
+  const fieldId = useId(); // D10: links <label htmlFor> to the fields
   const [checklistItems, setChecklistItems] = useState(planning.checklist_items || []);
   const tempIdCounter = useRef(0);
-  // Só a resposta da operação mais recente substitui a lista local; respostas
-  // atrasadas de cliques anteriores não "desfazem" um clique mais novo.
+  // Only the response of the most recent operation replaces the local list; late
+  // responses from earlier clicks don't "undo" a newer click.
   const checklistOpSeq = useRef(0);
 
   const [status, setStatus] = useState(planning.status);
@@ -73,22 +73,47 @@ export default function PlanningDetailPanel({
   const [editingItemId, setEditingItemId] = useState(null);
   const [editItem, setEditItem] = useState({ description: "", due_date: "" });
 
+  // Another planning (another URL): restart everything. The same planning updated
+  // (save, list updated in the background by the cache, another tab): only the fields
+  // the person hasn't touched follow the server, and the checklist only when none of
+  // its actions is in progress. That way a background update doesn't erase what was
+  // typed or make the screen look "unsaved" (review of 2026-12-06).
+  const lastServer = useRef(null);
+  const checklistOpsInFlight = useRef(0);
   useEffect(() => {
-    setChecklistItems(planning.checklist_items || []);
-    setStatus(planning.status);
-    setStartDate(planning.start_date || "");
-    setDueDate(planning.due_date || "");
-    setDetails(planning.details || "");
-  }, [planning.id]);
+    const next = {
+      id: planning.id,
+      status: planning.status,
+      startDate: planning.start_date || "",
+      dueDate: planning.due_date || "",
+      details: planning.details || "",
+    };
+    const prev = lastServer.current;
+    lastServer.current = next;
+    if (!prev || prev.id !== next.id) {
+      setChecklistItems(planning.checklist_items || []);
+      setStatus(next.status);
+      setStartDate(next.startDate);
+      setDueDate(next.dueDate);
+      setDetails(next.details);
+      return;
+    }
+    const follow = (key) => (current) => (current === prev[key] ? next[key] : current);
+    setStatus(follow("status"));
+    setStartDate(follow("startDate"));
+    setDueDate(follow("dueDate"));
+    setDetails(follow("details"));
+    if (checklistOpsInFlight.current === 0) setChecklistItems(planning.checklist_items || []);
+  }, [planning]);
 
   const nextTempId = () => {
     tempIdCounter.current += 1;
     return `tmp-${tempIdCounter.current}`;
   };
 
-  // Campos do planning diferentes do que está salvo (o checklist não entra:
-  // ele já é gravado a cada ação). Texto digitado no "New item" e não
-  // adicionado também conta, para não ser perdido sem aviso.
+  // Planning fields that differ from what is saved (the checklist doesn't count:
+  // it is already saved on every action). Text typed in "New item" and not
+  // added also counts, so it isn't lost without warning.
   const fieldsDirty =
     status !== planning.status ||
     (details.trim() || null) !== (planning.details || null) ||
@@ -97,17 +122,18 @@ export default function PlanningDetailPanel({
   const pendingNewItem = newItem.description.trim() !== "";
   const dirty = fieldsDirty || pendingNewItem;
 
-  // Voltar/fechar navegam (D02); a confirmação com alterações pendentes vem do guard.
+  // Back/close navigate (D02); the confirmation for pending changes comes from the guard.
   const { allowNextNavigation, leaveDialog } = useUnsavedChangesGuard(dirty);
   const handleClose = onClose;
 
-  // Executa uma ação do checklist: aplica o estado otimista, chama a API e
-  // usa a resposta (planning completo) como verdade; em erro, volta ao anterior.
+  // Runs a checklist action: applies the optimistic state, calls the API and
+  // uses the response (full planning) as the truth; on error, goes back to the previous one.
   const runChecklistOp = async (optimisticUpdate, request, errorMessage) => {
     const previous = checklistItems;
     const seq = ++checklistOpSeq.current;
     setError(null);
     setChecklistItems(optimisticUpdate(previous));
+    checklistOpsInFlight.current += 1;
     try {
       const updated = await request();
       if (seq === checklistOpSeq.current) setChecklistItems(updated.checklist_items || []);
@@ -117,6 +143,8 @@ export default function PlanningDetailPanel({
       if (seq === checklistOpSeq.current) setChecklistItems(previous);
       setError(err.message || errorMessage);
       return false;
+    } finally {
+      checklistOpsInFlight.current -= 1;
     }
   };
 
@@ -136,7 +164,7 @@ export default function PlanningDetailPanel({
         });
         onUpdated(updated);
       }
-      // Item digitado mas não adicionado com "Add" também é gravado no Save.
+      // An item typed but not added with "Add" is also saved on Save.
       if (pendingNewItem) {
         const ok = await handleAddItem();
         if (!ok) return;
@@ -168,7 +196,7 @@ export default function PlanningDetailPanel({
       () => checklistApi.addChecklistItem(planning.id, { description, due_date }),
       "It was not possible to add the item."
     );
-    // Em erro, devolve o texto ao campo para o usuário não perder o que digitou.
+    // On error, puts the text back in the field so the user doesn't lose what they typed.
     if (!ok) setNewItem({ description, due_date: due_date || "" });
     return ok;
   };
@@ -182,7 +210,7 @@ export default function PlanningDetailPanel({
     );
   };
 
-  // Exclusões passam por um ConfirmDialog (D03): { type: "item", item } | { type: "planning" }.
+  // Deletions go through a ConfirmDialog (D03): { type: "item", item } | { type: "planning" }.
   const [pendingDelete, setPendingDelete] = useState(null);
 
   const handleDeleteItem = (itemId) => {
@@ -204,17 +232,23 @@ export default function PlanningDetailPanel({
     setEditItem({ description: "", due_date: "" });
   };
 
-  const handleSaveEditItem = (itemId) => {
+  const handleSaveEditItem = async (itemId) => {
     const description = editItem.description.trim();
     if (!description || isTempId(itemId)) return;
     const due_date = editItem.due_date || null;
 
     cancelEditingItem();
-    runChecklistOp(
+    const ok = await runChecklistOp(
       (items) => items.map((item) => (item.id === itemId ? { ...item, description, due_date } : item)),
       () => checklistApi.updateChecklistItem(planning.id, itemId, { description, due_date }),
       "It was not possible to update the item."
     );
+    // On error (e.g. session expired), reopens editing with the typed text,
+    // as "New item" does, instead of losing it.
+    if (!ok) {
+      setEditingItemId(itemId);
+      setEditItem({ description, due_date: due_date || "" });
+    }
   };
 
   const handleDeletePlanning = async () => {
@@ -222,7 +256,7 @@ export default function PlanningDetailPanel({
     setError(null);
     try {
       await planningApi.delete(planning.id);
-      // O planning não existe mais: alterações pendentes não fazem sentido.
+      // The planning no longer exists: pending changes make no sense.
       allowNextNavigation();
       setPendingDelete(null);
       onDeleted(planning.id);
@@ -246,7 +280,7 @@ export default function PlanningDetailPanel({
   const { done, total } = checklistProgress(checklistItems);
   const next = nextUndoneItem(checklistItems);
   const nextLate = next ? daysLate(next.due_date) : 0;
-  // O estágio mostrado segue o status já salvo (o select só muda no Save).
+  // The stage shown follows the already-saved status (the select only changes on Save).
   const stage = stageFromPlanningStatus(planning.status);
   const idea = planning.idea;
   const inactive = idea?.is_active === false;

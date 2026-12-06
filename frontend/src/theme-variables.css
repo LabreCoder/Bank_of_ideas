@@ -1,12 +1,12 @@
-/* Variáveis de cor por tema. Formato "R G B" (sem vírgulas) porque o
-   Tailwind precisa disso pra suportar opacidade via rgb(var(...) / <alpha-value>).
+/* Color variables per theme. "R G B" format (no commas) because
+   Tailwind needs it to support opacity via rgb(var(...) / <alpha-value>).
 
-   Escala completa 50-900 mantendo o mesmo hue de cada cor — gerada com
-   uicolors.app a partir da cor base de cada tema. */
+   Full 50-900 scale keeping the same hue for each color — generated with
+   uicolors.app from each theme's base color. */
 
 :root,
 [data-theme="indigo"] {
-  /* Etapa 2 (Híbrida): cinzas neutros, sem o tom azul-marinho de antes. */
+  /* Stage 2 (Hybrid): neutral grays, without the former navy tint. */
   --color-ui-page: 17 17 19;
   --color-ui-surface: 22 22 25;
   --color-ui-surface-2: 32 32 36;
@@ -14,27 +14,27 @@
   --color-ui-text-primary: 237 237 239;
   --color-ui-text-secondary: 170 170 178;
   --color-ui-text-muted: 132 132 141;
-  /* Fundo de campos de formulário (input/select/textarea). */
+  /* Background of form fields (input/select/textarea). */
   --color-ui-input: 26 26 30;
 
-  /* Card de destaque (ex.: "From spark to shipped" no Dashboard). No escuro
-     fica mais fundo que a página pra se destacar; no claro vira um navy. */
+  /* Feature card (e.g. "From spark to shipped" on the Dashboard). In dark mode
+     it is darker than the page to stand out; in light mode it becomes navy. */
   --color-ui-feature: 3 5 10;
   --color-ui-feature-text: 241 245 249;
   --color-ui-feature-muted: 148 163 184;
 
-  /* Destaque como TEXTO/FUNDO SUAVE sobre superfícies (acessibilidade).
-     accent-600/700 sobre fundo escuro ficava com contraste baixo (ex.: aba
-     ativa, chips de filtro); accent-50 virava uma caixa clara no escuro.
-     No escuro usamos degraus claros da mesma escala; no claro os valores
-     são exatamente os de antes (600/700/50). */
+  /* Accent as TEXT/SOFT BACKGROUND over surfaces (accessibility).
+     accent-600/700 over a dark background had low contrast (e.g. active
+     tab, filter chips); accent-50 became a light box in dark mode.
+     In dark mode we use light steps of the same scale; in light mode the values
+     are exactly the previous ones (600/700/50). */
   --color-ui-accent: var(--color-accent-400);
   --color-ui-accent-strong: var(--color-accent-300);
   --color-ui-accent-soft: var(--color-accent-900);
 
-  /* Tons de status (D04): badges, avisos e caixas de erro. Cada tom tem
-     fundo (bg), texto (fg) e borda (border), com versão própria no claro e
-     no escuro — sem caixas claras sobre fundo escuro. */
+  /* Status tones (D04): badges, notices and error boxes. Each tone has
+     background (bg), text (fg) and border (border), with its own version in the light and
+     dark modes — no light boxes over a dark background. */
   --color-status-neutral-bg: 30 41 59;
   --color-status-neutral-fg: 203 213 225;
   --color-status-neutral-border: 71 85 105;
@@ -60,7 +60,7 @@
   --color-status-red-fg: 252 165 165;
   --color-status-red-border: 153 27 27;
 
-  color-scheme: dark; /* ícones nativos (ex.: calendário do input date) */
+  color-scheme: dark; /* native icons (e.g. the date input's calendar) */
 
   --color-accent-50:  238 242 255;
   --color-accent-100: 224 231 255;
@@ -75,9 +75,9 @@
 }
 
 [data-mode="light"] {
-  /* Claro "papel": fundo levemente acinzentado (sem o branco puro que ofusca),
-     cards um pouco mais claros que o fundo para se destacarem, linhas e textos
-     secundários mais escuros para dar contraste (muted ≈ 5:1 sobre o fundo). */
+  /* Light "paper": slightly grayish background (without the glaring pure white),
+     cards slightly lighter than the background to stand out, lines and
+     secondary ones darker for contrast (muted ≈ 5:1 over the background). */
   --color-ui-page: 240 240 236;
   --color-ui-surface: 250 250 248;
   --color-ui-surface-2: 230 230 226;

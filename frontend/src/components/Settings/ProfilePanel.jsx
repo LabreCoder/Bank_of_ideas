@@ -22,15 +22,15 @@ function Message({ tone, children }) {
   );
 }
 
-// Settings → "Profile" (UC-10, UC-09; F6 em docs/auth/PROXIMO_PASSO_1B_1C.md).
-// Nome (= nome do owner ligado à conta), e-mail com a senha atual, papel só
-// leitura, troca de senha e "Sign out of all devices". Excluir a própria conta
-// é trava explicada: quem faz é um admin (UC-12/UC-20).
+// Settings → "Profile" (UC-10, UC-09; F6 in docs/accounts-and-login/04-phases-1b-1c-execution-log.md).
+// Name (= name of the owner linked to the account), e-mail with the current password, read-only
+// role, password change and "Sign out of all devices". Deleting your own account
+// is an explained lock: an admin does it (UC-12/UC-20).
 export default function ProfilePanel() {
   const { user, setUser, signOut } = useAuth();
   const navigate = useNavigate();
 
-  // Dados da conta
+  // Account data
   const [name, setName] = useState(user?.name || "");
   const [email, setEmail] = useState(user?.email || "");
   const [emailPassword, setEmailPassword] = useState("");
@@ -42,7 +42,7 @@ export default function ProfilePanel() {
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordMsg, setPasswordMsg] = useState(null);
 
-  // Sair de todos os aparelhos
+  // Sign out of all devices
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -111,7 +111,7 @@ export default function ProfilePanel() {
     try {
       await signOut({ everywhere: true });
     } catch (err) {
-      // Sem confirmação do servidor a sessão continua: avisa em vez de fingir que saiu.
+      // Without the server's confirmation the session continues: warn instead of pretending it signed out.
       setSigningOut(false);
       setProfileMsg({ tone: "error", text: err.message || "It was not possible to sign out. Try again." });
       return;
@@ -121,7 +121,7 @@ export default function ProfilePanel() {
 
   return (
     <>
-      <section className="panel" aria-labelledby="settings-profile-title">
+      <section className="panel" aria-labelledby="settings-profile-title" data-tour="profile">
         <h3 id="settings-profile-title" className="panel-title">
           Profile
         </h3>

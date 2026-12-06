@@ -1,12 +1,12 @@
-// Lógica de filtro compartilhada por Ideas e Planning. Em Planning o filtro
-// é aplicado sobre `planning.idea`, que expõe os mesmos campos (name,
+// Filter logic shared by Ideas and Planning. In Planning the filter
+// is applied to `planning.idea`, which exposes the same fields (name,
 // category, owner, is_active).
 
 export const DEFAULT_IDEA_FILTERS = {
   name: "",
   categoryId: "",
   ownerId: "",
-  active: "true", // "true" = só ativas (toggle "Show inactive" desligado) | "" = todas
+  active: "true", // "true" = active only ("Show inactive" toggle off) | "" = all
 };
 
 export function matchesIdeaFilters(idea, filters) {
@@ -18,7 +18,7 @@ export function matchesIdeaFilters(idea, filters) {
   return true;
 }
 
-// Conta quantos filtros diferem do padrão (só ativas, sem busca/categoria/responsável).
+// Counts how many filters differ from the default (active only, no search/category/owner).
 export function countActiveIdeaFilters(filters, defaults = DEFAULT_IDEA_FILTERS) {
   return Object.keys(DEFAULT_IDEA_FILTERS).filter((key) => {
     const value = typeof filters[key] === "string" ? filters[key].trim() : filters[key];

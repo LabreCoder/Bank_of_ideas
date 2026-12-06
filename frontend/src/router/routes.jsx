@@ -6,17 +6,17 @@ import Settings from "../pages/Settings.jsx";
 
 // Centralized route definitions.
 //
-// D02: detalhe e criação têm URL própria. O segmento opcional mantém a mesma
-// página montada entre lista, detalhe e criação (os dados já carregados não
-// são buscados de novo):
-//   /ideas            lista          /planning            lista
-//   /ideas/new        criação        /planning/new        criação (?ideaId= pré-seleciona)
-//   /ideas/:ideaId    detalhe        /planning/:planningId detalhe
+// D02: detail and creation have their own URL. The optional segment keeps the same
+// page mounted across list, detail and creation (data already loaded is not
+// fetched again):
+//   /ideas            list           /planning            list
+//   /ideas/new        creation       /planning/new        creation (?ideaId= preselects)
+//   /ideas/:ideaId    detail         /planning/:planningId detail
 export const routes = [
   { path: "dashboard", element: <Dashboard /> },
   { path: "ideas/:ideaId?", element: <Ideas /> },
   { path: "planning/:planningId?", element: <Planning /> },
-  // Etapa 2: o detalhe do ciclo virou tela de trabalho com URL própria (/cycle/:cycleId).
+  // Stage 2: the cycle detail became a work screen with its own URL (/cycle/:cycleId).
   { path: "cycle/:cycleId?", element: <Cycles /> },
   { path: "settings", element: <Settings /> },
 ];

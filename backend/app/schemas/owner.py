@@ -28,9 +28,9 @@ class OwnerUpdate(BaseModel):
 
 
 class OwnerListItem(OwnerResponse):
-    """Lista de owners (GET /owner/). Login (1B, UC-18/UC-21): diz se o owner tem
-    conta e quantas ideias tem; o e-mail da conta só vai para admin."""
+    """Owner list (GET /owner/). Login (1B, UC-18/UC-21): tells whether the owner has
+    an account and how many ideas it has; the account e-mail goes only to admins."""
     has_account: bool = False
-    account_active: Optional[bool] = None  # None = sem conta; False = conta desativada
-    account_email: Optional[str] = None  # só para admin
+    account_active: Optional[bool] = None  # None = no account; False = deactivated account
+    account_email: Optional[str] = None  # admins only
     idea_count: int = 0

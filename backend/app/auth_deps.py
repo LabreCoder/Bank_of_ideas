@@ -1,7 +1,7 @@
-"""Dependências FastAPI do login: sessão atual, admin e proteção CSRF.
+"""FastAPI login dependencies: current session, admin and CSRF protection.
 
-Fase 1A: usadas só nas rotas /auth e /users. As rotas antigas continuam abertas;
-na fase 1B a sessão passa a ser exigida no app inteiro (SEC-12).
+Phase 1A: used only on the /auth and /users routes. The old routes stay open;
+in phase 1B the session becomes required across the whole app (SEC-12).
 """
 from typing import Optional, Tuple
 
@@ -36,7 +36,7 @@ def set_session_cookie(response: Response, raw: str, persistent: bool) -> None:
         secure=cfg.SESSION_COOKIE_SECURE,
         samesite="lax",
         path="/",
-        # Sem max_age = cookie de sessão do navegador; com "Keep me signed in", 30 dias.
+        # No max_age = browser session cookie; with "Keep me signed in", 30 days.
         max_age=int(cfg.SESSION_PERSISTENT_ABSOLUTE.total_seconds()) if persistent else None,
     )
 
@@ -52,8 +52,8 @@ def clear_session_cookie(response: Response) -> None:
 
 
 def csrf_protect(request: Request) -> None:
-    """SEC-05: em POST/PUT/PATCH/DELETE, Origin (ou Referer) precisa ser APP_ORIGIN e o
-    cabeçalho X-Requested-With: BankOfIdeas precisa estar presente."""
+    """SEC-05: on POST/PUT/PATCH/DELETE, Origin (or Referer) must be APP_ORIGIN and the
+    X-Requested-With: BankOfIdeas header must be present."""
     if request.method in ("GET", "HEAD", "OPTIONS"):
         return
     origin = request.headers.get("origin")
@@ -81,7 +81,7 @@ def current_user(found: Tuple[UserSession, AppUser] = Depends(current_session)) 
 
 
 def require_admin(user: AppUser = Depends(current_user)) -> AppUser:
-    # O papel é lido do banco a cada requisição: mudança de papel vale na hora.
+    # The role is read from the database on every request: a role change takes effect immediately.
     if user.role != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=MSG_ADMIN_ONLY)
     return user

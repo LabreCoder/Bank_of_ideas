@@ -6,10 +6,11 @@ import ThemePanel from "../components/Settings/ThemePanel";
 import OwnersPanel from "../components/Settings/OwnersPanel";
 import UsersPanel from "../components/Settings/UsersPanel";
 import SoundPanel from "../components/Settings/SoundPanel";
+import ToursPanel from "../components/Settings/ToursPanel";
 
-// Abas de Settings (login fase 1C, F6–F8). "Owners" e "Users" só para admin
-// (UC-21, UC-11). A aba aberta fica em ?tab=, para o menu do usuário poder
-// abrir "Profile" e "Users" direto.
+// Settings tabs (login phase 1C, F6–F8). "Owners" and "Users" are admin-only
+// (UC-21, UC-11). The open tab lives in ?tab=, so the user menu can
+// open "Profile" and "Users" directly.
 const TABS = [
   { id: "profile", label: "Profile" },
   { id: "categories", label: "Categories" },
@@ -17,6 +18,8 @@ const TABS = [
   { id: "users", label: "Users", adminOnly: true },
   { id: "appearance", label: "Appearance" },
   { id: "sound", label: "Sound" },
+  // Guided tours (docs/tours-and-help/04-plan-and-execution.md §9).
+  { id: "tours", label: "Tours" },
 ];
 
 const DEFAULT_TAB = "categories";
@@ -28,23 +31,23 @@ export default function Settings() {
   const tabs = TABS.filter((tab) => isAdmin || !tab.adminOnly);
   const requested = searchParams.get("tab");
   const activeTab = tabs.some((tab) => tab.id === requested) ? requested : DEFAULT_TAB;
-  // Owners → "Invite as user": abre Users com o owner já escolhido no convite.
+  // Owners → "Invite as user": opens Users with the owner already chosen in the invite.
   const inviteOwnerId = activeTab === "users" ? Number(searchParams.get("invite")) || null : null;
 
   const openTab = (id, extra = {}) => setSearchParams({ tab: id, ...extra }, { replace: true });
 
   return (
-    <div>
+    <div className="animate-fade-in">
       <div className="mb-6">
         <h2 className="text-xl font-semibold text-ui-text-primary">Settings</h2>
         <p className="mt-1 text-sm text-ui-text-secondary">
           {isAdmin
-            ? "Your profile, users, categories, owners and how the app looks and sounds."
-            : "Your profile, categories and how the app looks and sounds."}
+            ? "Your profile, users, categories, owners, how the app looks and sounds, and the tours."
+            : "Your profile, categories, how the app looks and sounds, and the tours."}
         </p>
       </div>
 
-      <div role="tablist" aria-label="Settings sections" className="tablist-scroll flex gap-2 mb-4">
+      <div role="tablist" aria-label="Settings sections" className="tablist-scroll flex gap-2 mb-4" data-tour="settings-tabs">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -71,6 +74,7 @@ export default function Settings() {
       )}
       {activeTab === "appearance" && <ThemePanel />}
       {activeTab === "sound" && <SoundPanel />}
+      {activeTab === "tours" && <ToursPanel />}
     </div>
   );
 }

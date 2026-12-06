@@ -1,4 +1,4 @@
-"""Login, fase 1A: critérios apontados pela revisão de segurança independente."""
+"""Login, phase 1A: criteria raised by the independent security review."""
 import pytest
 from fastapi import HTTPException
 
@@ -13,7 +13,7 @@ from test_auth import MEMBER_EMAIL, MEMBER_PASSWORD, OTHER_PASSWORD, invite, log
 
 
 def test_invited_admin_does_not_count_as_admin(admin_client, admin_user, db_session):
-    """Um admin só convidado (sem senha) não segura a trava do último admin."""
+    """An admin who is only invited (no password) doesn't hold the last-admin lock."""
     invited = invite(admin_client, email="inv@example.test", name="Invited Admin", role="admin")["user"]
     with pytest.raises(HTTPException) as e:
         user_service._ensure_not_last_admin(db_session, db_session.get(AppUser, admin_user.id))
@@ -28,10 +28,10 @@ def test_email_change_wrong_password_counts_and_is_logged(member, make_client, d
         r = c.put("/auth/me", json={"email": "x@example.test", "current_password": "Wrong-Password-000",
                                      "name": "Should Not Save"})
         assert r.status_code == 400 and r.json()["detail"] == "Current password is incorrect."
-    assert c.get("/auth/me").json()["name"] == "Ana Souza"  # o nome não foi gravado junto com a falha
+    assert c.get("/auth/me").json()["name"] == "Ana Souza"  # the name wasn't saved along with the failure
     events = db_session.query(AuthEvent).filter(AuthEvent.event == "login_failure").all()
     assert sum(1 for e in events if (e.details or {}).get("where") == "change_email") == 5
-    # Bloqueada: a sessão continua válida, então a resposta é 429 (não 401).
+    # Locked: the session stays valid, so the response is 429 (not 401).
     r = c.put("/auth/me", json={"email": "x@example.test", "current_password": MEMBER_PASSWORD})
     assert r.status_code == 429 and r.json()["detail"] == auth.MSG_LOCKED
     assert c.get("/auth/me").status_code == 200
@@ -67,7 +67,7 @@ def test_invite_token_cannot_reset_and_reset_token_cannot_accept(admin_client, m
     reset_token = token_from(admin_client.post(f"/users/{member_data['id']}/reset-link").json()["link"])
     r = make_client().post("/auth/accept-invite", json={"token": reset_token, "password": OTHER_PASSWORD})
     assert r.status_code == 400 and r.json()["detail"] == auth.MSG_INVITE_INVALID
-    # Os dois continuam valendo para o próprio propósito.
+    # Both stay valid for their own purpose.
     assert make_client().post("/auth/token/check", json={"token": invite_token, "purpose": "invite"}).status_code == 200
     assert make_client().post("/auth/token/check", json={"token": reset_token, "purpose": "reset"}).status_code == 200
 
@@ -95,7 +95,7 @@ def test_cli_link_owner(admin_client, db_session):
     ev = db_session.query(AuthEvent).filter(AuthEvent.event == "owner_linked").one()
     assert ev.actor_kind == "cli"
 
-    # Conta cujo owner já tem ideias não troca de owner pela linha de comando.
+    # An account whose owner already has ideas doesn't switch owner from the command line.
     other = Owner(name="Another Legacy")
     db_session.add(other)
     db_session.add(Idea(name="Owned idea", owner_id=free.id))

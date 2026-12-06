@@ -1,10 +1,10 @@
 import { useId, useRef, useState } from "react";
 import { Button, Input } from "../ui";
 
-// Link de convite ou de redefinição mostrado UMA vez (UC-02, UC-13): a API
-// não guarda o token, então ao fechar o aviso o link não volta mais.
-// "Copy link" usa a área de transferência; sem ela, seleciona o texto para o
-// admin copiar à mão.
+// Invite or reset link shown ONCE (UC-02, UC-13): the API
+// doesn't store the token, so once the notice is closed the link never comes back.
+// "Copy link" uses the clipboard; without it, it selects the text for the
+// admin to copy by hand.
 export default function OneTimeLink({ link, message, onDone }) {
   const inputRef = useRef(null);
   const inputId = useId();

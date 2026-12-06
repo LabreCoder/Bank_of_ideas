@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { planningApi } from "../services/planning";
-import { ideasApi } from "../services/ideas";
-import { categoriesApi } from "../services/categories";
-import { ownersApi } from "../services/owners";
-import { cycleApi } from "../services/cycle";
+import { useList, useListsStatus } from "../services/queries";
 import PlanningCard from "../components/Planning/PlanningCard";
 import PlanningFormPanel from "../components/Planning/PlanningFormPanel";
 import PlanningDetailPanel from "../components/Planning/PlanningDetailPanel";
@@ -20,7 +17,7 @@ import { TERMINAL_PLANNING_STATUSES } from "../utils/planningStatus";
 import { STAGES, stageFromPlanningStatus } from "../utils/stage";
 import { formatMediumDate } from "../utils/dateFormat";
 
-// Filtro por estágio da lista (derivado do status do planning).
+// List filter by stage (derived from the planning status).
 const STAGE_FILTERS = [
   { value: "All", label: "All" },
   { value: "shaping", label: STAGES.shaping.label },
@@ -29,12 +26,12 @@ const STAGE_FILTERS = [
   { value: "archived", label: STAGES.archived.label },
 ];
 
-// D02: lista (/planning), criação (/planning/new) e detalhe (/planning/:id)
-// vêm da URL — voltar do navegador, F5 e links compartilhados funcionam.
+// D02: list (/planning), creation (/planning/new) and detail (/planning/:id)
+// come from the URL — browser back, F5 and shared links work.
 export default function Planning() {
   const { planningId: planningParam } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  // ?cycle=<id>: mostra só os plannings vinculados àquele ciclo.
+  // ?cycle=<id>: shows only the plannings linked to that cycle.
   const cycleParam = searchParams.get("cycle");
   const cycleFilterId = cycleParam && Number.isInteger(Number(cycleParam)) ? Number(cycleParam) : null;
   const navigate = useNavigate();
@@ -44,47 +41,31 @@ export default function Planning() {
   const detailId = planningParam && !isCreate ? Number(planningParam) : null;
   const invalidParam = Boolean(planningParam) && !isCreate && !Number.isInteger(detailId);
 
-  const [plannings, setPlannings] = useState([]);
-  const [ideas, setIdeas] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [owners, setOwners] = useState([]);
-  const [cycles, setCycles] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  // Planning buscado por id (GET /planning/{id}) quando a URL é aberta direto
-  // e a lista ainda não o contém.
+  // Cached lists (services/queries.js): when coming back to Planning, they show up
+  // immediately and are refreshed in the background. setPlannings/setIdeas update the cache.
+  const [plannings, setPlannings, planningsQuery] = useList("planning");
+  const [ideas, setIdeas, ideasQuery] = useList("ideas");
+  const [categories, , categoriesQuery] = useList("category");
+  const [owners, , ownersQuery] = useList("owner");
+  // Cycles only enrich the screen (links and filter): if they fail, the list still works
+  // (that's why they are not part of the error below).
+  const [cycles, , cyclesQuery] = useList("cycle");
+  const { loading: listsLoading, loadError } = useListsStatus(
+    [planningsQuery, ideasQuery, categoriesQuery, ownersQuery],
+    "It was not possible to load the data."
+  );
+  // With ?cycle=, the list depends on the cycles: wait for them to arrive before
+  // saying "This cycle could not be loaded" or showing the empty list.
+  const loading = listsLoading || (Boolean(cycleFilterId) && cyclesQuery.isPending && cyclesQuery.fetchStatus !== "idle");
+  // Error from the planning opened via the URL.
+  const [actionError, setError] = useState(null);
+  const error = actionError || loadError;
+  // Planning fetched by id (GET /planning/{id}) when the URL is opened directly
+  // and the list doesn't contain it yet.
   const [fetchedPlanning, setFetchedPlanning] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [activeTab, setActiveTab] = useState("All");
   const { filters, updateFilter, resetFilters, activeCount } = useIdeaFilters();
-
-  const loadAll = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [planningsData, ideasData, categoriesData, ownersData, cyclesData] = await Promise.all([
-        planningApi.list(),
-        ideasApi.list(),
-        categoriesApi.list(),
-        ownersApi.list(),
-        // Ciclos só enriquecem a tela (links e filtro): falhar aqui não derruba a lista.
-        cycleApi.list().catch(() => []),
-      ]);
-      setCycles(cyclesData);
-      setPlannings(planningsData);
-      setIdeas(ideasData);
-      setCategories(categoriesData);
-      setOwners(ownersData);
-    } catch (err) {
-      setError(err.message || "It was not possible to load the data.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadAll();
-  }, []);
 
   const listedPlanning = detailId ? plannings.find((p) => p.id === detailId) : null;
   const detailPlanning =
@@ -118,7 +99,7 @@ export default function Planning() {
       { replace: true }
     );
 
-  // Base da lista: plannings do ciclo (se houver ?cycle=) + filtros de ideia.
+  // List base: the cycle's plannings (if there is ?cycle=) + idea filters.
   const basePlannings = useMemo(() => {
     const inCycle = cycleFilterId
       ? new Set((cycleFilter?.plannings || []).map((p) => p.id))
@@ -146,10 +127,10 @@ export default function Planning() {
     [basePlannings, activeTab]
   );
 
-  // Estado vazio que ensina só quando não há plannings nem filtros (aba, ideia ou ?cycle=).
+  // Empty state that teaches only when there are no plannings and no filters (tab, idea or ?cycle=).
   const hasFilters = activeCount > 0 || activeTab !== "All" || Boolean(cycleFilterId);
 
-  // Subtítulo vivo: total e o próximo prazo entre os plannings em aberto.
+  // Live subtitle: total and the next due date among the open plannings.
   const subtitle = useMemo(() => {
     const total = `${plannings.length} planning${plannings.length === 1 ? "" : "s"}`;
     const upcoming = plannings
@@ -233,7 +214,7 @@ export default function Planning() {
 
   return (
     <div className="animate-fade-in pb-10">
-      {/* Cabeçalho */}
+      {/* Header */}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <header className="min-w-0">
           <h1 className="text-xl font-semibold text-ui-text-primary">Planning</h1>
@@ -241,10 +222,10 @@ export default function Planning() {
             {loading ? "Loading plannings..." : subtitle}
           </p>
         </header>
-        {/* Em telas estreitas o seletor (só admin) e o botão descem para a linha de baixo. */}
+        {/* On narrow screens the selector (admin only) and the button drop to the next line. */}
         <div className="flex flex-wrap items-center gap-3">
           <ScopeToggle />
-          <Button onClick={() => navigate("/planning/new")} className="shrink-0">
+          <Button onClick={() => navigate("/planning/new")} className="shrink-0" data-tour="new-planning">
             + New Planning
           </Button>
         </div>
@@ -265,7 +246,7 @@ export default function Planning() {
               ✕
             </button>
           </span>
-          {/* Sem o ciclo (excluído ou falha ao carregar), explica a lista vazia. */}
+          {/* Without the cycle (deleted or failed to load), explains the empty list. */}
           {!loading && !cycleFilter && (
             <span className="text-sm text-ui-text-muted">
               This cycle could not be loaded, so no plannings are shown. Remove the filter to see all plannings.
@@ -274,7 +255,7 @@ export default function Planning() {
         </div>
       )}
 
-      <div role="group" aria-label="Filter by stage" className="mb-3 flex flex-wrap gap-2">
+      <div role="group" aria-label="Filter by stage" className="mb-3 flex flex-wrap gap-2" data-tour="planning-stages">
         {STAGE_FILTERS.map((f) => {
           const active = activeTab === f.value;
           return (
@@ -311,12 +292,14 @@ export default function Planning() {
         </div>
       )}
 
+      {/* data-tour: tour target (docs/tours-and-help/04-plan-and-execution.md §9). */}
+      <div data-tour="planning-list">
       {loading ? (
         <Card className="h-96 flex items-center justify-center text-ui-text-muted">
           Loading plannings...
         </Card>
       ) : filteredPlannings.length === 0 && plannings.length === 0 && !hasFilters ? (
-        // M4 — estado vazio que ensina (docs/onboarding/ESPECIFICACAO_TOUR.md §2.4).
+        // M4 — empty state that teaches (docs/tours-and-help/02-specification.md §2.4).
         <Card className="h-96 flex flex-col items-center justify-center text-center text-ui-text-muted">
           <p className="font-medium text-ui-text-secondary">No plannings yet</p>
           <p className="mt-1 max-w-md text-sm">A planning turns an idea into dated steps.</p>
@@ -330,11 +313,12 @@ export default function Planning() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredPlannings.map((planning) => (
-            <PlanningCard key={planning.id} planning={planning} />
+          {filteredPlannings.map((planning, index) => (
+            <PlanningCard key={planning.id} planning={planning} data-tour={index === 0 ? "planning-card" : undefined} />
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

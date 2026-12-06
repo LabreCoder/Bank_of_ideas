@@ -1,5 +1,5 @@
-# Cria os caminhos de URL (endpoints) que o frontend vai acessar para enviar ou pedir dados.
-# Login (1B, UC-21): todos veem as categorias; só admin cria, edita e remove (member → 403).
+# Creates the URL paths (endpoints) the frontend calls to send or request data.
+# Login (1B, UC-21): everyone sees the categories; only an admin creates, edits and removes them (member → 403).
 from typing import List
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session

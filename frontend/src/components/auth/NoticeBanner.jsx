@@ -1,6 +1,6 @@
 import { useAuth } from "../../context/AuthContext";
 
-// Avisos mostrados uma vez depois de entrar (UC-04: "Your password was reset by an
+// Notices shown once after signing in (UC-04: "Your password was reset by an
 // admin on …", "Your email was changed by an admin on …"; UC-08: "Your password was changed.").
 export default function NoticeBanner() {
   const { notices, dismissNotice } = useAuth();

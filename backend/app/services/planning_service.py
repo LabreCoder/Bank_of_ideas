@@ -19,7 +19,7 @@ def _serialize(planning: Planning) -> PlanningResponse:
 
 
 def _get_or_404(db: Session, planning_id: int, user: AppUser) -> Planning:
-    """Planning de ideia que a pessoa não vê responde 404 (UC-15)."""
+    """A planning of an idea the person can't see answers 404 (UC-15)."""
     planning = (
         db.query(Planning)
         .options(*planning_load_options())
@@ -92,7 +92,7 @@ def update_planning(
 
     checklist_payload = updates.pop("checklist_items", None)
 
-    # Datas efetivas = payload quando enviado, senão o valor já gravado.
+    # Effective dates = payload when sent, otherwise the value already stored.
     new_start = updates["start_date"] if "start_date" in updates else planning.start_date
     new_due = updates["due_date"] if "due_date" in updates else planning.due_date
     if new_start and new_due and new_due < new_start:
@@ -136,7 +136,7 @@ def update_planning(
                 kept_item_ids.add(existing.id)
                 position += 1
             elif description:
-                # id ausente ou temporário (criado no cliente): item novo.
+                # Missing or temporary id (created on the client): new item.
                 planning.checklist_items.append(
                     PlanningChecklistItem(
                         description=description,
@@ -149,7 +149,7 @@ def update_planning(
 
         for item_id, item in existing_items.items():
             if item_id not in kept_item_ids:
-                planning.checklist_items.remove(item)  # delete-orphan apaga a linha
+                planning.checklist_items.remove(item)  # delete-orphan deletes the row
 
     db.commit()
     db.refresh(planning)
@@ -157,5 +157,5 @@ def update_planning(
 
 def delete_planning(db: Session, user: AppUser, planning_id: int) -> None:
     planning = _get_or_404(db, planning_id, user)
-    db.delete(planning)  # cascade="all, delete-orphan" cuida do checklist
+    db.delete(planning)  # cascade="all, delete-orphan" takes care of the checklist
     db.commit()

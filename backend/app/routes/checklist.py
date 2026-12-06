@@ -1,4 +1,4 @@
-# Cria os caminhos de URL (endpoints) que o frontend vai acessar para gerenciar plannings e checklists.
+# Creates the URL paths (endpoints) the frontend calls to manage plannings and checklists.
 from typing import List
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session

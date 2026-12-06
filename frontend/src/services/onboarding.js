@@ -1,6 +1,6 @@
 import { api } from "./api";
 
-// Tour de boas-vindas (v1): progresso da própria conta (docs/onboarding/PLANO_TOUR.md).
+// Welcome tour (v1): the account's own progress (docs/tours-and-help/04-plan-and-execution.md).
 export const onboardingApi = {
   get: () => api.get("/auth/me/onboarding"),
   update: (patch) => api.put("/auth/me/onboarding", patch),

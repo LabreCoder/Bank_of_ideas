@@ -29,10 +29,10 @@ def list_cycles(
 ):
     return cycle_service.list_cycles(db, user, scope=scope)
 
-# Antes de "/{cycle_id}" para não ser lido como id.
+# Before "/{cycle_id}" so it isn't read as an id.
 @router.post("/assign-unowned", response_model=AssignUnownedResult)
 def assign_unowned_cycles(request: Request, user: AppUser = Depends(current_user), db: Session = Depends(get_db)):
-    """ "Assign old cycles" (admin): ciclos sem dono vão para quem tem a maioria dos plannings."""
+    """ "Assign old cycles" (admin): cycles without an owner go to whoever has most of the plannings."""
     return cycle_service.assign_unowned_cycles(db, user, request_meta(request))
 
 @router.get("/{cycle_id}", response_model=CycleResponse)
@@ -63,7 +63,7 @@ def unbind_planning(cycle_id: int, planning_id: int, user: AppUser = Depends(cur
 
 @router.delete("/{cycle_id}/hidden-plannings", response_model=CycleResponse)
 def remove_hidden_plannings(cycle_id: int, user: AppUser = Depends(current_user), db: Session = Depends(get_db)):
-    """ "Remove plannings you can't see from this cycle" (dono do ciclo)."""
+    """ "Remove plannings you can't see from this cycle" (cycle owner)."""
     return cycle_service.remove_hidden_plannings(db, user, cycle_id)
 
 @router.delete("/{cycle_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -1,18 +1,18 @@
-"""Configuração do login, lida do ambiente (docs/auth/CASOS_DE_USO.md, seção 9).
+"""Login configuration, read from the environment (docs/accounts-and-login/01-use-case-specification.md, section 9).
 
-Variáveis:
-- APP_ENV: "production" exige AUTH_SECRET_KEY. Qualquer outro valor = desenvolvimento.
-- APP_ORIGIN: origem pública do app (ex.: https://ideas.example.test). Usada na
-  checagem de origem (SEC-05) e para montar links de convite/reset. A API nunca
-  deriva esquema ou host da requisição.
-- AUTH_SECRET_KEY: chave do HMAC do controle de tentativas (SEC-06/R-29).
-- SESSION_COOKIE_SECURE: "false" só em desenvolvimento/teste sem HTTPS.
+Variables:
+- APP_ENV: "production" requires AUTH_SECRET_KEY. Any other value = development.
+- APP_ORIGIN: public origin of the app (e.g. https://ideas.example.test). Used in the
+  origin check (SEC-05) and to build invite/reset links. The API never
+  derives scheme or host from the request.
+- AUTH_SECRET_KEY: HMAC key for the attempt control (SEC-06/R-29).
+- SESSION_COOKIE_SECURE: "false" only in development/testing without HTTPS.
 - SESSION_IDLE_HOURS, SESSION_ABSOLUTE_HOURS, SESSION_PERSISTENT_DAYS,
-  SESSION_PERSISTENT_ABSOLUTE_DAYS: tempos de sessão (SEC-04, D-10).
-- AUTH_LOG_RETENTION_DAYS: retenção do log de segurança (SEC-10).
-- AUTH_HASH_TIME_COST / AUTH_HASH_MEMORY_KIB / AUTH_HASH_PARALLELISM: parâmetros
-  do Argon2id (padrão OWASP/argon2-cffi: 3 / 65536 / 4). Os testes usam valores
-  baixos para rodar rápido.
+  SESSION_PERSISTENT_ABSOLUTE_DAYS: session durations (SEC-04, D-10).
+- AUTH_LOG_RETENTION_DAYS: security log retention (SEC-10).
+- AUTH_HASH_TIME_COST / AUTH_HASH_MEMORY_KIB / AUTH_HASH_PARALLELISM: Argon2id
+  parameters (OWASP/argon2-cffi default: 3 / 65536 / 4). The tests use low
+  values to run fast.
 """
 import logging
 import os
@@ -56,14 +56,14 @@ SESSION_IDLE = timedelta(hours=_env_int("SESSION_IDLE_HOURS", 12))
 SESSION_ABSOLUTE = timedelta(hours=_env_int("SESSION_ABSOLUTE_HOURS", 24))
 SESSION_PERSISTENT_IDLE = timedelta(days=_env_int("SESSION_PERSISTENT_DAYS", 7))
 SESSION_PERSISTENT_ABSOLUTE = timedelta(days=_env_int("SESSION_PERSISTENT_ABSOLUTE_DAYS", 30))
-# last_seen_at é gravado no máximo a cada 5 minutos.
+# last_seen_at is written at most every 5 minutes.
 SESSION_TOUCH_INTERVAL = timedelta(minutes=5)
 
 INVITE_TTL = timedelta(hours=72)
 RESET_TTL_ADMIN = timedelta(hours=24)
 RESET_TTL_CLI = timedelta(hours=1)
 
-# UC-14: 5 falhas seguidas por e-mail em 15 min; 100 falhas por IP em 15 min.
+# UC-14: 5 consecutive failures per e-mail in 15 min; 100 failures per IP in 15 min.
 LOCKOUT_WINDOW = timedelta(minutes=15)
 LOCKOUT_FAILURES = 5
 IP_WINDOW = timedelta(minutes=15)
@@ -76,7 +76,7 @@ CLEANUP_INTERVAL = timedelta(hours=1)
 HASH_TIME_COST = _env_int("AUTH_HASH_TIME_COST", 3)
 HASH_MEMORY_KIB = _env_int("AUTH_HASH_MEMORY_KIB", 65536)
 HASH_PARALLELISM = _env_int("AUTH_HASH_PARALLELISM", 4)
-# SEC-01: no máximo 2 hashes ao mesmo tempo por processo.
+# SEC-01: at most 2 hashes at the same time per process.
 HASH_CONCURRENCY = 2
 
 CSRF_HEADER = "X-Requested-With"

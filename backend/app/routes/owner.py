@@ -1,4 +1,4 @@
-# Cria os caminhos de URL (endpoints) que o frontend vai acessar para listar e adicionar owners.
+# Creates the URL paths (endpoints) the frontend calls to list and add owners.
 from typing import List
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
@@ -12,10 +12,10 @@ from services import owner_service
 router = APIRouter(prefix="/owner", tags=["Owner"])
 
 
-# Login (1B, UC-21): todos veem os nomes (campo de owner da ideia); só admin cria,
-# renomeia e exclui owners (member → 403). O member muda o próprio nome em "Profile".
+# Login (1B, UC-21): everyone sees the names (the idea's owner field); only an admin creates,
+# renames and deletes owners (member → 403). A member changes their own name in "Profile".
 @router.get("/", response_model=List[OwnerListItem])
-@router.get("/owners", response_model=List[OwnerListItem], deprecated=True)  # alias antigo (B09)
+@router.get("/owners", response_model=List[OwnerListItem], deprecated=True)  # legacy alias (B09)
 def list_owner(user: AppUser = Depends(current_user), db: Session = Depends(get_db)):
     return owner_service.list_owners(db, include_emails=user.role == "admin")
 

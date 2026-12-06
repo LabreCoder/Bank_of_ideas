@@ -1,4 +1,4 @@
-// icon: conteúdo de um <svg viewBox="0 0 16 16"> (traço), usado na barra de baixo do celular.
+// icon: contents of an <svg viewBox="0 0 16 16"> (stroke), used in the mobile bottom bar.
 export const NAV_ITEMS = [
   {
     to: "/dashboard",

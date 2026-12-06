@@ -1,7 +1,7 @@
-// D06: mensagens de validação do Pydantic (422) em texto legível para o usuário.
-// Ex.: { loc: ["body", "description"], msg: "String should have at most 200 characters" }
+// D06: Pydantic validation messages (422) as user-readable text.
+// E.g.: { loc: ["body", "description"], msg: "String should have at most 200 characters" }
 //   -> "Description must be at most 200 characters."
-// Função pura (sem import.meta), para poder ser testada com `node --test`.
+// Pure function (no import.meta), so it can be tested with `node --test`.
 function humanizeField(loc) {
   const parts = Array.isArray(loc) ? loc.filter((p) => p !== "body" && typeof p === "string") : [];
   const field = parts[parts.length - 1];

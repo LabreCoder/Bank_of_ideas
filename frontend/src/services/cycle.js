@@ -1,14 +1,14 @@
 import { api } from "./api";
 
 export const cycleApi = {
-  list: () => api.get("/cycle/"),
+  list: (options) => api.get("/cycle/", options),
   getById: (id) => api.get(`/cycle/${id}`),
   create: (data) => api.post("/cycle/", data),
   update: (id, data) => api.put(`/cycle/${id}`, data),
 
-  // force foi removido: um conflito de data agora sempre bloqueia o
-  // update. A resolução é manual — editar a due_date do planning
-  // conflitante, ou escolher outra due_date para o cycle.
+  // force was removed: a date conflict now always blocks the
+  // update. Resolution is manual — edit the due_date of the conflicting
+  // planning, or choose another due_date for the cycle.
   updateDueDate: (id, due_date) => api.patch(`/cycle/${id}/due-date`, { due_date }),
 
   bindPlanning: (cycleId, planningId, confirmCandidateDueDate = false) =>
