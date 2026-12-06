@@ -67,7 +67,9 @@ export default function Coachmark() {
   const onboarding = useOnboarding();
   const step = onboarding?.currentStep;
   const ended = onboarding?.ended;
-  const visible = Boolean(step && !sessionExpired);
+  // While the tour moves to another screen the balloon waits, so the old step never shows
+  // as a "This step is on …" bridge for a moment (see OnboardingContext `moving`).
+  const visible = Boolean(step && !sessionExpired && !onboarding?.moving);
   const [announcement, setAnnouncement] = useState("");
 
   // Focus (review of 2026-12-06):

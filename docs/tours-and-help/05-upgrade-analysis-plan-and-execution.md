@@ -899,3 +899,18 @@ They are only `data-tour` attributes, with no visual change.
   - Run against the old balloon: it fails (frames at x 872, the corner).
   - Run against the fixed one: 244 checks, 0 failed.
 - Build OK.
+
+## 7. Fix: the old step flashed as a "bridge" when Next changed screen (2026-12-06)
+**What the user saw.** After the fix in §6 the flash was still there. The user recorded a slowed-down video. Its frames, extracted with ffmpeg, show a **second box** in the corner for a moment: "Guided tour · Platform tour · 6 of 8 · Everyone or only mine · This step is on Dashboard". That is the old step, on the new screen, as a bridge.
+
+**Cause.** Since L-3, a step on another screen is saved only after the navigation happens. That is right, but it opens a window: in the first render of the new screen, the saved step is still the old one. The old balloon then sees itself "off its screen" and draws the bridge in the corner. The §6 check only looked for the *new* step in the corner, so it missed this one.
+
+**Fix.**
+- `OnboardingContext` gained `moving`. It is true from the moment the tour navigates to the next step's screen until that step is saved.
+- `Coachmark` hides the balloon while `moving` is true.
+- If the navigation is blocked ("Leave without saving?" kept the person on the form), `moving` is reset after 1.5s, and the balloon comes back on the current step.
+
+**Verification.**
+- The `tour-walk.js` flash check now also fails on any visible bridge during a Next, and covers the Settings tour (tab changes are screen changes too).
+- Against the previous version (`c5fea85`) it fails, with the bridge in the corner on the Settings and Platform Nexts, as in the video. Against the fix: 250 checks, 0 failed.
+- Build OK; `npm test` 30/30.

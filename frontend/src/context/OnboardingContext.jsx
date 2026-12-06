@@ -135,6 +135,17 @@ export function OnboardingProvider({ children }) {
   locationRef.current = location;
   // Step waiting for its screen to open (saved only when the navigation happens).
   const pending = useRef(null);
+  // True while the tour moves to another screen. In the first render on the new screen the
+  // saved step is still the old one, which then saw itself "off its screen" and showed the
+  // "This step is on …" bridge in the corner for a moment (flash seen in the user's video,
+  // 2026-12-06). The balloon stays hidden until the new step is in place.
+  const [moving, setMoving] = useState(false);
+  const movingTimer = useRef(null);
+  const stopMoving = useCallback(() => {
+    clearTimeout(movingTimer.current);
+    setMoving(false);
+  }, []);
+  useEffect(() => () => clearTimeout(movingTimer.current), []);
 
   const goTo = useCallback(
     (tourId, stepId, extra = {}) => {
@@ -148,13 +159,19 @@ export function OnboardingProvider({ children }) {
       // pushing a history entry broke the browser's "Back" (review of 2026-12-06).
       if (v.route && !routeMatches(v.matchRoute, locationRef.current, v.match)) {
         pending.current = { patch, matchRoute: v.matchRoute, match: v.match };
+        setMoving(true);
+        // Navigation blocked ("Leave without saving?" kept the person on the form): the
+        // balloon comes back on the current step instead of staying hidden.
+        clearTimeout(movingTimer.current);
+        movingTimer.current = setTimeout(() => setMoving(false), 1500);
         navigate(v.route);
       } else {
         pending.current = null;
+        stopMoving();
         save(patch);
       }
     },
-    [isAdmin, viewOf, navigate, save]
+    [isAdmin, viewOf, navigate, save, stopMoving]
   );
 
   // The navigation happened: now the step is saved. Went somewhere else: dropped.
@@ -163,7 +180,8 @@ export function OnboardingProvider({ children }) {
     if (!p) return;
     pending.current = null;
     if (routeMatches(p.matchRoute, location, p.match)) save(p.patch);
-  }, [location, save]);
+    stopMoving();
+  }, [location, save, stopMoving]);
 
   const finish = useCallback(() => {
     if (!tour) return;
@@ -235,6 +253,8 @@ export function OnboardingProvider({ children }) {
       index,
       step,
       currentStep: step?.id || null,
+      // The tour is moving to another screen: the balloon waits (no bridge flash).
+      moving,
       view,
       viewOf,
       mode,
@@ -285,6 +305,7 @@ export function OnboardingProvider({ children }) {
     mode,
     onCurrentRoute,
     ended,
+    moving,
     isAdmin,
     goTo,
     save,

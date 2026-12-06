@@ -2,12 +2,12 @@
 // Opens every tour from the account menu and presses Next until the end card, as admin and as
 // member, at 1280px and 375px, with the mocked API (fixtures.js) and a progress store that
 // behaves like the backend. For each step it checks:
-//   - the balloon is on the step's screen (no "This step is on …" bridge);
+//   - the balloon is on the step's screen (no "This step is on â€¦" bridge);
 //   - the step's target was found and highlighted (.tour-target);
 //   - the page does not scroll sideways.
 // Then it runs the Ideas tour in "Learn by doing" mode: clicks "+", types a name, saves,
 // and checks that the tour moved on by itself and ended with the end card.
-// Run like audit.js (see docs/01-handoff.md §4.1), with `node tour-walk.js`.
+// Run like audit.js (see docs/01-handoff.md Â§4.1), with `node tour-walk.js`.
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
@@ -195,7 +195,7 @@ async function walk(page, label) {
   // No flash: after Next, the new step's balloon must not show up in the corner for a moment
   // before jumping to its target (reported by the user on 2026-12-06). Records the balloon on
   // every animation frame and flags any visible frame of the new step away from its final place.
-  for (const [tourId, nexts] of [["dashboard", 6], ["platform", 7], ["cycles", 5]]) {
+  for (const [tourId, nexts] of [["dashboard", 6], ["platform", 7], ["cycles", 5], ["settings", 6]]) {
     const width = 1280;
     const store = newStore("admin");
     const { ctx, page, errors } = await openPage(browser, { width, role: "admin", store });
@@ -221,6 +221,7 @@ async function walk(page, label) {
               y: Math.round(r.top),
               corner: Math.abs(window.innerWidth - 24 - r.right) <= 2 && Math.abs(window.innerHeight - 24 - r.bottom) <= 2,
               shown: cs.opacity !== "0" && cs.visibility !== "hidden",
+              bridge: b.innerText.includes("This step is on"),
             });
           };
           window.__flashObserver = new MutationObserver(record);
@@ -234,8 +235,12 @@ async function walk(page, label) {
         const last = mine[mine.length - 1];
         // A frame in the bottom-right corner when the final place is next to the target = the flash.
         // (Moving along with the page while it scrolls to the target is expected: the balloon follows it.)
-        const off = last && !last.corner ? mine.filter((f) => f.corner) : [];
-        all.push({ label, step: `Next #${i + 1}: no flash in the corner`, ok: Boolean(last) && off.length === 0, offFrames: off.length, sample: off[0], final: last && { x: last.x, y: last.y } });
+        const cornerFlash = last && !last.corner ? mine.filter((f) => f.corner) : [];
+        // Any visible "This step is on â€¦" bridge during the move (the old step, seen in the
+        // user's video when Next changes screen) is a flash too.
+        const bridgeFlash = frames.filter((f) => f.shown && f.bridge);
+        const off = [...cornerFlash, ...bridgeFlash];
+        all.push({ label, step: `Next #${i + 1}: no flash (corner or bridge)`, ok: Boolean(last) && off.length === 0, offFrames: off.length, sample: off[0], final: last && { x: last.x, y: last.y } });
       }
       if (errors.length) all.push({ label, step: "page errors", ok: false, errors });
     } catch (e) {
@@ -244,7 +249,7 @@ async function walk(page, label) {
     await ctx.close();
   }
 
-  // Fluidity fixes (Part 1 §6): Back from a form step, Everyone / Only mine, "Tour of this page".
+  // Fluidity fixes (Part 1 Â§6): Back from a form step, Everyone / Only mine, "Tour of this page".
   {
     const store = newStore("admin");
     const { ctx, page, errors } = await openPage(browser, { width: 1280, role: "admin", store });
