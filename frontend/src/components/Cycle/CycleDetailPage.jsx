@@ -398,7 +398,7 @@ export default function CycleDetailPage({
         </p>
       )}
 
-      <section className="panel" aria-labelledby={`${fieldId}-ruler`}>
+      <section className="panel" aria-labelledby={`${fieldId}-ruler`} data-tour="cycle-timeline">
         <h3 id={`${fieldId}-ruler`} className="panel-title">
           Cycle ruler
           <HelpTip label="About the cycle ruler">

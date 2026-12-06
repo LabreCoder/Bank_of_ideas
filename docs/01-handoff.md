@@ -366,3 +366,9 @@ When the user validates the last stage you did, **update this file** before clos
     - toggles with an explicit value;
     - category with a unique name.
   - **Another machine:** besides the `-V` above, `docker compose restart api` now applies the migrations up to 0008.
+- **2026-12-06 — Claude Desktop (tour upgrade):** at the user's request, the guided tours were analyzed and upgraded on the new branch `arch/tour-upgrade` (from `main` `db8c51a`, after PRs #5 and #6). Everything is recorded in one document: `docs/tours-and-help/05-upgrade-analysis-plan-and-execution.md`.
+  - Decisions U-1 to U-7: the catalog lives in the frontend; completion per tour version, with "Updated"; optional "Learn by doing"; tours start from the account menu; one document per change.
+  - Migration `0009_tour_completion` (new table `user_tour_completion` and column `user_onboarding.mode`).
+  - Verified: pytest 182; `npm test` 30; build OK; `tour-walk.js` 226 checks with 0 failed; responsive audit with 97 results and no sideways scroll.
+  - **Another machine:** after pulling, `docker compose restart api` applies the migration up to 0009.
+  - Next stage (another repository): a generic tour plugin (see Part 1 §8 of the doc above).

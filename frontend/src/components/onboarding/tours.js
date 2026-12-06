@@ -1,323 +1,460 @@
-// Guided tours (docs/tours-and-help/04-plan-and-execution.md §9): one for the platform and a short one per area.
-// The backend says which steps each tour has for the account's role; here live the
-// texts, the screen (route) and the target (data-tour) of each step.
+// Guided tours: the catalog (docs/tours-and-help/05-upgrade-analysis-plan-and-execution.md Part 2).
+// Since the upgrade, the frontend owns the whole catalog (decision U-1): tours, step order,
+// roles, texts, screens and targets. The backend only stores the person's progress.
 //
-// - No step depends on the data or marks itself done: the tour shows where
-//   each thing is and how to use it; doing the action is optional.
-// - target: a name or a list (the first visible one wins). With no target on screen (e.g.
-//   empty list), the balloon stays in the corner with the same text.
-// - route: null = the step applies on any screen (doesn't change page).
-// - adminText: text for admins, when it differs (e.g. Users and Owners are admin-only).
+// Tour fields:
+// - id: lowercase, ≤ 16 characters (the backend checks the format).
+// - version: raise it when the tour's content changes in a way worth seeing again;
+//   whoever completed an older version sees the tour as "Updated" (decision U-2).
+// - page: the area's path, for "Tour of this page" (prefix match).
+// - next: the tour suggested on the end card (the flow Ideas → Planning → Cycles → Dashboard).
+// - At most 9 steps per tour, so no tour gets tiring.
+//
+// Step fields:
+// - id: "X-NN" (one letter per tour, two digits).
+// - title, page (where the step is, for the "This step is on …" bridge).
+// - route: the screen of the step. Exact match unless match: "prefix"; null = any screen.
+//   ":cycle" = a cycle's own screen (the one just created in the tour, or the first one);
+//   with no cycle yet, fallbackRoute/fallbackTarget/fallbackText are used.
+// - target: a `data-tour` name or a list (the first visible one wins).
+// - text / adminText: what it is and how to use it (**bold** = a label on screen).
+//   {areas} and {settingsTabs} are filled in from the code, so they never drift.
+// - doText: shown in "Learn by doing" mode (the person does the step themselves).
+// - practice: what the step waits for to move on by itself, in either mode:
+//   { route } = the person opened that screen; { write } = a successful save
+//   (e.g. { method: "POST", path: "/ideas" }).
+// - adminOnly: left out of the tour for members.
+//
+// No step depends on the data: with an empty or full database the steps are the same.
 
 export const TOURS = [
   {
     id: "platform",
+    version: 1,
     title: "Platform tour",
-    description: "Where everything is, and how an idea becomes a planning and ships in a cycle.",
+    description: "What Bank of Ideas is for, and how an idea becomes a planning that ships in a cycle.",
+    next: "ideas",
+    steps: [
+      {
+        id: "P-01",
+        title: "Welcome to Bank of Ideas",
+        page: "Dashboard",
+        route: "/dashboard",
+        target: "main-nav",
+        text: "This is where ideas become shipped work. There are five areas: {areas}. The next steps follow one idea through them.",
+      },
+      {
+        id: "P-02",
+        title: "Capture an idea",
+        page: "Ideas",
+        route: "/ideas",
+        target: ["new-idea", "ideas-header"],
+        text: "Everything starts as an idea. The **+** button at the top (New idea) opens the form from any screen; a short name is enough. Your ideas are listed here, in **Ideas**.",
+      },
+      {
+        id: "P-03",
+        title: "Plan it",
+        page: "Planning",
+        route: "/planning",
+        target: ["new-planning", "planning-list"],
+        text: "A planning turns one idea into work: dates, a checklist and a **status**. As the status moves, the idea's **stage** moves too: Shaping, In progress, Shipped.",
+      },
+      {
+        id: "P-04",
+        title: "Ship it in a cycle",
+        page: "Cycles",
+        route: "/cycle",
+        target: ["new-cycle", "cycle-list"],
+        text: "A cycle is a stretch of time, like a sprint or a month, with the plannings you want to ship in it. Its ring shows how much is done.",
+      },
+      {
+        id: "P-05",
+        title: "Follow it on the Dashboard",
+        page: "Dashboard",
+        route: "/dashboard",
+        target: "stage-funnel",
+        text: "The Dashboard shows where every idea is, from **Draft** (no plan yet) to **Shipped**, and what is due next. It is the best place to start your day.",
+      },
+      {
+        id: "P-06",
+        adminOnly: true,
+        title: "Everyone or only mine",
+        page: "Dashboard",
+        route: "/dashboard",
+        target: "scope-toggle",
+        text: "As an admin you see everyone's work. Switch to **Only mine** to see just yours; the choice applies to Dashboard, Ideas, Planning and Cycles.",
+      },
+      {
+        id: "P-07",
+        title: "Settings",
+        page: "Settings",
+        route: "/settings",
+        target: "settings-tabs",
+        text: "Your account and the shared setup live in **Settings**, one tab each: {settingsTabs}.",
+      },
+      {
+        id: "P-08",
+        title: "Help is always here",
+        page: null,
+        route: null,
+        target: "user-menu",
+        text: "Your account menu has every tour: **Tour of this page**, or any tour from the list. The **(?)** next to a title explains that part of the screen.",
+      },
+    ],
   },
-  { id: "dashboard", title: "Dashboard", description: "Read your overview: stages, energy, deliveries and deadlines.", page: "/dashboard" },
-  { id: "ideas", title: "Ideas", description: "Browse, filter and capture ideas.", page: "/ideas" },
-  { id: "planning", title: "Planning", description: "Turn an idea into dated steps and follow its status.", page: "/planning" },
-  { id: "cycles", title: "Cycles", description: "Group plannings you want to ship in the same stretch of time.", page: "/cycle" },
-  { id: "settings", title: "Settings", description: "Your profile, categories, appearance and the tours.", page: "/settings" },
+  {
+    id: "ideas",
+    version: 1,
+    title: "Ideas",
+    description: "What an idea is, how to find one, and how to capture a new one.",
+    page: "/ideas",
+    next: "planning",
+    steps: [
+      {
+        id: "I-01",
+        title: "About Ideas",
+        page: "Ideas",
+        route: "/ideas",
+        target: "ideas-header",
+        text: "An idea is anything worth doing: a video, a feature, an improvement. Capture it here first. Each idea has a **stage**, from Draft to Shipped.",
+        adminText: "An idea is anything worth doing: a video, a feature, an improvement. Each one has a **stage**, from Draft to Shipped. **Everyone / Only mine** changes whose ideas you see.",
+      },
+      {
+        id: "I-02",
+        title: "Find an idea",
+        page: "Ideas",
+        route: "/ideas",
+        target: "idea-filters",
+        text: "Filter by stage, search by name, or narrow by category and owner. **Show inactive** brings back ideas you deactivated.",
+      },
+      {
+        id: "I-03",
+        title: "Open an idea",
+        page: "Ideas",
+        route: "/ideas",
+        target: ["idea-card", "ideas-list"],
+        text: "Click a card to see the idea. From there you edit it, create its planning or deactivate it. Ideas are deactivated, never deleted, so nothing is lost.",
+      },
+      {
+        id: "I-04",
+        title: "Capture a new idea",
+        page: "Ideas",
+        route: "/ideas",
+        target: "new-idea",
+        text: "The **+** button at the top (New idea) opens the form, from any screen.",
+        doText: "**Your turn:** click the **+** button at the top (New idea).",
+        practice: { route: "/ideas/new" },
+      },
+      {
+        id: "I-05",
+        title: "Give it a name",
+        page: "New idea",
+        route: "/ideas/new",
+        target: "idea-name",
+        text: "Only the name is required: something short you will recognize later. Add a description when the idea needs more context.",
+        doText: "**Your turn:** type a short name, then press **Next**. A description is optional.",
+      },
+      {
+        id: "I-06",
+        title: "Organize it",
+        page: "New idea",
+        route: "/ideas/new",
+        target: "idea-organization",
+        text: "A **category** groups ideas for everyone and gives them a color on the Dashboard. The **owner** is the person the idea belongs to.",
+      },
+      {
+        id: "I-07",
+        title: "Save it",
+        page: "New idea",
+        route: "/ideas/new",
+        target: "idea-save",
+        text: "**Save** adds the idea to the list as a **Draft**. Next comes its planning, in the Planning tour.",
+        doText: "**Your turn:** press **Save**. The idea is real: you can edit or deactivate it later.",
+        practice: { write: { method: "POST", path: "/ideas" } },
+      },
+    ],
+  },
+  {
+    id: "planning",
+    version: 1,
+    title: "Planning",
+    description: "Turn an idea into dated steps, and follow its status.",
+    page: "/planning",
+    next: "cycles",
+    steps: [
+      {
+        id: "L-01",
+        title: "About Planning",
+        page: "Planning",
+        route: "/planning",
+        target: "planning-list",
+        text: "A planning is the plan for one idea: start and due dates, a checklist of steps and a **status**. Each idea has at most one planning.",
+      },
+      {
+        id: "L-02",
+        title: "Filter by stage",
+        page: "Planning",
+        route: "/planning",
+        target: "planning-stages",
+        text: "**Shaping**: not started yet. **In progress**: being produced. **Shipped**: completed. **Archived**: cancelled. The numbers show how many are in each.",
+      },
+      {
+        id: "L-03",
+        title: "Open a planning",
+        page: "Planning",
+        route: "/planning",
+        target: ["planning-card", "planning-list"],
+        text: "Click a planning to tick its checklist, change its status and dates, and see which cycle it is in.",
+      },
+      {
+        id: "L-04",
+        title: "Start a planning",
+        page: "Planning",
+        route: "/planning",
+        target: "new-planning",
+        text: "**+ New Planning** starts one. You can also start from an idea, with **+ Create planning**.",
+        doText: "**Your turn:** click **+ New Planning**.",
+        practice: { route: "/planning/new" },
+      },
+      {
+        id: "L-05",
+        title: "Pick the idea",
+        page: "New planning",
+        route: "/planning/new",
+        target: "planning-main",
+        text: "Choose the idea this planning is for (only active ideas without a planning are listed) and describe what will be done.",
+        doText: "**Your turn:** pick the idea and describe the work, then press **Next**.",
+      },
+      {
+        id: "L-06",
+        title: "Dates and status",
+        page: "New planning",
+        route: "/planning/new",
+        target: "planning-schedule",
+        text: "Dates feed the Dashboard and the calendar. The status moves the idea: **Not started** keeps it Shaping, **Started** makes it In progress, **Completed** makes it Shipped.",
+      },
+      {
+        id: "L-07",
+        title: "Break it into steps",
+        page: "New planning",
+        route: "/planning/new",
+        target: "planning-checklist",
+        text: "Add the steps, like “Write the outline”, each with an optional date. You tick them off as the work moves.",
+      },
+      {
+        id: "L-08",
+        title: "Create it",
+        page: "New planning",
+        route: "/planning/new",
+        target: "planning-save",
+        text: "**+ Create planning** saves it. Next, put it in a cycle, in the Cycles tour.",
+        doText: "**Your turn:** press **+ Create planning**. The planning is real: you can edit or delete it later.",
+        practice: { write: { method: "POST", path: "/planning" } },
+      },
+    ],
+  },
+  {
+    id: "cycles",
+    version: 1,
+    title: "Cycles",
+    description: "Group the plannings you want to ship in the same stretch of time.",
+    page: "/cycle",
+    next: "dashboard",
+    steps: [
+      {
+        id: "C-01",
+        title: "About Cycles",
+        page: "Cycles",
+        route: "/cycle",
+        target: "cycle-list",
+        text: "A cycle is a stretch of time, like a sprint, a month or a quarter, with the plannings you want to ship in it. Its ring shows how much is done.",
+      },
+      {
+        id: "C-02",
+        title: "Your cycles",
+        page: "Cycles",
+        route: "/cycle",
+        target: ["cycle-row", "cycle-list"],
+        text: "**On Course** lists the cycles in progress, **Previous** the finished ones. **Overdue** means the end date passed before the cycle finished.",
+      },
+      {
+        id: "C-03",
+        title: "Find a cycle",
+        page: "Cycles",
+        route: "/cycle",
+        target: ["cycle-filters", "cycle-list"],
+        text: "Once you have a few cycles, search them by name and filter by deadline, period or the ideas inside them.",
+      },
+      {
+        id: "C-04",
+        title: "Create a cycle",
+        page: "Cycles",
+        route: "/cycle",
+        target: "new-cycle",
+        text: "**+ New Cycle** asks for a name, a start date and an end date.",
+        doText: "**Your turn:** click **+ New Cycle**, fill in the name and dates, and create it.",
+        practice: { write: { method: "POST", path: "/cycle" } },
+      },
+      {
+        id: "C-05",
+        title: "Inside a cycle",
+        page: "a cycle",
+        route: "/cycle/:cycle",
+        target: "cycle-timeline",
+        text: "Each cycle has its own screen. The ruler runs from its start to its end, and each pin is a planning's due date.",
+        fallbackRoute: "/cycle",
+        fallbackTarget: "cycle-list",
+        fallbackText: "Once you have a cycle, open it from this list: its screen shows a timeline with the due date of each planning in it.",
+      },
+      {
+        id: "C-06",
+        title: "Add plannings",
+        page: "a cycle",
+        route: "/cycle/:cycle",
+        target: ["cycle-add-planning", "cycle-timeline"],
+        text: "**Add to cycle** brings a planning in; **Unbind** takes one out. The cycle's progress follows the checklists of its plannings.",
+        fallbackRoute: "/cycle",
+        fallbackTarget: "cycle-list",
+        fallbackText: "Inside a cycle, **Add to cycle** brings a planning in and **Unbind** takes one out.",
+      },
+    ],
+  },
+  {
+    id: "dashboard",
+    version: 1,
+    title: "Dashboard",
+    description: "Read your overview: stages, energy, deliveries and deadlines.",
+    page: "/dashboard",
+    next: "settings",
+    steps: [
+      {
+        id: "D-01",
+        title: "About the Dashboard",
+        page: "Dashboard",
+        route: "/dashboard",
+        target: "dashboard-header",
+        text: "The Dashboard answers three questions: where are my ideas, what is due soon, and where is my time going. Click any item to act on it.",
+      },
+      {
+        id: "D-02",
+        title: "Filter the dashboard",
+        page: "Dashboard",
+        route: "/dashboard",
+        target: "dashboard-filters",
+        text: "Look at one cycle, at plannings with no cycle, or at all of them. Everything below follows this choice.",
+        adminText: "Look at one cycle, at plannings with no cycle, or at all of them, and at everyone's work or only yours. Everything below follows these choices.",
+      },
+      {
+        id: "D-03",
+        title: "From draft to shipped",
+        page: "Dashboard",
+        route: "/dashboard",
+        target: "stage-funnel",
+        text: "Each active idea sits in one stage. **Draft**: no plan yet. **Shaping**: planned, not started. **In progress**: being produced. **Shipped**: done.",
+      },
+      {
+        id: "D-04",
+        title: "Where your energy goes",
+        page: "Dashboard",
+        route: "/dashboard",
+        target: "energy",
+        text: "One square per idea, in its category's color: a quick way to see which themes get most of your attention.",
+      },
+      {
+        id: "D-05",
+        title: "Next deliveries",
+        page: "Dashboard",
+        route: "/dashboard",
+        target: "deliveries",
+        text: "The next 7 days and anything late. Pick a day to see what is due, or open a planning straight from here.",
+      },
+      {
+        id: "D-06",
+        title: "Delivery intensity",
+        page: "Dashboard",
+        route: "/dashboard",
+        target: "intensity",
+        text: "How busy the coming weeks are. A quiet week gets a suggestion to start something new.",
+      },
+      {
+        id: "D-07",
+        title: "Projects that need you",
+        page: "Dashboard",
+        route: "/dashboard",
+        target: "projects",
+        text: "Open plannings, closest deadlines first, with the next step of each. Further down, **Full calendar** shows the month, week or day.",
+      },
+    ],
+  },
+  {
+    id: "settings",
+    version: 1,
+    title: "Settings",
+    description: "Your profile, categories, appearance and the tours.",
+    page: "/settings",
+    next: null,
+    steps: [
+      {
+        id: "S-01",
+        title: "About Settings",
+        page: "Settings",
+        route: "/settings",
+        target: "settings-tabs",
+        text: "Your account and the shared setup live here, one tab each: {settingsTabs}.",
+      },
+      {
+        id: "S-02",
+        title: "Your profile",
+        page: "Settings · Profile",
+        route: "/settings?tab=profile",
+        target: "profile",
+        text: "Change your name, email and password. Signed in somewhere else? Sign out everywhere from here.",
+      },
+      {
+        id: "S-03",
+        title: "Categories",
+        page: "Settings · Categories",
+        route: "/settings?tab=categories",
+        target: ["category-add", "categories"],
+        text: "Categories group ideas for everyone, and their colors show on cards and on the Dashboard. Only admins add or change them.",
+        adminText: "Categories group ideas for everyone. Add one and pick its color, or keep **Automatic**. The color shows on cards and on the Dashboard.",
+      },
+      {
+        id: "S-04",
+        title: "Make it yours",
+        page: "Settings · Appearance",
+        route: "/settings?tab=appearance",
+        target: "appearance",
+        text: "Pick an accent color and a text size; **Sound** has the ambient sound. Light or dark is the sun/moon switch at the top. Saved on this device only.",
+      },
+      {
+        id: "S-05",
+        adminOnly: true,
+        title: "Invite people",
+        page: "Settings · Users",
+        route: "/settings?tab=users",
+        target: ["invite-user", "users"],
+        text: "Accounts are created by invitation. Invite someone and you get a link to send them; it is shown only once and expires after a few days.",
+      },
+      {
+        id: "S-06",
+        adminOnly: true,
+        title: "Owners and accounts",
+        page: "Settings · Owners",
+        route: "/settings?tab=owners",
+        target: ["owners", "owners-panel"],
+        text: "Owners are the people ideas belong to. Every account is an owner, and people without an account can own ideas too. **Invite as user** gives an owner an account.",
+      },
+      {
+        id: "S-07",
+        title: "All the tours",
+        page: "Settings · Tours",
+        route: "/settings?tab=tours",
+        target: "tours-list",
+        text: "Every tour is listed here with its status. **Updated** means its content changed since you took it. Turn on **Learn by doing** to try each step yourself.",
+      },
+    ],
+  },
 ];
 
 export const TOUR_BY_ID = Object.fromEntries(TOURS.map((t) => [t.id, t]));
-
-export const STEP_META = {
-  // ------------------------------------------------------------ Platform tour
-  "P-01": {
-    title: "Find your way",
-    page: "Dashboard",
-    route: "/dashboard",
-    target: "main-nav",
-    text: "Bank of Ideas has five areas: Dashboard, Ideas, Planning, Cycles and Settings. The flow is simple: capture an idea, plan it, and ship it in a cycle.",
-  },
-  "P-02": {
-    title: "Dashboard: your overview",
-    page: "Dashboard",
-    route: "/dashboard",
-    target: "stage-funnel",
-    text: "Start here. It shows where your ideas are (from draft to shipped), where your energy goes and what is due next.",
-  },
-  "P-03": {
-    title: "Everyone or only mine",
-    page: "Dashboard",
-    route: "/dashboard",
-    target: "scope-toggle",
-    text: "As an admin you see everyone's work. Switch to Only mine to see just yours. The choice applies to Dashboard, Ideas, Planning and Cycles.",
-  },
-  "P-04": {
-    title: "Ideas: everything you capture",
-    page: "Ideas",
-    route: "/ideas",
-    target: ["idea-card", "ideas-list"],
-    text: "Each card is an idea, with its stage and category color. Open one to see details, edit it or create its planning. Filter by stage, name, category or owner.",
-  },
-  "P-05": {
-    title: "Capture an idea",
-    page: "New idea",
-    route: "/ideas/new",
-    target: "idea-name",
-    text: "A short name is enough — category and description can wait. The + button at the top opens this form from anywhere. Try it now, or press Next.",
-  },
-  "P-06": {
-    title: "Planning: turn ideas into work",
-    page: "Planning",
-    route: "/planning",
-    target: "new-planning",
-    text: "A planning breaks an idea into steps with dates and a status. Its status moves the idea along: Shaping, In progress, Shipped.",
-  },
-  "P-07": {
-    title: "Cycles: ship together",
-    page: "Cycles",
-    route: "/cycle",
-    target: "new-cycle",
-    text: "A cycle is a stretch of time — a sprint, a month — with the plannings you want to ship together. Its ring shows how much is done.",
-  },
-  "P-08": {
-    title: "Settings",
-    page: "Settings",
-    route: "/settings?tab=profile",
-    target: "settings-tabs",
-    text: "Your profile and password, the categories, how the app looks and sounds, and the Tours tab.",
-    adminText: "Your profile, the people (Users) and owners, the categories you manage, how the app looks and sounds, and the Tours tab.",
-  },
-  "P-09": {
-    title: "Help is always here",
-    page: null,
-    route: null,
-    target: "user-menu",
-    text: "Your account menu has your profile, the tours and Sign out. Each area has a short tour of its own: open Tour of this page here, or see them all in Settings → Tours.",
-  },
-
-  // ------------------------------------------------------------ Dashboard
-  "D-01": {
-    title: "Filter the dashboard",
-    page: "Dashboard",
-    route: "/dashboard",
-    target: "dashboard-filters",
-    text: "Look at one cycle, at plannings with no cycle, or at all of them. Everything below follows this choice.",
-    adminText: "Look at one cycle, at plannings with no cycle, or at all of them — and at everyone's work or only yours. Everything below follows these choices.",
-  },
-  "D-02": {
-    title: "From draft to shipped",
-    page: "Dashboard",
-    route: "/dashboard",
-    target: "stage-funnel",
-    text: "Each active idea sits in one stage. Draft: no plan yet. Shaping: planned, not started. In progress: being produced. Shipped: done. The stage follows the planning's status.",
-  },
-  "D-03": {
-    title: "Where your energy goes",
-    page: "Dashboard",
-    route: "/dashboard",
-    target: "energy",
-    text: "One square per idea, in its category's color. A quick way to see which themes get most of your attention.",
-  },
-  "D-04": {
-    title: "Next deliveries",
-    page: "Dashboard",
-    route: "/dashboard",
-    target: "deliveries",
-    text: "The next 7 days and anything late. Pick a day to see what is due, or open a planning straight from here.",
-  },
-  "D-05": {
-    title: "Delivery intensity",
-    page: "Dashboard",
-    route: "/dashboard",
-    target: "intensity",
-    text: "How busy the coming weeks are. A quiet week gets a suggestion to start something new.",
-  },
-  "D-06": {
-    title: "Projects that need you",
-    page: "Dashboard",
-    route: "/dashboard",
-    target: "projects",
-    text: "Open plannings, closest deadlines first, with the next step of each. Further down, Full calendar shows the month, week or day.",
-  },
-
-  // ------------------------------------------------------------ Ideas
-  "I-01": {
-    title: "Your ideas at a glance",
-    page: "Ideas",
-    route: "/ideas",
-    target: "ideas-header",
-    text: "How many ideas you have, how many are in progress and how many are still waiting for a plan.",
-    adminText: "How many ideas there are, how many are in progress and how many are still waiting for a plan. Everyone or Only mine changes whose ideas you see.",
-  },
-  "I-02": {
-    title: "Find an idea",
-    page: "Ideas",
-    route: "/ideas",
-    target: "idea-filters",
-    text: "Filter by stage, search by name, or narrow by category and owner. Show inactive brings back ideas you deactivated.",
-  },
-  "I-03": {
-    title: "Open an idea",
-    page: "Ideas",
-    route: "/ideas",
-    target: ["idea-card", "ideas-list"],
-    text: "A card shows the stage, the category color and the next due date. Open it to edit, create its planning, or deactivate it — ideas are deactivated, never deleted.",
-  },
-  "I-04": {
-    title: "Capture a new idea",
-    page: "New idea",
-    route: "/ideas/new",
-    target: "idea-name",
-    text: "Only the name is required. Add a description when the idea needs more context.",
-  },
-  "I-05": {
-    title: "Organize it",
-    page: "New idea",
-    route: "/ideas/new",
-    target: "idea-organization",
-    text: "A category groups ideas for everyone and gives them a color on the Dashboard. The owner is the person the idea belongs to.",
-  },
-
-  // ------------------------------------------------------------ Planning
-  "L-01": {
-    title: "Your plannings",
-    page: "Planning",
-    route: "/planning",
-    target: "new-planning",
-    text: "Every planning belongs to one idea. Create one here, or from the idea itself with Create planning.",
-  },
-  "L-02": {
-    title: "Filter by stage",
-    page: "Planning",
-    route: "/planning",
-    target: "planning-stages",
-    text: "Shaping: not started yet. In progress: being produced. Shipped: completed. Archived: cancelled. The numbers show how many are in each.",
-  },
-  "L-03": {
-    title: "Open a planning",
-    page: "Planning",
-    route: "/planning",
-    target: ["planning-card", "planning-list"],
-    text: "Open a planning to tick its checklist, change its status and dates, and see which cycle it is in.",
-  },
-  "L-04": {
-    title: "Start a planning",
-    page: "New planning",
-    route: "/planning/new",
-    target: "planning-main",
-    text: "Pick the idea and add the details. Each idea has one planning, so only active ideas without one are listed.",
-  },
-  "L-05": {
-    title: "Dates and status",
-    page: "New planning",
-    route: "/planning/new",
-    target: "planning-schedule",
-    text: "Start and due dates feed the Dashboard and the calendar. The status moves the idea's stage: Not started or Under review is Shaping, Started is In progress, Completed is Shipped.",
-  },
-  "L-06": {
-    title: "Break it into steps",
-    page: "New planning",
-    route: "/planning/new",
-    target: "planning-checklist",
-    text: "Add the steps, like “Write the outline”, each with an optional date. You tick them off later as the work moves.",
-  },
-
-  // ------------------------------------------------------------ Cycles
-  "C-01": {
-    title: "Create a cycle",
-    page: "Cycles",
-    route: "/cycle",
-    target: "new-cycle",
-    text: "A cycle has a name, a start and an end — a sprint, a month, a quarter. Create one, then add plannings to it.",
-  },
-  "C-02": {
-    title: "Your cycles",
-    page: "Cycles",
-    route: "/cycle",
-    target: ["cycle-row", "cycle-list"],
-    text: "On Course lists the cycles in progress, Previous the finished ones. The ring shows how much is done, and Overdue means the end date passed before it finished.",
-  },
-  "C-03": {
-    title: "Find a cycle",
-    page: "Cycles",
-    route: "/cycle",
-    target: ["cycle-filters", "cycle-list"],
-    text: "Once you have a few cycles, search them by name and filter by deadline, period or the ideas inside them.",
-  },
-  "C-04": {
-    title: "Inside a cycle",
-    page: "Cycles",
-    route: "/cycle",
-    target: ["cycle-row", "cycle-list"],
-    text: "Open a cycle to see its timeline and plannings. Add to cycle brings in a planning; Unbind takes one out.",
-  },
-
-  // ------------------------------------------------------------ Settings
-  "S-01": {
-    title: "Settings tabs",
-    page: "Settings",
-    route: "/settings?tab=profile",
-    target: "settings-tabs",
-    text: "Profile, Categories, Appearance, Sound and Tours.",
-    adminText: "Profile, Categories, Owners, Users, Appearance, Sound and Tours. Owners and Users are only for admins.",
-  },
-  "S-02": {
-    title: "Your profile",
-    page: "Settings · Profile",
-    route: "/settings?tab=profile",
-    target: "profile",
-    text: "Change your name, email and password. Signed in somewhere else? Sign out everywhere from here.",
-  },
-  "S-03": {
-    title: "Categories",
-    page: "Settings · Categories",
-    route: "/settings?tab=categories",
-    target: ["category-add", "categories"],
-    text: "Categories group ideas for everyone, and their colors show on cards and on the Dashboard. Only admins add or change them.",
-    adminText: "Categories group ideas for everyone. Add one and pick its color — or keep Automatic. The color shows on cards and on the Dashboard.",
-  },
-  "S-04": {
-    title: "Make it yours",
-    page: "Settings · Appearance",
-    route: "/settings?tab=appearance",
-    target: "appearance",
-    text: "Pick an accent color and a text size; Sound has the ambient sound. Light or dark is the sun/moon switch at the top. Saved on this device only.",
-  },
-  "S-05": {
-    title: "Invite people",
-    page: "Settings · Users",
-    route: "/settings?tab=users",
-    target: "invite-user",
-    text: "Accounts are created by invitation. Invite someone and you get a link to send them — it's shown only once and expires in 3 days.",
-  },
-  "S-06": {
-    title: "Owners and accounts",
-    page: "Settings · Owners",
-    route: "/settings?tab=owners",
-    target: ["owners", "owners-panel"],
-    text: "Owners are the people ideas belong to. Every account is an owner, and people without an account can own ideas too. Invite as user gives an owner an account.",
-  },
-  "S-07": {
-    title: "All the tours",
-    page: "Settings · Tours",
-    route: "/settings?tab=tours",
-    target: "tours-list",
-    text: "Every tour lives here. Start one whenever you need a refresher, or resume the one you closed.",
-  },
-};
-
-export function stepText(meta, isAdmin) {
-  return (isAdmin && meta.adminText) || meta.text;
-}
-
-// Tour for the current screen's area (for "Tour of this page" in the user menu).
-export function tourForPath(pathname) {
-  return TOURS.find((t) => t.page && (pathname === t.page || pathname.startsWith(`${t.page}/`))) || null;
-}
-
-export function routeMatches(route, location) {
-  if (!route) return true;
-  const [path, query] = route.split("?");
-  // Also applies on "child" screens (e.g. /cycle/3 for the /cycle step).
-  if (location.pathname !== path && !location.pathname.startsWith(`${path}/`)) return false;
-  if (!query) return true;
-  const want = new URLSearchParams(query);
-  const have = new URLSearchParams(location.search);
-  return [...want.entries()].every(([k, v]) => have.get(k) === v);
-}

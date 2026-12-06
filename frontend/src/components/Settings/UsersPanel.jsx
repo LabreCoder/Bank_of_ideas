@@ -410,7 +410,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
 
   return (
     <>
-      <section className="panel" aria-labelledby="settings-users-title">
+      <section className="panel" aria-labelledby="settings-users-title" data-tour="users">
         <h3 id="settings-users-title" className="panel-title">
           Users <small className="num">{users.length}</small>
         </h3>

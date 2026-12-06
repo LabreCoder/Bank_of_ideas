@@ -3,7 +3,7 @@
 > Where to read each thing: use cases, user stories, functional and non-functional requirements, plans, reviews and the log of each session.
 > Updated on 2026-12-06 (folders and names reorganized; the old → new names table is in §10). All paths are relative to the repository root.
 > **Language:** on 2026-12-06 the docs were translated from Portuguese to English, and folder and file names changed from Portuguese to English (table in §10). The repository language is now English (UI, docs, comments); a translated version of the platform will come later.
-> This is the version on the `arch/v3-tour` branch, the only one that has all the documents. `arch/v3` does not have the tour part. Both branches live in the same folder (`Bank_of_ideas`): you switch with `git checkout`, and the `docker compose` app (http://localhost:5173) runs whichever is active.
+> Since 2026-12-06 `main` has every document (`arch/v3-tour` was merged through PRs #5 and #6). New work branches from `main`; the tour upgrade lives on `arch/tour-upgrade` until it is merged. All branches share the same folder (`Bank_of_ideas`): you switch with `git checkout`, and the `docker compose` app (http://localhost:5173) runs whichever is active.
 
 ---
 
@@ -28,7 +28,8 @@ docs/
 │   ├── 01-original-request.md
 │   ├── 02-specification.md
 │   ├── 03-specification-review.md
-│   └── 04-plan-and-execution.md
+│   ├── 04-plan-and-execution.md
+│   └── 05-upgrade-analysis-plan-and-execution.md
 ├── performance/                      ← performance analyses, one per date
 │   └── 2026-12-06-page-switch-slowness-analysis.md
 ├── reviews/                          ← whole-project reviews (database, backend, frontend), one per date
@@ -46,6 +47,7 @@ docs/
   - `specification-review` — independent review of the specification, with findings;
   - `plan` — phases, accepted decisions and order of work;
   - `execution` / `log` — what was done, how it was verified and what was left out;
+  - a later round of the same change (an upgrade) gets **one** file with its analysis, plan and execution log as parts (e.g. `05-upgrade-analysis-plan-and-execution.md`), not one file per step;
   - `proposal`, `prototype` — design material for making a decision.
 - In recurring-subject folders, the prefix is the **date** (`YYYY-MM-DD`).
 - The whole-project documents (this index, the handoff, the change history and the decisions not adopted) live at the root of `docs/`, numbered `00` to `03` so they appear first.
@@ -58,7 +60,7 @@ docs/
 | See everything that changed since `c948063`, with the decision and reason for each change, and the open pending items | `docs/02-change-history.md` |
 | See what was considered and not followed (rejected, replaced, postponed or awaiting a decision) | `docs/03-decisions-not-adopted.md` |
 | Understand the whole login in 10 minutes | `docs/accounts-and-login/03-phased-plan-and-decisions.md` (decisions in §2; phases in §4) |
-| Understand the welcome tour as it is today | `docs/tours-and-help/04-plan-and-execution.md` §8 and §9 |
+| Understand the guided tours as they are today | `docs/tours-and-help/05-upgrade-analysis-plan-and-execution.md` (Part 2: decisions and design; Part 3: what was built) |
 | Run the responsive audit | `docs/01-handoff.md` §4.1 or the agent `.claude/agents/responsive-auditor.md` |
 
 ## 3. Accounts, login and roles — `docs/accounts-and-login/` (branch `arch/v3`, phases 1A, 1B and 1C done)
@@ -71,15 +73,16 @@ Order: the specification (01) was written, reviewed (02), turned into a plan wit
 | `03-phased-plan-and-decisions.md` | Phased plan (1A to 1D) and the 10 accepted decisions | §2 decisions; §3 mandatory fixes; §4 phases, with the 1A log (files, tests, deviations) |
 | `04-phases-1b-1c-execution-log.md` | Roadmap and execution of phases 1B and 1C | §3 backend; §4 frontend (screens and texts); §8 what was done, how it was verified and what was left out |
 
-## 4. Guided tours and help — `docs/tours-and-help/` (branch `arch/v3-tour`; redone on 2026-12-05: platform tour + one per area, in Settings → Tours)
-Order: the request (01) became a specification (02), which was reviewed (03); the plan (04) cut a smaller v1, logged the execution and then the two reworks requested by the user. **What applies today is 04 §8 and §9**; 01 to 03 and 04 §2 to §7 are history.
+## 4. Guided tours and help — `docs/tours-and-help/` (in `main`; upgraded on 2026-12-06 on `arch/tour-upgrade`)
+Order: the request (01) became a specification (02), which was reviewed (03); the plan (04) cut a smaller v1, logged the execution and then the two reworks requested by the user; 05 is the upgrade (analysis, plan and execution in one file). **What applies today is 05 Parts 2 and 3**; 01 to 04 are history.
 
 | Document | What it has | Where each kind of requirement is |
 |---|---|---|
 | `01-original-request.md` | The original request | Goals in plain language |
 | `02-specification.md` | Full specification (includes parts never built, such as the balloon inside a drawer/modal; beware: the "Tour v2" in 04 §8 is something else, the guided step-by-step) | **Functional requirements:** §2, the 5 help moments; §3, steps T-01 to T-09 with targets, texts and completion; §4, persistence and routes.<br>**Non-functional requirements:** §5, in-house components and why (weight, CSP); §6, accessibility (focus, keyboard, screen reader, reduced motion) and responsiveness (320px, "Extra large", phone).<br>**Acceptance criteria (stories):** §7, in Given/When/Then.<br>**Decisions:** §8. **Impact:** §9. |
 | `03-specification-review.md` | Independent review | 24 findings (RT-01 to RT-24); v1 proposal in RT-16 |
-| `04-plan-and-execution.md` | Plan, decisions, execution and what applies today | **§8 and §9 apply today:**<br>§8 has the rules of the guided step-by-step (does not look at the data; goes forward, back and skips);<br>§9 has the tours (platform + Dashboard, Ideas, Planning, Cycles and Settings), the size limits, where to open them, the API and the verification.<br>§2 to §7 record v1 (a list that checked itself off from the data), replaced at the user's request. |
+| `04-plan-and-execution.md` | Plan, decisions, execution and what applies today | **§8 and §9 apply today:**<br>§8 has the rules of the guided step-by-step (does not look at the data; goes forward, back and skips);<br>§9 has the tours (platform + Dashboard, Ideas, Planning, Cycles and Settings), the size limits, where to open them, the API and the verification.<br>§2 to §7 record v1 (a list that checked itself off from the data), replaced at the user's request.<br>Superseded by 05 on 2026-12-06. |
+| `05-upgrade-analysis-plan-and-execution.md` | The tour upgrade, in three parts. **This is what applies today.** | **Part 1:** analysis of the system before the upgrade (architecture, step inventory, bugs B-1 to B-10, limitations L-1 to L-11, genericity for a future plugin in §8).<br>**Part 2:** the user's decisions U-1 to U-7 (catalog in the frontend, completion per tour version, optional "Learn by doing", tours started from the account menu, one document per change), the new step outline and the code changes.<br>**Part 3:** what was built by phase, deviations from the plan, verification (226-check walk-through) and what was left out. |
 
 ## 5. Visual redesign — `docs/visual-redesign/` (branch `design/v2`, finished and in `main`)
 Order: the plan and Stage 1 (01), the Stage 2 proposal (02) and the prototype used to choose the variation (03). All history; the current state is in `docs/01-handoff.md`.
@@ -105,7 +108,7 @@ Whole-project reviews. Reviews of a specification live in the change's folder (`
 ## 8. Tools and agents
 | Where | What it is |
 |---|---|
-| `docs/tools/responsive-audit/` | Responsive audit (Playwright in Docker): `audit.js` (pages × widths × modes), `extras.js` (menus, modals, popovers), `fixtures.js` (mocked API), `summarize.js` (summary of the culprits). `shots/`, `node_modules/`, `results.json`, `extras.json` and `package-lock.json` are generated and ignored by git. How to run: `docs/01-handoff.md` §4.1. |
+| `docs/tools/responsive-audit/` | Responsive audit (Playwright in Docker): `audit.js` (pages × widths × modes), `extras.js` (menus, modals, popovers), `fixtures.js` (mocked API), `summarize.js` (summary of the culprits). `shots/`, `node_modules/`, `results.json`, `extras.json` and `package-lock.json` are generated and ignored by git. How to run: `docs/01-handoff.md` §4.1.<br>`tour-walk.js` (same folder, same command with `node tour-walk.js`): walks every guided tour as admin and member at 1280/375 px and checks screen, target and sideways scroll on each step, plus "Learn by doing"; output in `tour-walk.json` (ignored by git). |
 | `.claude/agents/responsive-auditor.md` | Agent that runs the audit above and returns a short summary |
 | `.claude/agents/coherence-auditor.md` | Agent that checks data coherence (everything written can be viewed, edited and removed) |
 

@@ -1,6 +1,6 @@
 # Plan — welcome tour, "Getting started" and help
 
-> Status: **2026-12-05 — what holds today: §8 (rules of the guided step-by-step) + §9 (several tours: platform and one per area).** The user tested v1 (§2 to §7) and did not approve it: with data in the database, steps already came marked and the tour "skipped" parts. Sections 2 to 7 stay as a record.
+> Status: **2026-12-06 — superseded by the tour upgrade (`05-upgrade-analysis-plan-and-execution.md`), which is what holds today.** §8 and §9 below describe the tours before the upgrade (rules that still hold: the tour does not look at the data; it goes forward, back and skips). The user tested v1 (§2 to §7) and did not approve it: with data in the database, steps already came marked and the tour "skipped" parts. Sections 2 to 9 stay as a record.
 > Branch `arch/v3-tour`, created on 2026-12-01 from `arch/v3` (`3e61126`). Since 2026-12-05 it lives in the main folder (no worktree or separate preview).
 > Basis: `docs/tours-and-help/02-specification.md` (written by an agent; 6 steps for member, 8 for admin, 11 decisions) and `docs/tours-and-help/03-specification-review.md` (independent reviewer; 24 findings: 2 high, 14 medium and 8 low).
 > Interface in **English**, current look (components from `components/ui/`), no continuous animation.

@@ -95,7 +95,9 @@ def test_concurrent_bind_is_400_not_500(client, make_cycle, make_planning, db_se
 
 
 def test_closing_a_tour_that_no_longer_exists_works(client, db_session):
-    """A renamed/removed tour stayed stored; even closing the tour gave 422."""
+    """A renamed/removed tour stayed stored; even closing the tour gave 422.
+    Since the tour upgrade (U-1) the frontend owns the catalog and ignores unknown
+    tours; the backend must still let the person close or clear them."""
     assert client.put("/auth/me/onboarding", json={"current_tour": "ideas", "active": True}).status_code == 200
     admin = db_session.query(AppUser).filter(AppUser.role == "admin").one()
     row = db_session.get(UserOnboarding, admin.id)
@@ -105,7 +107,10 @@ def test_closing_a_tour_that_no_longer_exists_works(client, db_session):
 
     r = client.put("/auth/me/onboarding", json={"active": False})
     assert r.status_code == 200, r.text
-    assert r.json()["active"] is False and r.json()["current_tour"] is None
+    assert r.json()["active"] is False
+    r = client.put("/auth/me/onboarding", json={"current_tour": None})
+    assert r.status_code == 200, r.text
+    assert r.json()["current_tour"] is None
     db_session.expire_all()
     row = db_session.get(UserOnboarding, admin.id)
     assert row.current_tour is None and row.current_step is None

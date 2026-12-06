@@ -92,22 +92,15 @@ const authEvents = [
   { id: 1, at: "2026-11-20T09:00:00Z", event: "admin_created", actor: "cli", target: me.email, ip: null, user_agent: null, details: null },
 ];
 
-// Tours (docs/tours-and-help/04-plan-and-execution.md §9): platform tour open at the Dashboard step. On the other
-// screens the "bridge" appears (balloon in the corner); on the Dashboard, the balloon next to its target.
+// Tours (docs/tours-and-help/05-upgrade-analysis-plan-and-execution.md Part 2): the catalog lives in the frontend,
+// so the API only returns progress. Platform tour open at "1. Capture an idea" (P-02, on /ideas): on the other
+// screens the "bridge" appears (balloon in the corner); on /ideas, the balloon next to its target.
 // "new" shows the welcome; "account" opens the account menu step (works on any screen).
-const onboardingTours = {
-  platform: ["P-01", "P-02", "P-03", "P-04", "P-05", "P-06", "P-07", "P-08", "P-09"],
-  dashboard: ["D-01", "D-02", "D-03", "D-04", "D-05", "D-06"],
-  ideas: ["I-01", "I-02", "I-03", "I-04", "I-05"],
-  planning: ["L-01", "L-02", "L-03", "L-04", "L-05", "L-06"],
-  cycles: ["C-01", "C-02", "C-03", "C-04"],
-  settings: ["S-01", "S-02", "S-03", "S-04", "S-05", "S-06", "S-07"],
-};
 const onboarding = {
   role: "admin", welcome_seen: true, active: true, current_tour: "platform", current_step: "P-02",
-  tours: onboardingTours,
+  mode: "read", completed: { dashboard: 1 },
 };
-const onboardingNew = { ...onboarding, welcome_seen: false, active: false, current_tour: null, current_step: null };
-const onboardingAccount = { ...onboarding, current_step: "P-09" };
+const onboardingNew = { ...onboarding, welcome_seen: false, active: false, current_tour: null, current_step: null, completed: {} };
+const onboardingAccount = { ...onboarding, current_step: "P-08" };
 
 module.exports = { categories, owners, ideas, plannings, cycles, me, users, authEvents, onboarding, onboardingNew, onboardingAccount };

@@ -16,6 +16,8 @@ const SCOPED_LISTS = new Set(["/ideas/", "/planning/", "/cycle/"]);
 
 let unauthorizedHandler = null;
 let mutationListener = null;
+// Event fired on window after each successful write (detail: { method, path, data }).
+export const APP_WRITE_EVENT = "boi:write";
 let listScope = "all";
 
 export function setUnauthorizedHandler(handler) {
@@ -110,8 +112,13 @@ async function request(path, options = {}) {
 
   if (mutationListener && changesLists(path, method)) mutationListener();
 
-  if (res.status === 204) return null;
-  return res.json();
+  const data = res.status === 204 ? null : await res.json();
+  // Successful write: the guided tours listen to it to move on when the person does the
+  // step themselves (e.g. "Your turn: press Save"). See components/onboarding/tours.js.
+  if (method !== "GET" && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(APP_WRITE_EVENT, { detail: { method, path, data } }));
+  }
+  return data;
 }
 
 export const api = {

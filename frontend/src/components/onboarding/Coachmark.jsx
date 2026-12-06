@@ -1,24 +1,24 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useOnboarding } from "../../context/OnboardingContext";
+import { TOUR_BY_ID } from "./tours";
+import { splitBold } from "../../utils/tours";
 import { Button } from "../ui";
-import { STEP_META, TOUR_BY_ID, stepText } from "./tours";
 
 const GAP = 10;
 const MARGIN = 16;
 const MOBILE_MAX = 767;
+// With no target after this long, the balloon waits in the corner (it keeps looking).
 const FIND_TIMEOUT_MS = 3000;
+// Preferred target hasn't appeared yet (list loading)? Wait a bit before using the fallback.
+const FALLBACK_GRACE_MS = 1200;
 // Target taller than this (e.g. the whole list): the balloon goes to the corner.
 const TALL_TARGET = 0.6;
 
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
-
-// Preferred target hasn't appeared yet (list loading)? Wait a bit before using the fallback.
-const FALLBACK_GRACE_MS = 1200;
 
 // First visible target in the list, with its position in the list (0 = the preferred one).
 // Visible: the top menu disappears on mobile and the bottom bar on desktop.
@@ -31,18 +31,46 @@ function findTarget(names) {
   return null;
 }
 
-// Tour balloon (docs/tours-and-help/04-plan-and-execution.md §9): guided step by step.
-// - Back / Next (Finish on the last one), a list to jump to any step and ✕ to close.
-// - On the step's screen, points at the `data-tour` element (outline via .tour-target). If the
-//   target doesn't exist (e.g. empty list), the balloon stays in the corner with the same text.
+// Is the person typing in a field outside the balloon? Then the balloon doesn't take focus (B-7).
+function typingOutside() {
+  const el = document.activeElement;
+  if (!el || el === document.body || el.closest?.("[data-coachmark]")) return false;
+  return el.matches?.("input:not([type=checkbox]):not([type=radio]):not([type=button]), textarea, [contenteditable='true']");
+}
+
+// Text with **bold** labels (the names of buttons and fields on screen).
+function RichText({ text }) {
+  return splitBold(text).map((part, i) =>
+    part.bold ? (
+      <strong key={i} className="font-semibold text-ui-text-primary">
+        {part.text}
+      </strong>
+    ) : (
+      <span key={i}>{part.text}</span>
+    )
+  );
+}
+
+// Tour balloon (docs/tours-and-help/05-upgrade-analysis-plan-and-execution.md Part 2).
+// - Header: the tour, a progress bar and a list to jump to any step; ✕ closes.
+// - Back / Next (Finish on the last one). In "Learn by doing", steps with an action show
+//   "Your turn: …" and move on by themselves when the person does it.
+// - On the step's screen, points at the `data-tour` element (outline via .tour-target) and keeps
+//   looking for it during the whole step: when the page re-renders (filters, Everyone / Only
+//   mine), the balloon follows the new element (B-2, B-3).
 // - If the person leaves the step's screen, the balloon becomes a "bridge": "Go there" or continue.
+// - After the last step, the end card suggests the next tour of the flow.
 // - Doesn't trap focus: the person can use the real button the step shows.
 // - Sits below the top bar and menus (z-[25] < z-30); on mobile, above the bottom bar.
 export default function Coachmark() {
   const { sessionExpired } = useAuth();
   const onboarding = useOnboarding();
   const step = onboarding?.currentStep;
-  const visible = Boolean(step && !sessionExpired && STEP_META[step]);
+  const ended = onboarding?.ended;
+  // While the tour moves to another screen the balloon waits, so the old step never shows
+  // as a "This step is on …" bridge for a moment (see OnboardingContext `moving`).
+  const visible = Boolean(step && !sessionExpired && !onboarding?.moving);
+  const [announcement, setAnnouncement] = useState("");
 
   // Focus (review of 2026-12-06):
   // - remembers the last focused element outside the balloon; when the tour closes (✕, Esc,
@@ -58,119 +86,185 @@ export default function Coachmark() {
     document.addEventListener("focusin", onFocusIn);
     return () => document.removeEventListener("focusin", onFocusIn);
   }, []);
-  const previousStep = useRef(step);
+  const previousKey = useRef(step || ended?.id);
+  const key = step || (ended && !sessionExpired ? `end-${ended.id}` : null);
   useEffect(() => {
-    const hadTour = previousStep.current;
-    previousStep.current = step;
-    if (step || !hadTour) return; // only when an open tour has just closed
+    const had = previousKey.current;
+    previousKey.current = key;
+    if (key || !had) return; // only when an open tour (or end card) has just closed
     focusedStep.current = null;
     const lost = !document.activeElement || document.activeElement === document.body;
     if (!lost) return;
     const back = lastOutsideFocus.current;
     if (back && document.contains(back)) back.focus({ preventScroll: true });
     else document.getElementById("main")?.focus({ preventScroll: true });
-  }, [step]);
+  }, [key]);
 
-  if (!visible) return null;
-  const autoFocus = focusedStep.current !== step;
-  return createPortal(
-    <CoachmarkBody
-      key={step}
-      step={step}
-      onboarding={onboarding}
-      autoFocus={autoFocus}
-      onFocused={() => {
-        focusedStep.current = step;
-      }}
-    />,
-    document.body
+  if (!onboarding) return null;
+  const autoFocus = focusedStep.current !== key;
+  const onFocused = (focusedKey, message) => {
+    focusedStep.current = focusedKey;
+    setAnnouncement(message || "");
+  };
+
+  return (
+    <>
+      {/* Read by screen readers when the balloon doesn't take focus (the person is typing). */}
+      <div className="sr-only" aria-live="polite">
+        {announcement}
+      </div>
+      {visible &&
+        createPortal(
+          <CoachmarkBody key={step} step={step} onboarding={onboarding} autoFocus={autoFocus} onFocused={onFocused} />,
+          document.body
+        )}
+      {!visible &&
+        ended &&
+        !sessionExpired &&
+        createPortal(
+          <EndCard key={ended.id} tour={ended} onboarding={onboarding} autoFocus={autoFocus} onFocused={onFocused} />,
+          document.body
+        )}
+    </>
   );
 }
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= MOBILE_MAX);
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= MOBILE_MAX);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  // Mobile: the balloon is fixed at the bottom; reserve space at the end of the page so it
+  // doesn't permanently cover the screen's "Save" / "Create".
+  useEffect(() => {
+    if (!isMobile) return undefined;
+    document.body.classList.add("tour-balloon-open");
+    return () => document.body.classList.remove("tour-balloon-open");
+  }, [isMobile]);
+  return isMobile;
+}
+
+const MOBILE_SHEET = "fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] max-h-[45vh] overflow-y-auto";
+const CORNER = "fixed bottom-6 right-6 w-[min(24rem,calc(100vw-2rem))]";
+// Frame in the theme's accent color (2px) + header band: the tour box never looks like one of
+// the page's cards, in light or dark mode and in any of the 10 accent themes.
+const BALLOON =
+  "z-[25] min-w-0 overflow-hidden rounded-lg border-2 border-accent-600 bg-ui-surface text-ui-text-primary shadow-xl outline-none";
+
 function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
-  const { isAdmin } = useAuth();
-  const meta = STEP_META[step];
-  const tourTitle = TOUR_BY_ID[onboarding.tourId]?.title || "Tour";
-  const location = useLocation();
+  const { tour, steps, index, view, onCurrentRoute: onRoute, mode } = onboarding;
+  const meta = steps[index];
   const titleId = useId();
+  const textId = useId();
   const pickerId = useId();
   const balloonRef = useRef(null);
   const [target, setTarget] = useState(null);
   const [searching, setSearching] = useState(true);
   const [pos, setPos] = useState(null);
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= MOBILE_MAX);
-  const { steps, index } = onboarding;
+  const [spot, setSpot] = useState(null);
+  const isMobile = useIsMobile();
   const isFirst = index <= 0;
   const isLast = index === steps.length - 1;
-  const onRoute = onboarding.onCurrentRoute;
+  const targetKey = JSON.stringify(view.target);
+  const waitsForAction = Boolean(meta.practice) && mode === "practice";
 
-  // Looks for the target on screen (the page may still be loading). The preferred one (the 1st
-  // in the list, e.g. the first card) counts right away; a fallback (e.g. the whole list) only
-  // after a short wait, so it doesn't point at the list while the cards load.
+  // Looks for the target on screen during the whole step. The preferred one (the 1st in the
+  // list, e.g. the first card) counts right away; a fallback (e.g. the whole list) only after
+  // a short wait, so it doesn't point at the list while the cards load. When the element is
+  // replaced (the page re-rendered) or a better one appears, the balloon moves to it.
   useEffect(() => {
     if (!onRoute) {
       setTarget(null);
+      setSearching(false);
       return undefined;
     }
     setSearching(true);
-    const targets = Array.isArray(meta.target) ? meta.target : [meta.target];
-    const startedAt = Date.now();
-    let done = false;
-    let observer = null;
-    const settle = (el) => {
-      done = true;
-      setTarget(el);
-      setSearching(false);
-      observer?.disconnect();
-    };
+    const names = Array.isArray(view.target) ? view.target : [view.target];
+    // Set by the timer below (not Date.now: a frozen clock, as in tests, would never end it).
+    let graceOver = false;
+    let current = null;
+    let currentRank = Infinity;
+    let frame = 0;
     const check = () => {
-      if (done) return;
-      const found = findTarget(targets);
-      if (!found) return;
-      if (found.rank === 0 || Date.now() - startedAt >= FALLBACK_GRACE_MS) settle(found.el);
+      frame = 0;
+      const found = findTarget(names);
+      const lost = current && (!document.contains(current) || current.getClientRects().length === 0);
+      if (!found) {
+        if (lost) {
+          current = null;
+          currentRank = Infinity;
+          setTarget(null);
+        }
+        return;
+      }
+      if (found.el === current) return;
+      const allowed = found.rank === 0 || graceOver;
+      if (!allowed) return;
+      if (!current || lost || found.rank <= currentRank) {
+        current = found.el;
+        currentRank = found.rank;
+        setTarget(found.el);
+        setSearching(false);
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(check);
     };
     check();
-    if (done) return undefined;
-    observer = new MutationObserver(check);
+    const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true });
-    const graceTimer = setTimeout(check, FALLBACK_GRACE_MS);
-    const timer = setTimeout(() => {
-      observer.disconnect();
-      if (!done) setSearching(false);
-    }, FIND_TIMEOUT_MS);
+    window.addEventListener("resize", schedule);
+    const graceTimer = setTimeout(() => {
+      graceOver = true;
+      schedule();
+    }, FALLBACK_GRACE_MS);
+    const timer = setTimeout(() => setSearching(false), FIND_TIMEOUT_MS);
     return () => {
-      done = true;
       observer.disconnect();
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
       clearTimeout(graceTimer);
       clearTimeout(timer);
     };
-  }, [onRoute, meta.target, location.pathname]);
+  }, [onRoute, targetKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Highlights the target and brings it into view (tall target: its start).
+  // Highlights the target and brings it into view if it isn't (tall target: its start).
   useEffect(() => {
     if (!target) return undefined;
     target.classList.add("tour-target");
-    const tall = target.getBoundingClientRect().height > window.innerHeight * TALL_TARGET;
-    target.scrollIntoView({ block: tall ? "start" : "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    const r = target.getBoundingClientRect();
+    const tall = r.height > window.innerHeight * TALL_TARGET;
+    const inView = r.top >= 64 && r.bottom <= window.innerHeight - (isMobile ? window.innerHeight * 0.45 : 0);
+    if (!inView) {
+      target.scrollIntoView({ block: tall ? "start" : "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }
     return () => target.classList.remove("tour-target");
-  }, [target]);
+  }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Position: below the target, or above if it doesn't fit; on mobile, fixed at the bottom.
   useLayoutEffect(() => {
     const place = () => {
       const mobile = window.innerWidth <= MOBILE_MAX;
-      setIsMobile(mobile);
-      if (!target || mobile || !balloonRef.current || !document.contains(target)) {
+      const r = target && document.contains(target) ? target.getBoundingClientRect() : null;
+      // Spotlight: the hole in the dimmed page follows the target (also on mobile).
+      const s = r && (r.width > 0 || r.height > 0) ? { top: r.top, left: r.left, width: r.width, height: r.height } : null;
+      setSpot((prev) =>
+        prev && s && prev.top === s.top && prev.left === s.left && prev.width === s.width && prev.height === s.height
+          ? prev
+          : s
+      );
+      if (!r || mobile || !balloonRef.current) {
         setPos(null);
         return;
       }
-      const r = target.getBoundingClientRect();
       const b = balloonRef.current.getBoundingClientRect();
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      if (r.height > vh * TALL_TARGET) {
-        // Large target (whole list): the balloon in the corner doesn't cover the content.
-        setPos(null);
+      if (r.height > vh * TALL_TARGET || (r.width === 0 && r.height === 0)) {
+        // Large target (whole list) or hidden: the balloon in the corner doesn't cover the content.
+        setPos("corner");
         return;
       }
       let top = r.bottom + GAP;
@@ -191,19 +285,16 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
     };
   }, [target]);
 
-  // Mobile: the balloon is fixed at the bottom; reserve space at the end of the page so it
-  // doesn't permanently cover the screen's "Save" / "Create".
-  useEffect(() => {
-    if (!isMobile) return undefined;
-    document.body.classList.add("tour-balloon-open");
-    return () => document.body.classList.remove("tour-balloon-open");
-  }, [isMobile]);
-
-  // When the step changes, focus moves to the balloon (keyboard and screen reader follow along).
+  // When the step changes, focus moves to the balloon (keyboard and screen reader follow
+  // along) — unless the person is typing in a field: then the step is only announced.
   useEffect(() => {
     if (!autoFocus) return;
+    if (typingOutside()) {
+      onFocused(step, `${tour.title} tour, step ${index + 1} of ${steps.length}: ${meta.title}`);
+      return;
+    }
     balloonRef.current?.focus({ preventScroll: true });
-    onFocused();
+    onFocused(step, "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -241,13 +332,31 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
   };
 
   const bridge = !onRoute;
-  const floating = bridge || isMobile || (!target && !searching) || !pos;
-  const style = floating ? undefined : { position: "fixed", top: pos.top, left: pos.left };
-  const floatingClass = isMobile
-    ? "fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] max-h-[45vh] overflow-y-auto"
-    : "fixed bottom-6 right-6 w-[min(24rem,calc(100vw-2rem))]";
+  // Where the balloon goes:
+  // - corner / bottom sheet: off the step's screen (bridge), on mobile, target too tall, or no
+  //   target after the search gave up;
+  // - next to the target once its place is known;
+  // - while the target is still being looked for (or just found and not yet measured), the
+  //   balloon stays invisible. Before, it showed in the corner for a moment on every Next and
+  //   then jumped to its place (flash reported by the user on 2026-12-06).
+  const floating = bridge || isMobile || pos === "corner" || (!target && !searching);
+  const placing = !floating && !pos;
+  const style = floating || placing ? undefined : { position: "fixed", top: pos.top, left: pos.left };
+  const progress = Math.round(((index + 1) / steps.length) * 100);
 
   return (
+    <>
+    {/* Light dimming of the page with a hole on the target, so the step's element and the
+        balloon stand out (user request, 2026-12-06). pointer-events: none — the page stays
+        usable (the person can click the real button, as "Learn by doing" asks). Only when the
+        target is on screen; the top bar (z-30) stays above it. */}
+    {spot && !bridge && (
+      <div
+        aria-hidden="true"
+        className="tour-spotlight pointer-events-none fixed z-[24] rounded-lg"
+        style={{ top: spot.top - 6, left: spot.left - 6, width: spot.width + 12, height: spot.height + 12 }}
+      />
+    )}
     <div
       ref={balloonRef}
       data-coachmark=""
@@ -255,61 +364,64 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}
+      aria-describedby={textId}
       onKeyDown={onKeyDown}
       style={style}
-      className={`z-[25] min-w-0 rounded-lg border border-ui-border bg-ui-surface p-4 text-ui-text-primary shadow-lg outline-none ${
-        floating ? floatingClass : "w-[min(24rem,calc(100vw-2rem))]"
+      className={`${BALLOON} ${floating || placing ? (isMobile ? MOBILE_SHEET : CORNER) : "w-[min(24rem,calc(100vw-2rem))]"} ${
+        placing ? "pointer-events-none opacity-0" : ""
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-ui-text-muted [overflow-wrap:anywhere]">
-            {tourTitle}
+      {/* Header band in the theme's accent color: it tells at a glance that this box is the tour
+          (before, the balloon had the same surface as the page's cards). */}
+      <div className="bg-accent-600 px-4 pb-2 pt-2.5 text-white">
+        <div className="flex items-start justify-between gap-3">
+          <p className="num min-w-0 flex-1 text-[11px] font-semibold uppercase tracking-wide [overflow-wrap:anywhere]">
+            Guided tour · {tour.title} · {index + 1} of {steps.length}
           </p>
-          {/* Jump to any step (forward or back by more than one). */}
-          <label htmlFor={pickerId} className="sr-only">
-            Go to step
-          </label>
-          <span id={`${pickerId}-hint`} className="sr-only">
-            Choose a step and press Enter.
-          </span>
-          <select
-            id={pickerId}
-            value={pickedStep}
-            aria-describedby={`${pickerId}-hint`}
-            onKeyDown={onPickerKeyDown}
-            onChange={onPickerChange}
-            onBlur={() => setPickedStep(step)}
-            className="max-w-full rounded border-0 bg-transparent p-0 pr-6 text-xs text-ui-text-muted hover:text-ui-text-primary focus:ring-2 focus:ring-ui-accent"
+          <button
+            type="button"
+            onClick={() => onboarding.close()}
+            aria-label="Close the tour"
+            title="Close the tour (resume it from your account menu)"
+            className="-mr-1 -mt-1 shrink-0 rounded p-1 text-white/80 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            {steps.map((id, i) => (
-              <option key={id} value={id}>
-                Step {i + 1} of {steps.length} · {STEP_META[id]?.title}
-              </option>
-            ))}
-          </select>
-          <h2 id={titleId} className="mt-0.5 text-sm font-semibold [overflow-wrap:anywhere]">
-            {meta.title}
-          </h2>
+            <span aria-hidden="true">✕</span>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => onboarding.close()}
-          aria-label="Close the tour"
-          title="Close the tour (resume it from your account menu)"
-          className="shrink-0 rounded p-1 text-ui-text-muted hover:text-ui-text-primary"
+        <div
+          className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/30"
+          role="progressbar"
+          aria-label="Tour progress"
+          aria-valuemin={1}
+          aria-valuemax={steps.length}
+          aria-valuenow={index + 1}
         >
-          <span aria-hidden="true">✕</span>
-        </button>
+          <div className="h-full rounded-full bg-white transition-[width] motion-reduce:transition-none" style={{ width: `${progress}%` }} />
+        </div>
       </div>
 
-      {bridge ? (
-        <p className="mt-2 text-sm text-ui-text-secondary">
-          This step is on <span className="font-medium text-ui-text-primary">{meta.page}</span>.
-        </p>
-      ) : (
-        <p className="mt-2 text-sm text-ui-text-secondary">{stepText(meta, isAdmin)}</p>
-      )}
+      <div className="px-4 pb-4 pt-3">
+      <h2 id={titleId} className="text-sm font-semibold [overflow-wrap:anywhere]">
+        {meta.title}
+      </h2>
+      <div id={textId}>
+        {bridge ? (
+          <p className="mt-2 text-sm text-ui-text-secondary">
+            This step is on <span className="font-medium text-ui-text-primary">{view.page}</span>.
+          </p>
+        ) : (
+          <>
+            <p className="mt-1.5 text-sm text-ui-text-secondary">
+              <RichText text={view.text} />
+            </p>
+            {view.doText && (
+              <p className="mt-2 rounded-md bg-ui-surface-2 px-3 py-2 text-sm text-ui-text-secondary">
+                <RichText text={view.doText} />
+              </p>
+            )}
+          </>
+        )}
+      </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {bridge && (
@@ -320,15 +432,101 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
         <Button size="sm" variant="ghost" onClick={() => onboarding.back()} disabled={isFirst}>
           Back
         </Button>
-        {isLast ? (
-          <Button size="sm" variant={bridge ? "secondary" : "primary"} onClick={() => onboarding.finish()}>
-            Finish
-          </Button>
-        ) : (
-          <Button size="sm" variant={bridge ? "secondary" : "primary"} onClick={() => onboarding.next()}>
-            Next
+        <Button
+          size="sm"
+          variant={bridge || waitsForAction ? "secondary" : "primary"}
+          onClick={() => onboarding.next()}
+        >
+          {waitsForAction ? "Skip this step" : isLast ? "Finish" : "Next"}
+        </Button>
+        {/* Jump to any step (forward or back by more than one). */}
+        <label htmlFor={pickerId} className="sr-only">
+          Go to step
+        </label>
+        <span id={`${pickerId}-hint`} className="sr-only">
+          Choose a step and press Enter.
+        </span>
+        <select
+          id={pickerId}
+          value={pickedStep}
+          aria-describedby={`${pickerId}-hint`}
+          onKeyDown={onPickerKeyDown}
+          onChange={onPickerChange}
+          onBlur={() => setPickedStep(step)}
+          className="ml-auto max-w-[9rem] rounded border-0 bg-transparent p-0 pr-6 text-xs text-ui-text-muted hover:text-ui-text-primary focus:ring-2 focus:ring-ui-accent"
+        >
+          {steps.map((s, i) => (
+            <option key={s.id} value={s.id}>
+              {i + 1}. {s.title}
+            </option>
+          ))}
+        </select>
+      </div>
+      </div>
+    </div>
+    </>
+  );
+}
+
+// "Platform tour" -> "Platform" (so the sentences don't say "tour tour").
+const tourName = (t) => t.title.replace(/ tour$/i, "");
+
+// After the last step: "You finished the Ideas tour" and the next tour of the flow.
+function EndCard({ tour, onboarding, autoFocus, onFocused }) {
+  const ref = useRef(null);
+  const titleId = useId();
+  const textId = useId();
+  const isMobile = useIsMobile();
+  const next = tour.next ? TOUR_BY_ID[tour.next] : null;
+  const hasNext = next && onboarding.stepsOf(next).length > 0;
+
+  useEffect(() => {
+    if (!autoFocus) return;
+    ref.current?.focus({ preventScroll: true });
+    onFocused(`end-${tour.id}`, "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      data-coachmark=""
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby={titleId}
+      aria-describedby={textId}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          onboarding.dismissEnd();
+        }
+      }}
+      className={`${BALLOON} ${isMobile ? MOBILE_SHEET : CORNER}`}
+    >
+      <p className="bg-accent-600 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-white">
+        Guided tour · Complete
+      </p>
+      <div className="px-4 pb-4 pt-3">
+      <h2 id={titleId} className="text-sm font-semibold [overflow-wrap:anywhere]">
+        You finished the {tourName(tour)} tour
+      </h2>
+      <p id={textId} className="mt-1.5 text-sm text-ui-text-secondary">
+        {hasNext
+          ? `Next in the flow: ${next.title}. ${next.description}`
+          : "You have seen every area. All the tours stay in your account menu and in Settings → Tours."}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {hasNext && (
+          <Button size="sm" onClick={() => onboarding.start(next.id)}>
+            Start the {tourName(next)} tour
           </Button>
         )}
+        <Button size="sm" variant={hasNext ? "ghost" : "primary"} onClick={() => onboarding.dismissEnd()}>
+          Done
+        </Button>
+      </div>
       </div>
     </div>
   );

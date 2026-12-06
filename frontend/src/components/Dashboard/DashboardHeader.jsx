@@ -4,7 +4,7 @@ import ScopeToggle from "../auth/ScopeToggle";
 
 export default function DashboardHeader({ cycles, cycleFilter, onCycleFilterChange, subtitle }) {
   return (
-    <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between" data-tour="dashboard-header">
       <div className="min-w-0">
         <h2 className="text-xl font-semibold text-ui-text-primary">Dashboard</h2>
         {/* Live subtitle: date, active ideas and the week's deliveries. */}

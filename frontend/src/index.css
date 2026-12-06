@@ -290,6 +290,22 @@
   border-radius: 6px;
 }
 
+/* Tour spotlight (2026-12-06): a light dimming of the page with a hole on the step's target.
+   The huge shadow is the dimming; the element itself is transparent and lets clicks through
+   (pointer-events: none in the component). Stronger in dark mode, where 35% barely shows. */
+.tour-spotlight {
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.35);
+  transition: top 150ms ease-out, left 150ms ease-out, width 150ms ease-out, height 150ms ease-out;
+}
+[data-mode="dark"] .tour-spotlight {
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-spotlight {
+    transition: none;
+  }
+}
+
 /* Tour (v1), mobile: space at the end of the page while the balloon is fixed at the bottom,
    so it doesn't cover the final button of the step's form. */
 @media (max-width: 767px) {
