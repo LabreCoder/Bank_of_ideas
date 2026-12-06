@@ -878,3 +878,24 @@ They are only `data-tour` attributes, with no visual change.
 - `tour-walk.js`: 226 checks, 0 failed.
 - Responsive audit on the tour screens: no sideways scroll.
 - Screenshots checked in light and dark mode at 1280px.
+
+## 6. Fix: the balloon flashed in the corner on every Next (2026-12-06)
+**What the user saw.** On each Next, a box opened and closed very quickly in the bottom-right corner, and then the balloon showed up in the right place.
+
+**Cause.** Each step mounts a new balloon (`key = step`). For its first frame the target has not been found or measured yet (`pos = null`), and the old rule sent the balloon to the corner whenever `pos` was null. So it painted once in the corner, then jumped next to the target. It happened mostly when the step change came from a non-click update (a navigation, a server response), because React then paints before running the effect that finds the target.
+
+**Fix (`Coachmark.jsx`).**
+- The corner is now chosen on purpose (`pos = "corner"`) only in these cases:
+  - the target is taller than 60% of the screen;
+  - the target is hidden;
+  - the search gave up (no target after the wait);
+  - the person is off the step's screen (bridge);
+  - mobile, where the balloon is always the bottom sheet.
+- While the target is still being looked for, or was just found and not yet measured, the balloon is rendered **invisible** (`opacity-0`, `pointer-events-none`). It stays focusable, so the keyboard focus and screen reader behavior do not change, and it appears directly in its place.
+
+**Verification.**
+- `tour-walk.js` gained a "no flash" check. On every Next of the Dashboard (6), Platform (7) and Cycles (5) tours, it records the balloon after each DOM change (a `MutationObserver`, which runs before the browser paints) and fails if the new step was ever shown in the corner while its final place is next to the target.
+  - The first version sampled once per frame (`requestAnimationFrame`) and missed the flash, so it was replaced.
+  - Run against the old balloon: it fails (frames at x 872, the corner).
+  - Run against the fixed one: 244 checks, 0 failed.
+- Build OK.

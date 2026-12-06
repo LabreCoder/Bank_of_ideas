@@ -192,6 +192,58 @@ async function walk(page, label) {
     await ctx.close();
   }
 
+  // No flash: after Next, the new step's balloon must not show up in the corner for a moment
+  // before jumping to its target (reported by the user on 2026-12-06). Records the balloon on
+  // every animation frame and flags any visible frame of the new step away from its final place.
+  for (const [tourId, nexts] of [["dashboard", 6], ["platform", 7], ["cycles", 5]]) {
+    const width = 1280;
+    const store = newStore("admin");
+    const { ctx, page, errors } = await openPage(browser, { width, role: "admin", store });
+    const label = `no-flash-${tourId}-${width}`;
+    try {
+      await startFromMenu(page, tourId);
+      await page.waitForTimeout(1500);
+      for (let i = 0; i < nexts; i++) {
+        // Records the balloon after every DOM change (a MutationObserver runs before the browser
+        // paints), so even a state shown for a single frame is caught. Sampling once per frame
+        // with requestAnimationFrame missed it.
+        await page.evaluate(() => {
+          window.__frames = [];
+          window.__flashObserver?.disconnect();
+          const record = () => {
+            const b = document.querySelector("[data-coachmark]");
+            if (!b) return;
+            const r = b.getBoundingClientRect();
+            const cs = getComputedStyle(b);
+            window.__frames.push({
+              head: b.querySelector("p")?.innerText || "",
+              x: Math.round(r.left),
+              y: Math.round(r.top),
+              corner: Math.abs(window.innerWidth - 24 - r.right) <= 2 && Math.abs(window.innerHeight - 24 - r.bottom) <= 2,
+              shown: cs.opacity !== "0" && cs.visibility !== "hidden",
+            });
+          };
+          window.__flashObserver = new MutationObserver(record);
+          window.__flashObserver.observe(document.body, { childList: true, subtree: true, attributes: true });
+        });
+        const before = await page.evaluate(() => document.querySelector("[data-coachmark] p")?.innerText || "");
+        await page.locator("[data-coachmark]").getByRole("button", { name: /^Next$/ }).click();
+        await page.waitForTimeout(1500);
+        const frames = await page.evaluate(() => window.__frames);
+        const mine = frames.filter((f) => f.head && f.head !== before && f.shown);
+        const last = mine[mine.length - 1];
+        // A frame in the bottom-right corner when the final place is next to the target = the flash.
+        // (Moving along with the page while it scrolls to the target is expected: the balloon follows it.)
+        const off = last && !last.corner ? mine.filter((f) => f.corner) : [];
+        all.push({ label, step: `Next #${i + 1}: no flash in the corner`, ok: Boolean(last) && off.length === 0, offFrames: off.length, sample: off[0], final: last && { x: last.x, y: last.y } });
+      }
+      if (errors.length) all.push({ label, step: "page errors", ok: false, errors });
+    } catch (e) {
+      all.push({ label, step: "FAIL", ok: false, error: e.message.split("\n")[0] });
+    }
+    await ctx.close();
+  }
+
   // Fluidity fixes (Part 1 §6): Back from a form step, Everyone / Only mine, "Tour of this page".
   {
     const store = newStore("admin");

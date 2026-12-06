@@ -262,7 +262,7 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
       const vh = window.innerHeight;
       if (r.height > vh * TALL_TARGET || (r.width === 0 && r.height === 0)) {
         // Large target (whole list) or hidden: the balloon in the corner doesn't cover the content.
-        setPos(null);
+        setPos("corner");
         return;
       }
       let top = r.bottom + GAP;
@@ -330,8 +330,16 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
   };
 
   const bridge = !onRoute;
-  const floating = bridge || isMobile || (!target && !searching) || !pos;
-  const style = floating ? undefined : { position: "fixed", top: pos.top, left: pos.left };
+  // Where the balloon goes:
+  // - corner / bottom sheet: off the step's screen (bridge), on mobile, target too tall, or no
+  //   target after the search gave up;
+  // - next to the target once its place is known;
+  // - while the target is still being looked for (or just found and not yet measured), the
+  //   balloon stays invisible. Before, it showed in the corner for a moment on every Next and
+  //   then jumped to its place (flash reported by the user on 2026-12-06).
+  const floating = bridge || isMobile || pos === "corner" || (!target && !searching);
+  const placing = !floating && !pos;
+  const style = floating || placing ? undefined : { position: "fixed", top: pos.top, left: pos.left };
   const progress = Math.round(((index + 1) / steps.length) * 100);
 
   return (
@@ -357,7 +365,9 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
       aria-describedby={textId}
       onKeyDown={onKeyDown}
       style={style}
-      className={`${BALLOON} ${floating ? (isMobile ? MOBILE_SHEET : CORNER) : "w-[min(24rem,calc(100vw-2rem))]"}`}
+      className={`${BALLOON} ${floating || placing ? (isMobile ? MOBILE_SHEET : CORNER) : "w-[min(24rem,calc(100vw-2rem))]"} ${
+        placing ? "pointer-events-none opacity-0" : ""
+      }`}
     >
       {/* Header band in the theme's accent color: it tells at a glance that this box is the tour
           (before, the balloon had the same surface as the page's cards). */}
