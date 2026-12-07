@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { StageGlyph } from "../ui";
 import { stageFromPlanningStatus } from "../../utils/stage";
 
@@ -19,10 +20,11 @@ export function planningStage(planning) {
 
 // Compact chip (not interactive): goes inside calendar buttons.
 export default function PlanningChip({ planning, className = "" }) {
+  const { t } = useTranslation();
   const stage = planningStage(planning);
-  const name = planning.idea?.name || "Untitled";
+  const name = planning.idea?.name || t("dashboard.calendar.untitled");
   return (
-    <span className={`${CHIP_BASE} ${CHIP_BY_STAGE[stage]} ${className}`} data-stage={stage} title={`${name} (${stage})`}>
+    <span className={`${CHIP_BASE} ${CHIP_BY_STAGE[stage]} ${className}`} data-stage={stage} title={`${name} (${t(`dashboard.calendar.chipStage.${stage}`)})`}>
       <StageGlyph stage={stage} className="h-3 w-3" />
       <span className="min-w-0 truncate">{name}</span>
     </span>

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useBlocker } from "react-router-dom";
 
+// English reference only: nothing displays this constant. The screens show the translated
+// text with t("common.unsaved.message") (and t("common.unsaved.title")) in their leave dialog.
 export const UNSAVED_CHANGES_MESSAGE = "You have unsaved changes. Leave without saving?";
 
 // Protects screens with unsaved changes (D01/D02/D03):

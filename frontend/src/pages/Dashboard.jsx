@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useList, useListsStatus } from "../services/queries";
 import CalendarGrid from "../components/Calendar/CalendarGrid";
 import CalendarLegend from "../components/Calendar/CalendarLegend";
@@ -36,6 +37,9 @@ function getInitialCalendarView() {
 }
 
 export default function Dashboard() {
+  const { t, i18n } = useTranslation();
+  // Texts built in src/utils (dashboardMetrics) follow the language: recomputed when it changes.
+  const language = i18n.language;
   const navigate = useNavigate();
   const [anchorDate, setAnchorDate] = useState(() => new Date());
   const [calendarView, setCalendarView] = useState(getInitialCalendarView);
@@ -48,7 +52,7 @@ export default function Dashboard() {
   const [cycleFilter, setCycleFilter] = useState(CYCLE_FILTER_ALL);
   const { loading, loadError: error } = useListsStatus(
     [planningsQuery, ideasQuery, categoriesQuery, cyclesQuery],
-    "It was not possible to load the dashboard data."
+    t("dashboard.page.loadError")
   );
   const [selectedDay, setSelectedDay] = useState(null);
 
@@ -66,17 +70,17 @@ export default function Dashboard() {
     [ideas, plannings, cycles, cycleFilter]
   );
 
-  const funnel = useMemo(() => buildFunnel(scoped.ideas, scoped.plannings), [scoped]);
+  const funnel = useMemo(() => buildFunnel(scoped.ideas, scoped.plannings), [scoped, language]); // eslint-disable-line react-hooks/exhaustive-deps
   const categoryRows = useMemo(
     () => buildCategoryStages(scoped.ideas, scoped.plannings, categories),
-    [scoped, categories]
+    [scoped, categories, language] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const deliveries = useMemo(() => buildNextDeliveries(scoped.plannings), [scoped.plannings]);
   const intensityWeeks = useMemo(() => buildIntensityWeeks(scoped.plannings), [scoped.plannings]);
   const emptyWeek = useMemo(() => findEmptyWeek(intensityWeeks), [intensityWeeks]);
   const subtitle = useMemo(
     () => buildSubtitle(funnel.total, scoped.plannings),
-    [funnel.total, scoped.plannings]
+    [funnel.total, scoped.plannings, language] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const upcomingDays = useMemo(() => getUpcomingDays(scoped.plannings), [scoped.plannings]);
   const projectRows = useMemo(
@@ -121,7 +125,7 @@ export default function Dashboard() {
 
       {loading ? (
         <div className="panel h-96 flex items-center justify-center text-ui-text-muted">
-          Loading dashboard...
+          {t("dashboard.page.loading")}
         </div>
       ) : (
         <>
@@ -148,7 +152,7 @@ export default function Dashboard() {
 
           <ProjectsTable rows={projectRows} colorMap={colorMap} onOpenPlanning={handleOpenPlanning} />
 
-          <CollapsibleSection title="Full calendar" subtitle="month, week and day views">
+          <CollapsibleSection title={t("dashboard.page.fullCalendar")} subtitle={t("dashboard.page.fullCalendarHint")}>
             <div className="mb-3">
               <CalendarLegend view={calendarView} />
             </div>

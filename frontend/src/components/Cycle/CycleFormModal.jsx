@@ -1,9 +1,11 @@
 import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cycleApi } from "../../services/cycle";
 import DetailModal from "../Default/DetailModal";
 import { Button, Input, Label, Textarea } from "../ui";
 
 export default function CycleFormModal({ onClose, onCreated }) {
+  const { t } = useTranslation();
   const fieldId = useId(); // D10: links <label htmlFor> to the fields
   const [form, setForm] = useState({
     name: "",
@@ -20,7 +22,7 @@ export default function CycleFormModal({ onClose, onCreated }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name.trim() || !form.start_date) {
-      setError("Name and Start Date are required.");
+      setError(t("cycles.form.required"));
       return;
     }
 
@@ -37,7 +39,7 @@ export default function CycleFormModal({ onClose, onCreated }) {
       const created = await cycleApi.create(payload);
       onCreated(created);
     } catch (err) {
-      setError(err.message || "Failed to create cycle.");
+      setError(err.message || t("cycles.form.createError"));
     } finally {
       setSaving(false);
     }
@@ -45,32 +47,32 @@ export default function CycleFormModal({ onClose, onCreated }) {
 
   return (
     <DetailModal onClose={onClose} labelledBy={titleId} dirty={dirty}>
-        <h3 id={titleId} className="text-lg font-semibold mb-4">New Cycle</h3>
+        <h3 id={titleId} className="text-lg font-semibold mb-4">{t("cycles.form.title")}</h3>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
-            <Label htmlFor={`${fieldId}-name`}>Name</Label>
+            <Label htmlFor={`${fieldId}-name`}>{t("cycles.form.name")}</Label>
             <Input id={`${fieldId}-name`}
               type="text"
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="e.g. Q3 2026 Deliverables"
+              placeholder={t("cycles.form.namePlaceholder")}
             />
           </div>
 
           <div>
-            <Label htmlFor={`${fieldId}-description`}>Description</Label>
+            <Label htmlFor={`${fieldId}-description`}>{t("cycles.form.description")}</Label>
             <Textarea id={`${fieldId}-description`}
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               rows={3}
-              placeholder="Cycle goals and context..."
+              placeholder={t("cycles.form.descriptionPlaceholder")}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <Label htmlFor={`${fieldId}-start-date`}>Start Date</Label>
+              <Label htmlFor={`${fieldId}-start-date`}>{t("cycles.form.startDate")}</Label>
               <Input id={`${fieldId}-start-date`}
                 type="date"
                 value={form.start_date}
@@ -79,7 +81,7 @@ export default function CycleFormModal({ onClose, onCreated }) {
             </div>
 
             <div>
-              <Label htmlFor={`${fieldId}-due-date`}>Due Date (Optional)</Label>
+              <Label htmlFor={`${fieldId}-due-date`}>{t("cycles.form.dueDate")}</Label>
               <Input id={`${fieldId}-due-date`}
                 type="date"
                 value={form.due_date}
@@ -92,10 +94,10 @@ export default function CycleFormModal({ onClose, onCreated }) {
 
           <div className="flex justify-end gap-2 mt-2">
             <Button variant="ghost" onClick={onClose}>
-              Cancel
+              {t("common.actions.cancel")}
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? "Saving..." : "Create cycle"}
+              {saving ? t("common.actions.saving") : t("cycles.form.submit")}
             </Button>
           </div>
         </form>

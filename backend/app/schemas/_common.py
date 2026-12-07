@@ -1,6 +1,8 @@
 """Validation pieces shared by the schemas (B01/B02)."""
 from pydantic import ConfigDict
 
+from i18n import tr
+
 
 # Base config for input schemas: strips leading/trailing whitespace from every string,
 # so that "   " becomes "" and is rejected by min_length=1.
@@ -20,5 +22,6 @@ def reject_null(value, info):
     when the value is sent, so `None` here is always an explicit null.
     """
     if value is None:
-        raise ValueError(f"{info.field_name} cannot be null")
+        # Translated when raised: the body is validated inside the request, in its language.
+        raise ValueError(tr("{field} cannot be null", field=info.field_name))
     return value

@@ -3,22 +3,25 @@
 // Dates arrive as "YYYY-MM-DD". Comparisons are done by string (lexicographic
 // order == chronological order in this format), avoiding `new Date(str)`,
 // which parses as UTC and can shift a day in Brazil (UTC-3).
+//
+// The statuses are data (English values, shown through cycleStatusLabel in src/utils/labels.js);
+// the option words are translation keys (`labelKey`, "cycles" texts), shown with t().
 
 export const CYCLE_STATUSES = ["Waiting Start", "In Progress", "Finished"];
 
 export const DEADLINE_OPTIONS = [
-  { value: "", label: "Any deadline" },
-  { value: "overdue", label: "Overdue" },
-  { value: "next7", label: "Next 7 days" },
-  { value: "next30", label: "Next 30 days" },
-  { value: "noDeadline", label: "No deadline" },
+  { value: "", labelKey: "cycles.filters.deadlineAny" },
+  { value: "overdue", labelKey: "cycles.filters.deadlineOverdue" },
+  { value: "next7", labelKey: "cycles.filters.deadlineNext7" },
+  { value: "next30", labelKey: "cycles.filters.deadlineNext30" },
+  { value: "noDeadline", labelKey: "cycles.filters.deadlineNone" },
 ];
 
 export const SORT_OPTIONS = [
-  { value: "start_date", label: "Start date" },
-  { value: "due_date", label: "Due date" },
-  { value: "name", label: "Name" },
-  { value: "progress", label: "Progress" },
+  { value: "start_date", labelKey: "cycles.filters.sortStartDate" },
+  { value: "due_date", labelKey: "cycles.filters.sortDueDate" },
+  { value: "name", labelKey: "cycles.filters.sortName" },
+  { value: "progress", labelKey: "cycles.filters.sortProgress" },
 ];
 
 export const DEFAULT_CYCLE_FILTERS = {

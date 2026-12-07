@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { onboardingApi } from "../services/onboarding";
 import { APP_WRITE_EVENT } from "../services/api";
 import { useList } from "../services/queries";
@@ -21,7 +22,8 @@ import {
 
 // Guided tours (docs/tours-and-help/05-upgrade-analysis-plan-and-execution.md Part 2).
 //
-// - The catalog lives in components/onboarding/tours.js; the backend stores the progress:
+// - The catalog lives in components/onboarding/tours.js (texts in i18n/<lang>/tours.js, read in
+//   the current language); the backend stores the progress:
 //   welcome seen, tour open, current tour and step, mode and completed versions.
 // - Any tour opens at any time (account menu, Settings → Tours); it moves forward, back,
 //   jumps to any step and closes. Nothing depends on the data.
@@ -40,6 +42,9 @@ export function OnboardingProvider({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAdmin } = useAuth();
+  // The tour texts follow the interface language: views are rebuilt when it changes.
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
   const [cycles] = useList("cycle");
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(false);
@@ -101,12 +106,13 @@ export function OnboardingProvider({ children }) {
   const firstCycleId = cycles[0]?.id;
 
   // Screen, target and text of a step, with the fallbacks applied (e.g. no cycle yet).
+  // {areas} and {settingsTabs}: the menu and tab names as the screen writes them, in this language.
   const vars = useMemo(
     () => ({
-      areas: boldList(NAV_ITEMS.map((i) => i.label)),
-      settingsTabs: boldList(SETTINGS_TABS.filter((t) => isAdmin || !t.adminOnly).map((t) => t.label)),
+      areas: boldList(NAV_ITEMS.map((item) => t(item.labelKey))),
+      settingsTabs: boldList(SETTINGS_TABS.filter((tab) => isAdmin || !tab.adminOnly).map((tab) => t(tab.labelKey))),
     }),
-    [isAdmin]
+    [isAdmin, t, language]
   );
   const viewOf = useCallback(
     (s) => {
@@ -120,12 +126,12 @@ export function OnboardingProvider({ children }) {
         matchRoute: fallback ? s.fallbackRoute : s.route,
         match: s.match,
         target: fallback ? s.fallbackTarget : s.target,
-        page: fallback ? "Cycles" : s.page,
+        page: fallback ? t("nav.cycles") : s.page,
         text: fillText(text, vars),
         doText: mode === "practice" && s.doText && !fallback ? fillText(s.doText, vars) : null,
       };
     },
-    [firstCycleId, isAdmin, vars, mode]
+    [firstCycleId, isAdmin, vars, mode, t, language]
   );
   const view = useMemo(() => viewOf(step), [viewOf, step]);
   const onCurrentRoute = view ? routeMatches(view.matchRoute, location, view.match) : false;

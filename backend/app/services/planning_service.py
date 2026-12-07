@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from services._loading import planning_load_options
 
+from i18n import tr
 from models.planning import Planning, PlanningChecklistItem
 from models.idea import Idea
 from schemas.planning import PlanningCreate, PlanningUpdate, PlanningResponse
@@ -28,7 +29,7 @@ def _get_or_404(db: Session, planning_id: int, user: AppUser) -> Planning:
     )
     if planning is None or not vis.planning_visible(user, planning):
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Planning not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail=tr("Planning not found")
         )
     return planning
 
@@ -49,7 +50,7 @@ def get_planning(db: Session, user: AppUser, planning_id: int) -> PlanningRespon
 def create_planning(db: Session, user: AppUser, payload: PlanningCreate) -> PlanningResponse:
     idea = db.query(Idea).filter(Idea.id == payload.idea_id).first()
     if idea is None or not vis.idea_visible(user, idea):
-        raise HTTPException(status_code=404, detail="Idea not found")
+        raise HTTPException(status_code=404, detail=tr("Idea not found"))
 
     planning = Planning(
         idea_id=payload.idea_id,
@@ -74,7 +75,7 @@ def create_planning(db: Session, user: AppUser, payload: PlanningCreate) -> Plan
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This idea already has a planning. Only one planning per idea is allowed.",
+            detail=tr("This idea already has a planning. Only one planning per idea is allowed."),
         ) from e
 
     db.refresh(planning)
@@ -98,7 +99,7 @@ def update_planning(
     if new_start and new_due and new_due < new_start:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="due_date cannot be earlier than start_date",
+            detail=tr("due_date cannot be earlier than start_date"),
         )
 
     if "due_date" in updates and new_due != planning.due_date:

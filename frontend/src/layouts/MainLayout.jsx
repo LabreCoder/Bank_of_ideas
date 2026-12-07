@@ -1,4 +1,5 @@
 import { Outlet } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Topbar from "../components/Topbar.jsx";
 import AmbientAudio from "../components/AmbientAudio.jsx";
 import MobileTabBar from "../components/MobileTabBar.jsx";
@@ -15,6 +16,7 @@ import Coachmark from "../components/onboarding/Coachmark.jsx";
 export default function MainLayout() {
   // Admin switched "Everyone / Only mine": the key remounts the page and the lists are fetched again.
   const { scope, user } = useAuth();
+  const { t } = useTranslation();
   return (
     // Welcome tour (v1): per-account state (key = user.id: another account, another tour).
     <OnboardingProvider key={user?.id ?? "anon"}>
@@ -25,7 +27,7 @@ export default function MainLayout() {
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-accent-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
       >
-        Skip to content
+        {t("layout.skipToContent")}
       </a>
       <Topbar />
       {/* min-w-0: without it, a flex child never shrinks below its

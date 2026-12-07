@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AMBIENT_SOUNDS, useSound } from "../context/SoundContext";
 
 function VolumeOnIcon() {
@@ -24,6 +25,7 @@ function VolumeOffIcon() {
 // Ambient sound in the top bar: the button opens a small panel with play/pause,
 // track choice and volume — it can be changed from any page, without going to Settings.
 export default function SoundToggle() {
+  const { t } = useTranslation();
   const { sound, setSound, playing, setPlaying, volume, setVolume } = useSound();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
@@ -72,8 +74,8 @@ export default function SoundToggle() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={isPlaying ? "Ambient sound: playing. Open sound controls" : "Ambient sound: off. Open sound controls"}
-        title="Ambient sound"
+        aria-label={t(isPlaying ? "layout.sound.openPlaying" : "layout.sound.openOff")}
+        title={t("layout.sound.title")}
         className={`inline-flex items-center justify-center rounded-md border p-2 transition-colors ${
           isPlaying
             ? "border-ui-accent text-ui-accent"
@@ -87,37 +89,37 @@ export default function SoundToggle() {
         <div
           id={panelId}
           role="dialog"
-          aria-label="Ambient sound"
+          aria-label={t("layout.sound.title")}
           className="absolute right-0 z-50 mt-2 w-60 space-y-3 rounded-lg border border-ui-border bg-ui-surface p-3 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:top-14 max-sm:w-auto"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-ui-text-primary">Ambient sound</span>
+            <span className="text-[13px] font-semibold text-ui-text-primary">{t("layout.sound.title")}</span>
             <button
               type="button"
               onClick={togglePlay}
               className="rounded-md bg-accent-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-accent-700"
             >
-              {isPlaying ? "Pause" : "Play"}
+              {t(isPlaying ? "layout.sound.pause" : "layout.sound.play")}
             </button>
           </div>
 
-          <div role="radiogroup" aria-label="Track" className="flex flex-wrap gap-1.5">
-            {tracks.map((t) => {
-              const on = sound === t.id;
+          <div role="radiogroup" aria-label={t("layout.sound.track")} className="flex flex-wrap gap-1.5">
+            {tracks.map((track) => {
+              const on = sound === track.id;
               return (
                 <button
-                  key={t.id}
+                  key={track.id}
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  onClick={() => pick(t.id)}
+                  onClick={() => pick(track.id)}
                   className={`rounded-full border px-2.5 py-1 text-[13px] transition-colors ${
                     on
                       ? "border-ui-text-primary font-medium text-ui-text-primary"
                       : "border-ui-border text-ui-text-secondary hover:text-ui-text-primary"
                   }`}
                 >
-                  {t.label}
+                  {track.label}
                 </button>
               );
             })}
@@ -125,7 +127,7 @@ export default function SoundToggle() {
 
           <div>
             <label htmlFor={volumeId} className="mb-1 flex justify-between text-xs text-ui-text-muted">
-              <span>Volume</span>
+              <span>{t("layout.sound.volume")}</span>
               <span className="num">{Math.round(volume * 100)}%</span>
             </label>
             <input

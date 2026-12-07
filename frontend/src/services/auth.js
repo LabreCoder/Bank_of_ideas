@@ -8,6 +8,8 @@ export const authApi = {
   logoutAll: () => api.post("/auth/logout-all"),
   me: () => api.get("/auth/me"),
   updateMe: (payload) => api.put("/auth/me", payload),
+  // Interface language of the account ("en" / "pt-BR"); a preference, not logged.
+  setLanguage: (language) => api.put("/auth/me/language", { language }),
   changePassword: (payload) => api.post("/auth/me/password", payload),
   checkToken: (token, purpose) => api.post("/auth/token/check", { token, purpose }),
   acceptInvite: (payload) => api.post("/auth/accept-invite", payload),

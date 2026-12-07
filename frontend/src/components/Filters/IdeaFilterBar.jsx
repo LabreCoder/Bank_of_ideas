@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import FilterBar from "./FilterBar";
 import FilterSelect from "./FilterSelect";
 import ToggleSwitch from "./ToggleSwitch";
@@ -14,14 +15,15 @@ export default function IdeaFilterBar({
   onChange,
   onClear,
   activeCount,
-  searchPlaceholder = "Search by name...",
+  searchPlaceholder,
 }) {
+  const { t } = useTranslation();
   const categoryOptions = [
-    { value: "", label: "Category" },
+    { value: "", label: t("ideas.filters.category") },
     ...categories.map((c) => ({ value: String(c.id), label: c.name })),
   ];
   const ownerOptions = [
-    { value: "", label: "Owner" },
+    { value: "", label: t("ideas.filters.owner") },
     ...owners.map((o) => ({ value: String(o.id), label: o.name })),
   ];
 
@@ -49,20 +51,20 @@ export default function IdeaFilterBar({
       search={{
         value: filters.name,
         onChange: (value) => onChange("name", value),
-        placeholder: searchPlaceholder,
+        placeholder: searchPlaceholder ?? t("ideas.filters.searchPlaceholder"),
       }}
       chips={chips}
       activeCount={activeCount}
       onClear={onClear}
     >
       <FilterSelect
-        label="Category"
+        label={t("ideas.filters.category")}
         value={filters.categoryId}
         onChange={(value) => onChange("categoryId", value)}
         options={categoryOptions}
       />
       <FilterSelect
-        label="Owner"
+        label={t("ideas.filters.owner")}
         value={filters.ownerId}
         onChange={(value) => onChange("ownerId", value)}
         options={ownerOptions}
@@ -70,7 +72,7 @@ export default function IdeaFilterBar({
       <ToggleSwitch
         checked={filters.active !== "true"}
         onChange={(show) => onChange("active", show ? "" : "true")}
-        label="Show inactive"
+        label={t("ideas.filters.showInactive")}
       />
     </FilterBar>
   );

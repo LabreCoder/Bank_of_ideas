@@ -1,5 +1,6 @@
-import { CATEGORY_LOCK_HINT, IDEA_DESCRIPTION_MAX, IDEA_NAME_MAX, OWNER_LOCK_HINT } from "./IdeaDetailPanel";
+import { IDEA_DESCRIPTION_MAX, IDEA_NAME_MAX } from "./IdeaDetailPanel";
 import { useRef, useState, useId } from "react";
+import { useTranslation } from "react-i18next";
 import { Button, Card, Input, Label, Select, Textarea } from "../ui";
 import { useAuth } from "../../context/AuthContext";
 import ConfirmDialog from "../Default/ConfirmDialog";
@@ -7,7 +8,8 @@ import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 
 const EMPTY_FORM = { name: "", description: "", category_id: "", owner_id: "" };
 
-export default function IdeaForm({ categories, owners, onClose, onSubmit, backLabel = "Ideas" }) {
+export default function IdeaForm({ categories, owners, onClose, onSubmit, backLabel }) {
+  const { t } = useTranslation();
   const fieldId = useId(); // D10: links <label htmlFor> to the fields
   const { user, isAdmin } = useAuth();
   // UC-15: the new idea already comes with the user themself as owner.
@@ -33,11 +35,11 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) {
-      setError("The idea must have a name.");
+      setError(t("ideas.form.nameRequired"));
       return;
     }
     if (!form.owner_id) {
-      setError("Select an owner for the idea.");
+      setError(t("ideas.form.ownerRequired"));
       return;
     }
 
@@ -55,7 +57,7 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
       await onSubmit(payload);
     } catch (err) {
       allowNextNavigation(false);
-      setError(err.message || "It was not possible to save the idea.");
+      setError(err.message || t("ideas.form.saveError"));
     } finally {
       setSaving(false);
     }
@@ -66,20 +68,20 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
       {/* Top Navigation */}
       <div className="flex items-center gap-2 text-sm text-ui-text-muted mb-6">
         <Button variant="muted" size="inline" onClick={onClose}>
-          &larr; {backLabel}
+          &larr; {backLabel ?? t("ideas.page.title")}
         </Button>
         <span>/</span>
-        <span className="text-ui-text-primary">New idea</span>
+        <span className="text-ui-text-primary">{t("ideas.form.title")}</span>
       </div>
 
       {/* Header */}
       <div className="flex justify-between items-start mb-6">
         <div>
-          <h1 className="text-xl font-semibold text-ui-text-primary">New idea</h1>
-          <p className="text-ui-text-muted mt-1">Capture an idea and give it a place to grow.</p>
+          <h1 className="text-xl font-semibold text-ui-text-primary">{t("ideas.form.title")}</h1>
+          <p className="text-ui-text-muted mt-1">{t("ideas.form.subtitle")}</p>
         </div>
         <Button variant="text" size="inline" onClick={onClose}>
-          <span aria-hidden="true">✕</span> Cancel
+          <span aria-hidden="true">✕</span> {t("common.actions.cancel")}
         </Button>
       </div>
 
@@ -89,10 +91,10 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
           
           {/* Left Column: Idea Details */}
           <div className="flex flex-col gap-6">
-            <h2 className="text-[15px] font-semibold text-ui-text-primary">Idea</h2>
+            <h2 className="text-[15px] font-semibold text-ui-text-primary">{t("ideas.form.ideaSection")}</h2>
             
             <div data-tour="idea-name">
-              <Label htmlFor={`${fieldId}-name`}>Name</Label>
+              <Label htmlFor={`${fieldId}-name`}>{t("ideas.fields.name")}</Label>
               <Input id={`${fieldId}-name`}
                 type="text"
                 value={form.name}
@@ -104,7 +106,7 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
 
             <div>
               <div className="flex items-baseline justify-between mb-1">
-                <Label flush htmlFor={`${fieldId}-description`}>Description</Label>
+                <Label flush htmlFor={`${fieldId}-description`}>{t("ideas.fields.description")}</Label>
                 <span
                   className={`text-xs tabular-nums ${
                     form.description.length >= IDEA_DESCRIPTION_MAX
@@ -127,42 +129,42 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
 
           {/* Right Column: Organization */}
           <div className="flex flex-col gap-6" data-tour="idea-organization">
-            <h2 className="text-[15px] font-semibold text-ui-text-primary">Organization</h2>
+            <h2 className="text-[15px] font-semibold text-ui-text-primary">{t("ideas.form.organizationSection")}</h2>
             
             <div>
-              <Label htmlFor={`${fieldId}-category`}>Category</Label>
+              <Label htmlFor={`${fieldId}-category`}>{t("ideas.fields.category")}</Label>
               <Select id={`${fieldId}-category`}
                 value={form.category_id}
                 onChange={(e) => update("category_id", e.target.value)}
                 aria-describedby={isAdmin ? undefined : `${fieldId}-category-hint`}
               >
-                <option value="">No category</option>
+                <option value="">{t("ideas.fields.noCategory")}</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </Select>
               {!isAdmin && (
                 <p id={`${fieldId}-category-hint`} className="mt-1 text-xs text-ui-text-muted">
-                  {CATEGORY_LOCK_HINT}
+                  {t("ideas.fields.categoryLockHint")}
                 </p>
               )}
             </div>
 
             <div>
-              <Label htmlFor={`${fieldId}-owner`}>Owner</Label>
+              <Label htmlFor={`${fieldId}-owner`}>{t("ideas.fields.owner")}</Label>
               <Select id={`${fieldId}-owner`}
                 value={form.owner_id}
                 onChange={(e) => update("owner_id", e.target.value)}
                 aria-describedby={isAdmin ? undefined : `${fieldId}-owner-hint`}
               >
-                <option value="">Select...</option>
+                <option value="">{t("ideas.form.selectOwner")}</option>
                 {selectableOwners.map((o) => (
                   <option key={o.id} value={o.id}>{o.name}</option>
                 ))}
               </Select>
               {!isAdmin && (
                 <p id={`${fieldId}-owner-hint`} className="mt-1 text-xs text-ui-text-muted">
-                  {OWNER_LOCK_HINT}
+                  {t("ideas.fields.ownerLockHint")}
                 </p>
               )}
             </div>
@@ -174,18 +176,18 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
       <div className="border-t border-ui-border mt-6 pt-6 flex justify-end items-center gap-4">
         {error && <p className="text-sm text-status-red-fg mr-auto">{error}</p>}
         <Button variant="text" size="inline" onClick={onClose}>
-          Cancel
+          {t("common.actions.cancel")}
         </Button>
         <Button type="submit" form="new-idea-form" size="lg" disabled={saving} data-tour="idea-save">
-          {saving ? "Saving..." : "Save"}
+          {saving ? t("common.actions.saving") : t("common.actions.save")}
         </Button>
       </div>
       <ConfirmDialog
         open={leaveDialog.open}
-        title="Leave without saving?"
-        message="The idea you started will be lost."
-        confirmLabel="Leave"
-        cancelLabel="Stay"
+        title={t("common.unsaved.title")}
+        message={t("ideas.form.leaveMessage")}
+        confirmLabel={t("common.actions.leave")}
+        cancelLabel={t("common.actions.stay")}
         onConfirm={leaveDialog.onConfirm}
         onCancel={leaveDialog.onCancel}
       />

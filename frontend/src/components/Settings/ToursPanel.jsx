@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 import { useOnboarding } from "../../context/OnboardingContext";
 import { Badge, Button } from "../ui";
 import ToggleSwitch from "../Filters/ToggleSwitch";
@@ -11,46 +12,54 @@ export const TOUR_STATUS_STYLES = {
   [TOUR_STATUS.updated]: "bg-status-blue-bg text-status-blue-fg border-status-blue-border",
 };
 
+// TOUR_STATUS values stay in English as data; the word on screen is onboarding.tourStatus.<key>.
+const STATUS_KEYS = Object.fromEntries(Object.entries(TOUR_STATUS).map(([key, value]) => [value, key]));
+
 // Settings → Tours (docs/tours-and-help/05-upgrade-analysis-plan-and-execution.md Part 2):
 // every tour with its status (Not started, In progress, Done, Updated), Start / Resume /
 // Start over, and the "Learn by doing" switch. Nothing here depends on the data.
 export default function ToursPanel() {
+  const { t } = useTranslation();
   const onboarding = useOnboarding();
   const data = onboarding?.data;
+
+  const statusLabel = (status) =>
+    STATUS_KEYS[status] ? t(`onboarding.tourStatus.${STATUS_KEYS[status]}`, { defaultValue: status }) : status;
 
   return (
     <section className="panel" aria-labelledby="settings-tours-title">
       <h3 id="settings-tours-title" className="panel-title">
-        Tours <small>short guided walks through the app</small>
+        {t("settings.tabs.tours")} <small>{t("settings.tours.subtitle")}</small>
       </h3>
 
       <div className="p-4">
         <p className="mb-3 text-sm text-ui-text-secondary">
-          Start with the platform tour, then take the tour of any area when you need it. Go forward, go back or jump to
-          any step, and close a tour whenever you like. A tour marked <strong>Updated</strong> has new content since you
-          took it.
+          <Trans t={t} i18nKey="settings.tours.intro" components={{ b: <strong /> }} />
         </p>
 
         {!data && onboarding?.loadError ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-ui-text-secondary">
-            Couldn't load the tours.
+            {t("settings.tours.loadError")}
             <Button size="sm" variant="secondary" onClick={() => onboarding.refresh()}>
-              Retry
+              {t("common.actions.retry")}
             </Button>
           </div>
         ) : !data ? (
-          <p className="text-sm text-ui-text-muted">Loading tours...</p>
+          <p className="text-sm text-ui-text-muted">{t("settings.tours.loading")}</p>
         ) : (
           <>
             <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ui-border pb-3">
               <p className="min-w-0 flex-1 basis-60 text-sm text-ui-text-secondary">
-                <strong className="font-medium text-ui-text-primary">Learn by doing.</strong> The tour asks you to do
-                each main step yourself (open the form, save) and moves on when you do. Off: you read and press Next.
+                <Trans
+                  t={t}
+                  i18nKey="settings.tours.learnByDoingHint"
+                  components={{ b: <strong className="font-medium text-ui-text-primary" /> }}
+                />
               </p>
               <ToggleSwitch
                 checked={onboarding.mode === "practice"}
                 onChange={(on) => onboarding.setMode(on ? "practice" : "read")}
-                label="Learn by doing"
+                label={t("settings.tours.learnByDoing")}
               />
             </div>
 
@@ -63,29 +72,30 @@ export default function ToursPanel() {
                 const open = isCurrent && data.active;
                 const paused = isCurrent && !data.active;
                 const position = isCurrent ? Math.max(steps.findIndex((s) => s.id === data.current_step), 0) + 1 : 0;
+                const stepsKey = open ? "settings.tours.stepsOpen" : paused ? "settings.tours.stepsPaused" : "settings.tours.steps";
                 return (
                   <li key={tour.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                     <div className="min-w-0 flex-1 basis-60">
                       <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ui-text-primary [overflow-wrap:anywhere]">
                         {tour.title}
-                        <Badge toneClass={TOUR_STATUS_STYLES[status]}>{status}</Badge>
-                        {tour.id === "platform" && <span className="text-xs font-normal text-ui-text-muted">start here</span>}
+                        <Badge toneClass={TOUR_STATUS_STYLES[status]}>{statusLabel(status)}</Badge>
+                        {tour.id === "platform" && (
+                          <span className="text-xs font-normal text-ui-text-muted">{t("settings.tours.startHere")}</span>
+                        )}
                       </p>
                       <p className="mt-0.5 text-sm text-ui-text-secondary">{tour.description}</p>
                       <p className="num mt-0.5 text-xs text-ui-text-muted">
-                        {steps.length} steps
-                        {open && " · open now"}
-                        {paused && ` · stopped at step ${position} of ${steps.length}`}
+                        {t(stepsKey, { count: steps.length, position })}
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-2">
                       {paused && (
                         <Button size="sm" onClick={() => onboarding.resume()}>
-                          Resume<span className="sr-only"> {tour.title}</span>
+                          {t("settings.tours.resume")}<span className="sr-only"> {tour.title}</span>
                         </Button>
                       )}
                       <Button size="sm" variant={paused || open ? "secondary" : "primary"} onClick={() => onboarding.start(tour.id)}>
-                        {isCurrent || status === TOUR_STATUS.done ? "Start over" : "Start"}
+                        {isCurrent || status === TOUR_STATUS.done ? t("settings.tours.startOver") : t("settings.tours.start")}
                         <span className="sr-only"> {tour.title}</span>
                       </Button>
                     </div>

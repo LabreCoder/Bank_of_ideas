@@ -1,5 +1,6 @@
 import { toLocalDate } from "../../utils/dateFormat";
 import { TERMINAL_PLANNING_STATUSES } from "../../utils/planningStatus";
+import { tx } from "../../i18n/runtime.js";
 
 // Days overdue for a "YYYY-MM-DD" date (0 if it hasn't passed or doesn't exist).
 export function daysLate(dateValue, now = new Date()) {
@@ -25,6 +26,7 @@ export function nextUndoneItem(items = []) {
   return items.find((i) => !i.is_done) || null;
 }
 
+// "1 day late" / "3 days late".
 export function lateLabel(days) {
-  return `${days} day${days === 1 ? "" : "s"} late`;
+  return tx("planning.late", { count: days });
 }

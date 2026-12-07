@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { Button, Input, Label } from "../../components/ui";
 import { AuthMessage, AuthShell, PasswordField } from "../../components/auth/AuthShell";
@@ -25,6 +26,7 @@ export function safeNext(next) {
 
 // UC-04: login by e-mail only.
 export default function Login() {
+  const { t } = useTranslation();
   const { status, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,7 +50,7 @@ export default function Login() {
       await signIn(email, password, remember);
       navigate(next, { replace: true });
     } catch (err) {
-      setError(err.message || "It was not possible to sign in.");
+      setError(err.message || t("auth.signInError"));
       setPassword("");
     } finally {
       setBusy(false);
@@ -57,15 +59,15 @@ export default function Login() {
 
   return (
     <AuthShell
-      title="Sign in"
-      subtitle="Welcome back to Bank of Ideas."
-      footer="Accounts are created by an admin. Ask yours for an invitation."
+      title={t("auth.signIn")}
+      subtitle={t("auth.login.subtitle")}
+      footer={t("auth.login.footer")}
     >
-      {location.state?.signedOut && !error && <AuthMessage tone="info">You have signed out.</AuthMessage>}
+      {location.state?.signedOut && !error && <AuthMessage tone="info">{t("auth.login.signedOut")}</AuthMessage>}
       <AuthMessage>{error}</AuthMessage>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
-          <Label htmlFor="login-email">Email</Label>
+          <Label htmlFor="login-email">{t("auth.fields.email")}</Label>
           <Input
             id="login-email"
             type="email"
@@ -76,7 +78,7 @@ export default function Login() {
             required
           />
         </div>
-        <PasswordField id="login-password" label="Password" value={password} onChange={setPassword} />
+        <PasswordField id="login-password" label={t("auth.fields.password")} value={password} onChange={setPassword} />
         <label className="flex items-center gap-2 text-sm text-ui-text-secondary">
           <input
             type="checkbox"
@@ -84,15 +86,15 @@ export default function Login() {
             onChange={(e) => setRemember(e.target.checked)}
             className="h-4 w-4 accent-[rgb(var(--color-accent-600))]"
           />
-          Keep me signed in on this device
+          {t("auth.login.remember")}
         </label>
         <Button type="submit" className="w-full" disabled={busy || !email.trim() || !password}>
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? t("auth.signingIn") : t("auth.signIn")}
         </Button>
       </form>
       <div className="mt-4 text-center">
         <Link to="/forgot-password" className="text-sm font-medium text-ui-accent hover:text-ui-accent-strong">
-          Forgot password?
+          {t("auth.forgot.title")}
         </Link>
       </div>
     </AuthShell>

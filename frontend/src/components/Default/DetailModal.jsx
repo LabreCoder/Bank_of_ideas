@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import ConfirmDialog from "./ConfirmDialog";
 import { Card } from "../ui";
@@ -23,8 +24,9 @@ export default function DetailModal({
   labelledBy,
   ariaLabel,
   dirty = false,
-  dirtyMessage = "You have unsaved changes. Close without saving?",
+  dirtyMessage,
 }) {
+  const { t } = useTranslation();
   const panelRef = useRef(null);
   const { trapTab } = useDialogFocus(panelRef);
   const [confirmingClose, setConfirmingClose] = useState(false);
@@ -70,10 +72,10 @@ export default function DetailModal({
 
       <ConfirmDialog
         open={confirmingClose}
-        title="Discard changes?"
-        message={dirtyMessage}
-        confirmLabel="Discard"
-        cancelLabel="Keep editing"
+        title={t("layout.detailModal.discardTitle")}
+        message={dirtyMessage ?? t("layout.detailModal.dirtyMessage")}
+        confirmLabel={t("layout.detailModal.discard")}
+        cancelLabel={t("layout.detailModal.keepEditing")}
         onConfirm={() => {
           setConfirmingClose(false);
           onClose();

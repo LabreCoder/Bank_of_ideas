@@ -45,6 +45,7 @@ Everything is per person: each account sees and edits its own ideas, plannings a
 - ✅ Guided tours: a platform tour plus one short tour per area (Dashboard, Ideas, Planning, Cycles, Settings), started right from the account menu, with progress per tour (Done / Updated when a tour changes) and an optional "Learn by doing" mode
 - ✅ Fast page switches: lists are cached in the browser and refreshed in the background
 - ✅ Light / dark theme toggle and 10 color themes; the top bar and the active-page marker follow the chosen theme
+- ✅ Interface in English or Brazilian Portuguese, chosen per account (Settings → Profile) or on the sign-in screen; server messages follow the same language. What people type is never translated
 - ✅ Optional ambient sound player
 - ✅ Fully containerized (API + database + frontend) with a single command
 
@@ -250,7 +251,7 @@ curl -b cookies.txt -X PATCH http://localhost:8000/ideas/14/toggle-active \
 - [x] Multi-user support with authentication (accounts, login and per-person visibility)
 - [x] Guided tours for every area
 - [ ] Production setup for the login (HTTPS, real client IP behind nginx, secrets, dedicated database user)
-- [ ] Translated version of the platform (the repository is in English for now)
+- [x] Interface in English and Brazilian Portuguese (the repository itself stays in English)
 - [ ] Notifications for upcoming post deadlines
 - [ ] Kanban view for Cycles (alternative to the current timeline view)
 

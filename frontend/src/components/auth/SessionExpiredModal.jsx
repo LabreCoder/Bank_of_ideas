@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import { Button, Card, Input, Label } from "../ui";
@@ -25,6 +26,7 @@ export default function SessionExpiredModal() {
 }
 
 function SessionExpiredContent({ lastEmail, previousUserId, signIn, signOut }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const panelRef = useRef(null);
@@ -51,7 +53,7 @@ function SessionExpiredContent({ lastEmail, previousUserId, signIn, signOut }) {
         window.location.assign("/dashboard");
       }
     } catch (err) {
-      setError(err.message || "It was not possible to sign in.");
+      setError(err.message || t("auth.signInError"));
       setPassword("");
     } finally {
       setBusy(false);
@@ -77,14 +79,14 @@ function SessionExpiredContent({ lastEmail, previousUserId, signIn, signOut }) {
         }}
       >
         <h2 id={titleId} className="text-lg font-semibold text-ui-text-primary">
-          Your session has expired
+          {t("auth.sessionExpired.title")}
         </h2>
-        <p className="mt-1 text-sm text-ui-text-secondary">Sign in again to continue. What you typed is still here.</p>
+        <p className="mt-1 text-sm text-ui-text-secondary">{t("auth.sessionExpired.text")}</p>
         <div className="mt-4">
           <AuthMessage>{error}</AuthMessage>
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <Label htmlFor="expired-email">Email</Label>
+              <Label htmlFor="expired-email">{t("auth.fields.email")}</Label>
               <Input
                 id="expired-email"
                 type="email"
@@ -95,14 +97,14 @@ function SessionExpiredContent({ lastEmail, previousUserId, signIn, signOut }) {
               />
             </div>
             <div>
-              <PasswordField id="expired-password" label="Password" value={password} onChange={setPassword} />
+              <PasswordField id="expired-password" label={t("auth.fields.password")} value={password} onChange={setPassword} />
             </div>
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="secondary" onClick={close} disabled={busy}>
-                Close
+                {t("common.actions.close")}
               </Button>
               <Button type="submit" disabled={busy || !email.trim() || !password}>
-                {busy ? "Signing in…" : "Sign in"}
+                {busy ? t("auth.signingIn") : t("auth.signIn")}
               </Button>
             </div>
           </form>

@@ -1,21 +1,24 @@
+import { useTranslation } from "react-i18next";
+import { weekdayInitials } from "../../utils/calendar";
 import { getCategoryColor } from "../../utils/categoryColors";
 import { formatFullDate, formatShortDate } from "../../utils/dateFormat";
 import { StageChip } from "../ui";
 
 const MAX_ROWS = 6;
 const MAX_DOTS = 3;
-const WEEKDAY_INITIALS = ["S", "M", "T", "W", "T", "F", "S"];
 
 // "Next deliveries": strip of the next 7 days + list of planning deadlines
 // in Shaping / In progress. Overdue ones are marked in text ("3d late").
 export default function NextDaysCard({ days, deliveries, ideaById, colorMap, onDayClick, onOpenPlanning }) {
+  const { t } = useTranslation();
+  const initials = weekdayInitials();
   const visible = deliveries.slice(0, MAX_ROWS);
   const hidden = deliveries.length - visible.length;
 
   return (
     <section className="panel" aria-labelledby="deliveries-title" data-tour="deliveries">
       <h3 id="deliveries-title" className="panel-title">
-        Next deliveries <small>next 7 days and anything late</small>
+        {t("dashboard.deliveries.title")} <small>{t("dashboard.deliveries.subtitle")}</small>
       </h3>
 
       <div className="grid grid-cols-7 gap-1.5 p-4 pb-2">
@@ -26,7 +29,7 @@ export default function NextDaysCard({ days, deliveries, ideaById, colorMap, onD
               key={day.key}
               type="button"
               disabled={!hasPlannings}
-              aria-label={`${formatFullDate(day.date)}, ${day.plannings.length} planning(s) due`}
+              aria-label={t("dashboard.deliveries.dayLabel", { date: formatFullDate(day.date), count: day.plannings.length })}
               onClick={() => onDayClick(day.key, day.plannings)}
               className={`flex min-w-0 flex-col items-center gap-1 rounded-md py-2 transition-colors ${
                 day.isToday
@@ -35,7 +38,7 @@ export default function NextDaysCard({ days, deliveries, ideaById, colorMap, onD
               } ${hasPlannings ? "" : "cursor-default"}`}
             >
               <span className={`text-[10px] ${day.isToday ? "text-white/80" : "text-ui-text-muted"}`}>
-                {WEEKDAY_INITIALS[day.date.getDay()]}
+                {initials[day.date.getDay()]}
               </span>
               <span className="num text-base">{day.date.getDate()}</span>
               <span className="flex h-1.5 gap-0.5" aria-hidden="true">
@@ -55,7 +58,7 @@ export default function NextDaysCard({ days, deliveries, ideaById, colorMap, onD
       </div>
 
       {visible.length === 0 ? (
-        <p className="px-4 pb-4 pt-2 text-sm text-ui-text-muted">No deliveries with a due date yet.</p>
+        <p className="px-4 pb-4 pt-2 text-sm text-ui-text-muted">{t("dashboard.deliveries.empty")}</p>
       ) : (
         <ul className="px-4 pb-2">
           {visible.map(({ planning, stage, daysLate }) => {
@@ -74,7 +77,7 @@ export default function NextDaysCard({ days, deliveries, ideaById, colorMap, onD
                   </span>
                   <span className="col-start-2 flex flex-wrap items-center gap-x-2 sm:col-start-3">
                     {daysLate > 0 && (
-                      <span className="num text-xs font-medium text-status-rose-fg">{daysLate}d late</span>
+                      <span className="num text-xs font-medium text-status-rose-fg">{t("dashboard.deliveries.daysLate", { days: daysLate })}</span>
                     )}
                     <StageChip stage={stage} />
                   </span>
@@ -84,7 +87,7 @@ export default function NextDaysCard({ days, deliveries, ideaById, colorMap, onD
           })}
         </ul>
       )}
-      {hidden > 0 && <p className="num px-4 pb-3 text-xs text-ui-text-muted">+{hidden} more in Planning</p>}
+      {hidden > 0 && <p className="num px-4 pb-3 text-xs text-ui-text-muted">{t("dashboard.deliveries.more", { extra: hidden })}</p>}
     </section>
   );
 }

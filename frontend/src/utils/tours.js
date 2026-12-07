@@ -1,5 +1,6 @@
 // Pure helpers of the guided tours (docs/tours-and-help/05-upgrade-analysis-plan-and-execution.md Part 2).
 // No React, no DOM: tested with Node's test runner (utils/tours.test.js).
+import { tx } from "../i18n/runtime.js";
 
 // "/ideas?tab=x" -> { path: "/ideas", query: URLSearchParams }
 function splitRoute(route) {
@@ -80,11 +81,11 @@ export function splitBold(text) {
     .map((part) => (part.startsWith("**") && part.endsWith("**") ? { text: part.slice(2, -2), bold: true } : { text: part }));
 }
 
-// "Dashboard", "Ideas" and "Cycles" -> "**Dashboard**, **Ideas** and **Cycles**"
+// "Dashboard", "Ideas" and "Cycles" -> "**Dashboard**, **Ideas** and **Cycles**" ("e" in Portuguese)
 export function boldList(labels) {
   const items = labels.map((l) => `**${l}**`);
   if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  return `${items.slice(0, -1).join(", ")} ${tx("tours.list.and")} ${items[items.length - 1]}`;
 }
 
 // Did a successful write ({ method, path }) do what a "learn by doing" step waits for?

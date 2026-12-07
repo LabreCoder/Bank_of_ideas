@@ -1,16 +1,19 @@
 import { Link, NavLink } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { NAV_ITEMS } from "../router/navigationItems";
 import SoundToggle from "./SoundToggle";
 import ThemeModeSwitch from "./ThemeModeSwitch";
 import ActiveCycleBadge from "./ActiveCycleBadge";
+import LanguageMenu from "./LanguageMenu";
 import UserMenu from "./auth/UserMenu";
 
 // Top bar (Stage 2). On mobile, navigation moves to the bottom bar
 // (MobileTabBar); here stay the app name, the cycle ring, the sound and the
 // light/dark switch.
 export default function Topbar() {
+  const { t } = useTranslation();
   return (
-    // The bottom line uses the theme color (same tone as the "New idea" button) and
+    // The bottom line uses the theme color (same tone as the active tab) and
     // connects to the open page's tab through a "pin" (see the NavLink below).
     <header className="topbar-dark sticky top-0 z-30 border-b-2 border-accent-600 bg-ui-page/95 backdrop-blur">
       {/* Login (1C): the user menu avatar joined the top bar; up to sm and at md the space
@@ -27,7 +30,7 @@ export default function Topbar() {
         </Link>
 
         {/* gap-0.5 only at md: at 768px with "Extra large" text the top bar overflowed the screen by 4px. */}
-        <nav aria-label="Main" data-tour="main-nav" className="hidden gap-0.5 self-stretch md:flex lg:gap-1">
+        <nav aria-label={t("layout.topbar.mainNav")} data-tour="main-nav" className="hidden gap-0.5 self-stretch md:flex lg:gap-1">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -44,7 +47,7 @@ export default function Topbar() {
                         : "text-ui-text-secondary group-hover:bg-ui-surface-2 group-hover:text-ui-text-primary"
                     }`}
                   >
-                    {item.label}
+                    {t(item.labelKey)}
                   </span>
                   {/* Link between the open tab and the top bar line: a "neck" with the ends
                       curved, flaring smoothly into the tab (above) and into the line (below),
@@ -74,17 +77,10 @@ export default function Topbar() {
         <div className="flex min-w-0 items-center gap-1 sm:gap-2 md:min-w-[auto] md:justify-self-end">
           <ActiveCycleBadge />
           <SoundToggle />
+          {/* Language (2026-12-07): flag + code; it took the place of the "+ New idea"
+              button, which moved to the Ideas page header (like "+ New Planning"). */}
+          <LanguageMenu />
           <ThemeModeSwitch />
-          {/* As in the prototype: creating an idea is always at hand, in the top bar. */}
-          <Link
-            to="/ideas/new"
-            data-tour="new-idea"
-            className="inline-flex shrink-0 items-center rounded-md bg-accent-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-accent-700"
-          >
-            <span aria-hidden="true">+</span>
-            {/* Text only from lg: at 768px the top bar can't fit nav + ring + sound + switch + text. */}
-            <span className="sr-only lg:not-sr-only lg:ml-1">New idea</span>
-          </Link>
           {/* Login (1C): name, "Profile" and "Sign out". */}
           <UserMenu />
         </div>

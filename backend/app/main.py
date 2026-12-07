@@ -11,6 +11,7 @@ import auth_config
 from auth_deps import csrf_protect, current_user
 from database.connection import get_db
 from fastapi.middleware.cors import CORSMiddleware
+from i18n import LanguageMiddleware, tr
 
 from routes.ideas import router as ideas_router
 from routes.category import router as category_router
@@ -44,6 +45,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Translation (docs/translation/01-analysis-plan-and-execution.md, Part 2 §4): the language of each
+# request comes from Accept-Language ("pt…" = Brazilian Portuguese, anything else or none = English).
+# Pure ASGI middleware: the routes, dependencies, body validation and exception handlers inside it
+# all see the language.
+app.add_middleware(LanguageMiddleware)
+
 # Login, phase 1B (SEC-05, SEC-12): every data route requires a session and the
 # anti-CSRF check. The public exceptions are only in /auth (status, login,
 # logout, token/check, accept-invite, reset-password) and /health.
@@ -61,7 +68,7 @@ _NO_STORE_PREFIXES = ("/auth", "/users", "/auth-events")
 @app.exception_handler(DataError)
 async def _data_error(request, exc):
     # E.g. id >= 2^31 in an integer field ("integer out of range").
-    return JSONResponse(status_code=422, content={"detail": "One of the values is not valid."})
+    return JSONResponse(status_code=422, content={"detail": tr("One of the values is not valid.")})
 
 
 @app.exception_handler(IntegrityError)
@@ -70,7 +77,7 @@ async def _integrity_error(request, exc):
     # e-mail in two tabs). The expected cases already have their own message in the service.
     return JSONResponse(
         status_code=409,
-        content={"detail": "This change conflicts with data saved at the same time. Reload and try again."},
+        content={"detail": tr("This change conflicts with data saved at the same time. Reload and try again.")},
     )
 
 
@@ -79,7 +86,7 @@ async def _value_error(request, exc):
     # The PostgreSQL driver refuses the NUL character (\x00) in text with a ValueError.
     # Any other ValueError is still a programming error (500).
     if "NUL (0x00)" in str(exc):
-        return JSONResponse(status_code=422, content={"detail": "Text can't contain the NUL character."})
+        return JSONResponse(status_code=422, content={"detail": tr("Text can't contain the NUL character.")})
     raise exc
 
 

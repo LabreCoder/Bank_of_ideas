@@ -2,6 +2,7 @@ from typing import List, Optional
 from datetime import date, datetime
 from enum import Enum
 from pydantic import BaseModel, field_validator, model_validator
+from i18n import tr
 from schemas._common import ORM_CONFIG, reject_null
 from schemas.category import CategoryResponse
 from schemas.owner import OwnerResponse
@@ -17,7 +18,7 @@ def _check_date_order(model):
     # When both dates come in the payload. On update, the comparison with the value
     # already stored (when only one comes) is done in planning_service.update_planning.
     if model.start_date and model.due_date and model.due_date < model.start_date:
-        raise ValueError("due_date cannot be earlier than start_date")
+        raise ValueError(tr("due_date cannot be earlier than start_date"))
     return model
 
 

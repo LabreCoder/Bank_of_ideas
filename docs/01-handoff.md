@@ -372,3 +372,9 @@ When the user validates the last stage you did, **update this file** before clos
   - Verified: pytest 182; `npm test` 30; build OK; `tour-walk.js` 226 checks with 0 failed; responsive audit with 97 results and no sideways scroll.
   - **Another machine:** after pulling, `docker compose restart api` applies the migration up to 0009.
   - Next stage (another repository): a generic tour plugin (see Part 1 §8 of the doc above).
+- **2026-12-06/07 — Claude Code (translation):** at the user's request, the interface can be used in English (default) or Brazilian Portuguese, on the new branch `arch/i18n` (from `arch/tour-upgrade` `8207e46`). Everything is in `docs/translation/01-analysis-plan-and-execution.md`.
+  - Decisions L-1 to L-6: language stored in the account (the browser before sign-in); react-i18next; server messages translated by the API (`Accept-Language`); Brazilian Portuguese; glossary reviewed by the user (Dashboard and Checklist kept; Owner → "Responsável").
+  - Migration `0010_user_language` (`app_user.language`); `PUT /auth/me/language`.
+  - **Rule 7 changes for the interface only:** what people see is in the chosen language; docs, code, comments and commits stay in English. New texts go in `frontend/src/i18n/en/` **and** `pt-BR/` (the tests fail if a key is missing in one of them); new server messages go through `tr()` with an entry in `backend/app/i18n/pt_BR.py` (also tested).
+  - Verified: pytest 217; `npm test` 38; build OK; English text identical to before on 31 pages and states (`text-snapshot.js`); `tour-walk.js` 250 checks with 0 failed in each language; responsive audit in Portuguese with 301 results and no sideways scroll.
+  - **Another machine:** after pulling, `docker compose exec frontend npm ci` (new dependencies `i18next`, `react-i18next`; or recreate the container with `-V`) and `docker compose restart api` (migration up to 0010).

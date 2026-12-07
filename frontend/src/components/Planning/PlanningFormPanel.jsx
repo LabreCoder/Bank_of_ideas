@@ -1,8 +1,10 @@
 import { formatShortDate } from "../../utils/dateFormat";
 import { useState, useId } from "react";
+import { useTranslation } from "react-i18next";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 import { PLANNING_STATUS_OPTIONS } from "../../utils/planningStatus";
+import { planningStatusLabel } from "../../utils/labels";
 import { Badge, Button, Input, Label, Select, Textarea } from "../ui";
 
 function ChecklistEmptyIcon() {
@@ -17,10 +19,11 @@ function ChecklistEmptyIcon() {
 export default function PlanningFormPanel({
   availableIdeas,
   initialIdeaId = "",
-  backLabel = "Planning",
+  backLabel,
   onClose,
   onSubmit,
 }) {
+  const { t } = useTranslation();
   const fieldId = useId(); // D10: links <label htmlFor> to the fields
   const [form, setForm] = useState({
     idea_id: initialIdeaId, // /planning/new?ideaId=<id> comes with the idea already selected
@@ -61,7 +64,7 @@ export default function PlanningFormPanel({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.idea_id) {
-      setError("Select an idea to create a planning.");
+      setError(t("planning.form.ideaRequired"));
       return;
     }
 
@@ -88,7 +91,7 @@ export default function PlanningFormPanel({
       });
     } catch (err) {
       allowNextNavigation(false);
-      setError(err.message || "It was not possible to create the planning.");
+      setError(err.message || t("planning.form.createError"));
     } finally {
       setSaving(false);
     }
@@ -96,32 +99,32 @@ export default function PlanningFormPanel({
 
   return (
     <div className="animate-fade-in pb-10">
-      <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-x-2 text-sm text-ui-text-muted">
+      <nav aria-label={t("planning.breadcrumb")} className="mb-3 flex flex-wrap items-center gap-x-2 text-sm text-ui-text-muted">
         <Button variant="muted" size="inline" onClick={onClose}>
-          ← {backLabel}
+          ← {backLabel ?? t("planning.page.title")}
         </Button>
         <span aria-hidden="true">/</span>
-        <span className="text-ui-text-secondary" aria-current="page">New planning</span>
+        <span className="text-ui-text-secondary" aria-current="page">{t("planning.form.title")}</span>
       </nav>
 
-      <h1 className="text-xl font-semibold text-ui-text-primary">New planning</h1>
-      <p className="mb-6 mt-1 text-ui-text-muted">Choose an idea and define the next steps.</p>
+      <h1 className="text-xl font-semibold text-ui-text-primary">{t("planning.form.title")}</h1>
+      <p className="mb-6 mt-1 text-ui-text-muted">{t("planning.form.intro")}</p>
 
       <form onSubmit={handleSubmit}>
         <div className="panel">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 md:p-6">
             {/* ---- Planning ---- */}
             <div data-tour="planning-main">
-              <h2 className="text-sm font-semibold text-ui-text-primary mb-4">Planning</h2>
+              <h2 className="text-sm font-semibold text-ui-text-primary mb-4">{t("planning.form.sectionPlanning")}</h2>
 
               <div className="flex flex-col gap-4">
                 <div>
-                  <Label htmlFor={`${fieldId}-idea`}>Idea</Label>
+                  <Label htmlFor={`${fieldId}-idea`}>{t("planning.fields.idea")}</Label>
                   <Select id={`${fieldId}-idea`}
                     value={form.idea_id}
                     onChange={(e) => updateForm("idea_id", e.target.value)}
                   >
-                    <option value="">Select...</option>
+                    <option value="">{t("planning.form.selectIdea")}</option>
                     {availableIdeas.map((idea) => (
                       <option key={idea.id} value={idea.id}>
                         {idea.name}
@@ -130,13 +133,13 @@ export default function PlanningFormPanel({
                   </Select>
                   {availableIdeas.length === 0 && (
                     <p className="text-xs text-ui-text-muted mt-1">
-                      No free ideas to plan — all already have a planning.
+                      {t("planning.form.noFreeIdeas")}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <Label htmlFor={`${fieldId}-details`}>Details</Label>
+                  <Label htmlFor={`${fieldId}-details`}>{t("planning.fields.details")}</Label>
                   <Textarea id={`${fieldId}-details`}
                     value={form.details}
                     onChange={(e) => updateForm("details", e.target.value)}
@@ -148,12 +151,12 @@ export default function PlanningFormPanel({
 
             {/* ---- Schedule ---- */}
             <div className="border-t border-ui-border/60 pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-6" data-tour="planning-schedule">
-              <h2 className="text-sm font-semibold text-ui-text-primary mb-4">Schedule</h2>
+              <h2 className="text-sm font-semibold text-ui-text-primary mb-4">{t("planning.form.sectionSchedule")}</h2>
 
               <div className="flex flex-col gap-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label htmlFor={`${fieldId}-start`}>Start</Label>
+                    <Label htmlFor={`${fieldId}-start`}>{t("planning.fields.start")}</Label>
                     <Input id={`${fieldId}-start`}
                       type="date"
                       value={form.start_date}
@@ -161,7 +164,7 @@ export default function PlanningFormPanel({
                     />
                   </div>
                   <div>
-                    <Label htmlFor={`${fieldId}-due`}>Due</Label>
+                    <Label htmlFor={`${fieldId}-due`}>{t("planning.fields.due")}</Label>
                     <Input id={`${fieldId}-due`}
                       type="date"
                       value={form.due_date}
@@ -171,14 +174,14 @@ export default function PlanningFormPanel({
                 </div>
 
                 <div>
-                  <Label htmlFor={`${fieldId}-status`}>Status</Label>
+                  <Label htmlFor={`${fieldId}-status`}>{t("planning.fields.status")}</Label>
                   <Select id={`${fieldId}-status`}
                     value={form.status}
                     onChange={(e) => updateForm("status", e.target.value)}
                   >
                     {PLANNING_STATUS_OPTIONS.map((s) => (
                       <option key={s} value={s}>
-                        {s}
+                        {planningStatusLabel(s)}
                       </option>
                     ))}
                   </Select>
@@ -190,9 +193,9 @@ export default function PlanningFormPanel({
           {/* ---- Initial checklist (full width) ---- */}
           <div className="border-t border-ui-border p-4 md:p-6" data-tour="planning-checklist">
             <div className="flex items-center gap-2 mb-3">
-              <h2 className="text-sm font-semibold text-ui-text-primary">Initial checklist</h2>
+              <h2 className="text-sm font-semibold text-ui-text-primary">{t("planning.form.sectionChecklist")}</h2>
               <Badge toneClass="border-ui-border text-ui-text-muted">
-                optional
+                {t("planning.form.optional")}
               </Badge>
             </div>
 
@@ -210,22 +213,22 @@ export default function PlanningFormPanel({
                       handleAddChecklistItem();
                     }
                   }}
-                  placeholder="Item description..."
-                  aria-label="New checklist item"
+                  placeholder={t("planning.form.itemPlaceholder")}
+                  aria-label={t("planning.form.newItemLabel")}
                 />
               </div>
               <div>
                 <Input
                   type="date"
                   value={checklistItem.due_date}
-                  aria-label="Checklist item due date (optional)"
+                  aria-label={t("planning.form.itemDueLabel")}
                   onChange={(e) =>
                     setChecklistItem((prev) => ({ ...prev, due_date: e.target.value }))
                   }
                 />
               </div>
               <Button variant="secondary" onClick={handleAddChecklistItem} className="shrink-0">
-                Add
+                {t("common.actions.add")}
               </Button>
             </div>
 
@@ -235,9 +238,9 @@ export default function PlanningFormPanel({
                   <ChecklistEmptyIcon />
                 </span>
                 <div>
-                  <p className="text-sm font-medium text-ui-text-secondary">No items added</p>
+                  <p className="text-sm font-medium text-ui-text-secondary">{t("planning.form.emptyTitle")}</p>
                   <p className="text-xs text-ui-text-muted">
-                    Add a first step, or create the plan without a checklist.
+                    {t("planning.form.emptyText")}
                   </p>
                 </div>
               </div>
@@ -258,10 +261,10 @@ export default function PlanningFormPanel({
                       variant="muted-danger"
                       size="inline-xs"
                       onClick={() => removeChecklistDraftItem(index)}
-                      aria-label={`Remove ${item.description}`}
+                      aria-label={t("planning.removeItemLabel", { name: item.description })}
                       className="ml-2"
                     >
-                      remove
+                      {t("planning.form.removeItem")}
                     </Button>
                   </li>
                 ))}
@@ -272,13 +275,13 @@ export default function PlanningFormPanel({
           <div className="border-t border-ui-border p-4 md:p-6">
             {error && <p role="alert" className="text-sm text-status-red-fg mb-4">{error}</p>}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-ui-text-muted">Start with an idea. The rest can take shape later.</p>
+              <p className="text-xs text-ui-text-muted">{t("planning.form.footerHint")}</p>
               <div className="flex gap-2">
                 <Button variant="ghost" onClick={onClose}>
-                  Cancel
+                  {t("common.actions.cancel")}
                 </Button>
                 <Button type="submit" disabled={saving} data-tour="planning-save">
-                  {saving ? "Saving..." : "+ Create planning"}
+                  {saving ? t("common.actions.saving") : t("planning.form.submit")}
                 </Button>
               </div>
             </div>
@@ -287,10 +290,10 @@ export default function PlanningFormPanel({
       </form>
       <ConfirmDialog
         open={leaveDialog.open}
-        title="Leave without saving?"
-        message="The planning you started (and its checklist) will be lost."
-        confirmLabel="Leave"
-        cancelLabel="Stay"
+        title={t("common.unsaved.title")}
+        message={t("planning.form.leaveMessage")}
+        confirmLabel={t("common.actions.leave")}
+        cancelLabel={t("common.actions.stay")}
         onConfirm={leaveDialog.onConfirm}
         onCancel={leaveDialog.onCancel}
       />

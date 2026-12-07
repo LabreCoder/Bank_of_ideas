@@ -12,10 +12,12 @@ from auth_deps import (
     set_session_cookie,
 )
 from database.connection import get_db
+from i18n import tr
 from models.user import AppUser
 from schemas.auth import (
     AcceptInviteRequest,
     AuthStatusResponse,
+    LanguageUpdate,
     LoginRequest,
     LoginResponse,
     MeResponse,
@@ -52,6 +54,7 @@ def _me(db: Session, user: AppUser) -> MeResponse:
         owner_id=user.owner_id,
         created_at=user.created_at,
         last_login_at=user.last_login_at,
+        language=user.language,
     )
 
 
@@ -95,6 +98,13 @@ def update_me(payload: ProfileUpdate, request: Request, user: AppUser = Depends(
     return _me(db, user)
 
 
+@router.put("/me/language", response_model=MeResponse)
+def update_language(payload: LanguageUpdate, user: AppUser = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    """The account's interface language ("en" or "pt-BR"). A preference: no security-log event."""
+    return _me(db, user_service.set_language(db, user, payload.language))
+
+
 @router.post("/me/password", status_code=status.HTTP_204_NO_CONTENT)
 def change_password(payload: PasswordChange, request: Request, found=Depends(current_session),
                     db: Session = Depends(get_db)):
@@ -125,7 +135,7 @@ def reset_password(payload: ResetPasswordRequest, request: Request, response: Re
     user, raw = auth.reset_password(db, payload.token, payload.password, payload.confirm_password,
                                     request_meta(request), session_cookie(request))
     set_session_cookie(response, raw, persistent=False)
-    return LoginResponse(user=_me(db, user), notices=["Your password was changed."])
+    return LoginResponse(user=_me(db, user), notices=[tr("Your password was changed.")])
 
 
 # ---------------------------------------------------------------- tour (v2)

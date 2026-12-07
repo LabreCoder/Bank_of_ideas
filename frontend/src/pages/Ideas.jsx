@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ideasApi } from "../services/ideas";
 import { useList, useListsStatus } from "../services/queries";
 import IdeaCard from "../components/Ideas/IdeaCard";
@@ -14,7 +15,8 @@ import { buildCategoryColorMap, getCategoryColor } from "../utils/categoryColors
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
 import { useGoBack } from "../hooks/useGoBack";
 import { matchesIdeaFilters } from "../utils/ideaFilters";
-import { STAGES, STAGE_ORDER, ideaStage, planningStatusByIdea } from "../utils/stage";
+import { STAGE_ORDER, ideaStage, planningStatusByIdea } from "../utils/stage";
+import { stageLabel } from "../utils/labels";
 
 // Filters coming from the URL (e.g. Settings -> "Show the N ideas"): ?category=<id>&owner=<id>.
 // In that case inactive ones are shown too, to find every idea to reassign.
@@ -32,15 +34,16 @@ function filtersFromParams(params) {
 // kind: "none" (no ideas, no filters) | "inactive" (there are only inactive ideas and
 // "Show inactive" is off) | "filtered" (the filters hid everything).
 function IdeasEmptyState({ kind, onClearFilters }) {
+  const { t } = useTranslation();
   if (kind === "none") {
     return (
       <div className="text-center text-ui-text-muted py-20">
-        <p className="font-medium text-ui-text-secondary">No ideas yet</p>
+        <p className="font-medium text-ui-text-secondary">{t("ideas.empty.noneTitle")}</p>
         <p className="mx-auto mt-1 max-w-md text-sm">
-          Capture anything worth exploring — a video series, a feature, a post. A name is enough to start.
+          {t("ideas.empty.noneText")}
         </p>
         <ButtonLink to="/ideas/new" className="mt-4">
-          + New idea
+          {t("ideas.empty.newIdea")}
         </ButtonLink>
       </div>
     );
@@ -48,15 +51,15 @@ function IdeasEmptyState({ kind, onClearFilters }) {
   if (kind === "inactive") {
     return (
       <div className="text-center text-ui-text-muted py-20">
-        All your ideas are inactive. Turn on Show inactive to see them.
+        {t("ideas.empty.inactive")}
       </div>
     );
   }
   return (
     <div className="text-center text-ui-text-muted py-20">
-      <p className="mb-3">No ideas found with the current filters.</p>
+      <p className="mb-3">{t("ideas.empty.filtered")}</p>
       <Button variant="accent-text" size="inline" onClick={onClearFilters}>
-        Clear filters
+        {t("ideas.filters.clear")}
       </Button>
     </div>
   );
@@ -64,6 +67,7 @@ function IdeasEmptyState({ kind, onClearFilters }) {
 
 // D02: list (/ideas), creation (/ideas/new) and detail (/ideas/:id) come from the URL.
 export default function Ideas() {
+  const { t } = useTranslation();
   const { ideaId: ideaParam } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -84,7 +88,7 @@ export default function Ideas() {
   const [plannings, setPlannings, planningsQuery] = useList("planning");
   const { loading, loadError } = useListsStatus(
     [ideasQuery, categoriesQuery, ownersQuery, planningsQuery],
-    "It was not possible to load the data."
+    t("ideas.page.loadError")
   );
   // Error from an action (e.g. activate/deactivate) or from the idea opened via the URL.
   const [actionError, setError] = useState(null);
@@ -106,7 +110,7 @@ export default function Ideas() {
       .catch((err) => {
         if (cancelled) return;
         if (err.status === 404) setNotFound(true);
-        else setError(err.message || "It was not possible to load the idea.");
+        else setError(err.message || t("ideas.page.loadIdeaError"));
       });
     return () => {
       cancelled = true;
@@ -147,10 +151,10 @@ export default function Ideas() {
     const counts = Object.fromEntries(STAGE_ORDER.map((s) => [s, 0]));
     for (const idea of base) counts[ideaStage(idea, statusByIdea.get(idea.id))] += 1;
     return [
-      { value: "All", label: "All", count: base.length },
-      ...STAGE_ORDER.map((stage) => ({ value: stage, label: STAGES[stage].label, count: counts[stage], icon: <StageGlyph stage={stage} /> })),
+      { value: "All", label: t("ideas.tabs.all"), count: base.length },
+      ...STAGE_ORDER.map((stage) => ({ value: stage, label: stageLabel(stage), count: counts[stage], icon: <StageGlyph stage={stage} /> })),
     ];
-  }, [ideas, filters, statusByIdea]);
+  }, [ideas, filters, statusByIdea, t]);
 
   const filteredIdeas = useMemo(() => {
     return ideas.filter((idea) => {
@@ -179,8 +183,12 @@ export default function Ideas() {
     const stages = active.map((i) => ideaStage(i, statusByIdea.get(i.id)));
     const inProgress = stages.filter((s) => s === "progress").length;
     const drafts = stages.filter((s) => s === "draft").length;
-    return `${active.length} ${active.length === 1 ? "idea" : "ideas"} · ${inProgress} in progress · ${drafts} waiting for a plan`;
-  }, [ideas, statusByIdea]);
+    return t("ideas.page.summary", {
+      ideas: t("ideas.page.ideaCount", { count: active.length }),
+      inProgress,
+      drafts,
+    });
+  }, [ideas, statusByIdea, t]);
 
   const handleCreate = async (payload) => {
     const created = await ideasApi.create(payload);
@@ -208,7 +216,7 @@ export default function Ideas() {
       handleIdeaUpdated(updated);
       return updated;
     } catch (err) {
-      setError(err.message || "It was not possible to update the idea status.");
+      setError(err.message || t("ideas.page.toggleError"));
       return null;
     }
   };
@@ -218,7 +226,7 @@ export default function Ideas() {
   // ----------------------------------------------------
 
   if (invalidParam || (detailId && notFound)) {
-    return <NotFoundMessage title="Idea not found" listPath="/ideas" listLabel="Ideas" />;
+    return <NotFoundMessage title={t("ideas.page.notFound")} listPath="/ideas" listLabel={t("ideas.page.title")} />;
   }
 
   if (isCreate) {
@@ -226,7 +234,7 @@ export default function Ideas() {
       <IdeaFormPanel
         categories={categories}
         owners={owners}
-        backLabel={hasInternalHistory ? "Back" : "Ideas"}
+        backLabel={hasInternalHistory ? t("common.actions.back") : t("ideas.page.title")}
         onClose={goBack}
         onSubmit={handleCreate}
       />
@@ -259,15 +267,20 @@ export default function Ideas() {
   return (
     <div className="animate-fade-in pb-10">
       {/* Header */}
-      {/* "+ New idea" lives at the top of the app (Topbar), as in the prototype. */}
+      {/* "+ New idea" (2026-12-07): moved here from the top bar, like "+ New Planning" on Planning. */}
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4" data-tour="ideas-header">
         <header className="min-w-0">
-          <h2 className="text-xl font-semibold text-ui-text-primary">Ideas</h2>
+          <h2 className="text-xl font-semibold text-ui-text-primary">{t("ideas.page.title")}</h2>
           <p className="num mt-1 text-sm text-ui-text-secondary" aria-live="polite">
-            {loading ? "Loading ideas..." : summary}
+            {loading ? t("ideas.page.loading") : summary}
           </p>
         </header>
-        <ScopeToggle />
+        <div className="flex flex-wrap items-center gap-3">
+          <ScopeToggle />
+          <ButtonLink to="/ideas/new" className="shrink-0" data-tour="new-idea">
+            {t("ideas.page.newIdea")}
+          </ButtonLink>
+        </div>
       </div>
 
       {showLegacyNotice && (
@@ -275,7 +288,7 @@ export default function Ideas() {
           role="note"
           className="mb-4 rounded-md border border-ui-border bg-ui-surface-2 px-3 py-2 text-sm text-ui-text-secondary"
         >
-          You see ideas you created or own. Ideas from before accounts existed are visible to admins until they're assigned to you.
+          {t("ideas.page.legacyNotice")}
         </p>
       )}
 
@@ -301,7 +314,7 @@ export default function Ideas() {
       {/* Ideas grid */}
       <div data-tour="ideas-list">
       {loading ? (
-        <div className="text-center text-ui-text-muted py-20">Loading ideas...</div>
+        <div className="text-center text-ui-text-muted py-20">{t("ideas.page.loading")}</div>
       ) : filteredIdeas.length === 0 ? (
         <IdeasEmptyState kind={emptyKind} onClearFilters={clearAllFilters} />
       ) : (
@@ -322,7 +335,7 @@ export default function Ideas() {
       )}
       </div>
       {detailId && !viewingIdea && (
-        <p role="status" className="mt-4 text-sm text-ui-text-muted">{error || "Loading idea..."}</p>
+        <p role="status" className="mt-4 text-sm text-ui-text-muted">{error || t("ideas.page.loadingIdea")}</p>
       )}
       {drawer}
     </div>

@@ -1,14 +1,17 @@
-import { isToday, localDateToKey, WEEKDAY_LABELS } from "../../utils/calendar";
+import { useTranslation } from "react-i18next";
+import { isToday, localDateToKey, weekdayLabels } from "../../utils/calendar";
 import { formatLongDate } from "../../utils/dateFormat";
 import { getChecklistProgress, getDayPlanningEntries } from "./calendarViewUtils";
 import PlanningChip from "./PlanningChip";
 
 export default function CalendarWeekView({ weekDates, plannings, onDayClick }) {
+  const { t } = useTranslation();
+  const labels = weekdayLabels();
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7" role="group" aria-label="Week calendar">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7" role="group" aria-label={t("dashboard.calendar.weekGroup")}>
       {weekDates.map((date) => {
         const key = localDateToKey(date);
         const dayPlannings = getDayPlanningEntries(plannings, key);
@@ -28,7 +31,12 @@ export default function CalendarWeekView({ weekDates, plannings, onDayClick }) {
             key={key}
             type="button"
             onClick={() => onDayClick(key, dayPlannings)}
-            aria-label={`${formatLongDate(date)}, ${dayPlannings.length} planning(s), checklist ${totals.done} of ${totals.total}`}
+            aria-label={t("dashboard.calendar.weekDay", {
+              date: formatLongDate(date),
+              count: dayPlannings.length,
+              done: totals.done,
+              total: totals.total,
+            })}
             aria-current={today ? "date" : undefined}
             className={`flex min-h-24 w-full min-w-0 flex-col gap-2 rounded-md border bg-ui-surface p-2 text-left transition-colors hover:bg-ui-surface-2
               ${today ? "border-ui-accent ring-1 ring-ui-accent" : "border-ui-border"}
@@ -36,13 +44,13 @@ export default function CalendarWeekView({ weekDates, plannings, onDayClick }) {
           >
             <span className="flex items-baseline justify-between">
               <span className={`text-[13px] font-semibold ${today ? "text-ui-accent" : "text-ui-text-secondary"}`}>
-                {WEEKDAY_LABELS[date.getDay()]}
+                {labels[date.getDay()]}
               </span>
               <span className="num text-[11px] text-ui-text-muted">{date.getDate()}</span>
             </span>
 
             <span className="num text-[11px] text-ui-text-muted">
-              {dayPlannings.length} planning(s) · checklist {totals.done}/{totals.total}
+              {t("dashboard.calendar.weekDaySummary", { count: dayPlannings.length, done: totals.done, total: totals.total })}
             </span>
 
             {dayPlannings.length > 0 && (
@@ -61,7 +69,7 @@ export default function CalendarWeekView({ weekDates, plannings, onDayClick }) {
                   </span>
                 ))}
                 {dayPlannings.length > 3 && (
-                  <span className="num text-[11px] text-ui-text-muted">+{dayPlannings.length - 3} more</span>
+                  <span className="num text-[11px] text-ui-text-muted">{t("dashboard.calendar.more", { extra: dayPlannings.length - 3 })}</span>
                 )}
               </span>
             )}

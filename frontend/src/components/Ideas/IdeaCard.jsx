@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { InactiveTag, StageChip, StageMeter, stageCardClass } from "../ui";
 import { formatShortDate, toLocalDate } from "../../utils/dateFormat";
 
@@ -13,20 +14,22 @@ function initials(name = "") {
 
 // Deadline in the footer: overdue in red, soon (within 3 days) in amber, otherwise the date.
 function DueLabel({ dueDate, stage }) {
-  if (!dueDate) return <span className="text-ui-text-muted">No date</span>;
+  const { t } = useTranslation();
+  if (!dueDate) return <span className="text-ui-text-muted">{t("ideas.card.noDate")}</span>;
   const due = toLocalDate(dueDate);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const days = Math.round((due - today) / 86400000);
   const open = stage === "shaping" || stage === "progress";
-  if (open && days < 0) return <span className="num font-medium text-status-red-fg">{Math.abs(days)}d late</span>;
-  if (open && days <= 3) return <span className="num font-medium text-status-amber-fg">{days === 0 ? "today" : `in ${days}d`}</span>;
+  if (open && days < 0) return <span className="num font-medium text-status-red-fg">{t("ideas.card.daysLate", { days: Math.abs(days) })}</span>;
+  if (open && days <= 3) return <span className="num font-medium text-status-amber-fg">{days === 0 ? t("ideas.card.today") : t("ideas.card.inDays", { days })}</span>;
   return <span className="num">{formatShortDate(dueDate)}</span>;
 }
 
 // Idea card (Stage 2): border/fill show the maturity stage.
 // `data-tour` (optional): target of the welcome tour (the list passes it only on the first card).
 export default function IdeaCard({ idea, stage, planningStatus, dueDate, categoryColor, onOpen, "data-tour": dataTour }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
@@ -50,7 +53,7 @@ export default function IdeaCard({ idea, stage, planningStatus, dueDate, categor
           idea.description ? "text-ui-text-secondary" : "italic text-ui-text-muted"
         }`}
       >
-        {idea.description || "No description yet"}
+        {idea.description || t("ideas.card.noDescription")}
       </p>
 
       <div className="mt-auto flex w-full min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-ui-border pt-2.5 text-xs text-ui-text-muted">
@@ -60,12 +63,12 @@ export default function IdeaCard({ idea, stage, planningStatus, dueDate, categor
             className="h-2 w-2 shrink-0 rounded-full"
             style={{ background: categoryColor || "rgb(var(--color-ui-text-muted))" }}
           />
-          <span className="truncate">{idea.category ? idea.category.name : "No category"}</span>
+          <span className="truncate">{idea.category ? idea.category.name : t("ideas.fields.noCategory")}</span>
         </span>
         <DueLabel dueDate={dueDate} stage={stage} />
         <span
           title={idea.owner.name}
-          aria-label={`Owner: ${idea.owner.name}`}
+          aria-label={t("ideas.fields.ownerIs", { name: idea.owner.name })}
           className="ml-auto inline-grid h-6 w-6 shrink-0 place-items-center rounded-full border border-ui-border text-[10px] font-semibold text-ui-text-secondary"
         >
           {initials(idea.owner.name)}

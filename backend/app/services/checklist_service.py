@@ -1,6 +1,7 @@
 from typing import List, Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
+from i18n import tr
 from models.planning import Planning, PlanningChecklistItem
 from schemas.planning import PlanningResponse
 from services.planning_service import _get_or_404, _serialize
@@ -57,7 +58,7 @@ def toggle_checklist_item(
         .first()
     )
     if item is None:
-        raise HTTPException(status_code=404, detail="Checklist item not found")
+        raise HTTPException(status_code=404, detail=tr("Checklist item not found"))
     item.is_done = not item.is_done
     db.commit()
     planning = _get_or_404(db, planning_id, user)
@@ -77,7 +78,7 @@ def update_checklist_item(
         .first()
     )
     if item is None:
-        raise HTTPException(status_code=404, detail="Checklist item not found")
+        raise HTTPException(status_code=404, detail=tr("Checklist item not found"))
 
     if payload.description is not None:
         item.description = payload.description
@@ -110,7 +111,7 @@ def delete_checklist_item(db: Session, user: AppUser, planning_id: int, item_id:
         .first()
     )
     if item is None:
-        raise HTTPException(status_code=404, detail="Checklist item not found")
+        raise HTTPException(status_code=404, detail=tr("Checklist item not found"))
     planning = _get_or_404(db, planning_id, user)
     remaining = [i for i in _ordered_items(planning) if i.id != item.id]
     planning.checklist_items.remove(item)  # delete-orphan deletes the row

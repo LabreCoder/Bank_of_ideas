@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import ActiveChips from "./ActiveChips";
 import { FILTER_FIELD_CLASS, FILTER_PILL_CLASS, FILTER_PILL_OFF, FILTER_PILL_ON } from "./filterStyles";
 
@@ -42,13 +43,14 @@ export default function FilterBar({
   activeCount = 0,
   onClear,
 }) {
+  const { t } = useTranslation();
   const showClear = activeCount > 0 && onClear;
   const showFooter = chips.length > 0 || showClear;
 
   return (
     <div className="mb-5 space-y-3">
       {tabs && (
-        <div role="group" aria-label={tabs.label || "Filter"} className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={tabs.label || t("ideas.filters.groupLabel")} className="flex flex-wrap gap-1.5">
           {tabs.items.map((tab) => {
             const isActive = tabs.active === tab.value;
             return (
@@ -94,7 +96,7 @@ export default function FilterBar({
               onClick={onClear}
               className="shrink-0 text-sm font-medium text-ui-text-muted transition-colors hover:text-ui-text-primary"
             >
-              Clear filters
+              {t("ideas.filters.clear")}
             </button>
           )}
         </div>

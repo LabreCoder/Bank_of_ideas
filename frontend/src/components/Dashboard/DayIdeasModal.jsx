@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import DetailModal from "../Default/DetailModal";
 import { formatLongDate } from "../../utils/dateFormat";
 import { stageFromPlanningStatus } from "../../utils/stage";
@@ -24,6 +25,7 @@ function checklistItemsForDate(checklistItems = [], dateKey) {
 // A single card covers the three views (month/week/day); `variant` decides
 // which detail rows appear, as before.
 function PlanningCard({ planning, dateKey, variant, onOpenPlanning }) {
+  const { t } = useTranslation();
   const allItems = planning.checklist_items || [];
   const dueItems = checklistItemsForDate(allItems, dateKey);
   const { total, done } = checklistSummary(allItems);
@@ -34,7 +36,7 @@ function PlanningCard({ planning, dateKey, variant, onOpenPlanning }) {
     <li className={`${stageCardClass(stage, { interactive: false })} min-w-0 p-3`} data-stage={stage}>
       <div className="mb-2 flex items-start justify-between gap-3">
         <span className={`min-w-0 text-sm font-medium text-ui-text-primary ${variant === "day" ? "truncate" : ""}`}>
-          {planning.idea?.name || "Untitled"}
+          {planning.idea?.name || t("dashboard.calendar.untitled")}
         </span>
         <StageChip stage={stage} status={planning.status} className="shrink-0" />
       </div>
@@ -42,10 +44,18 @@ function PlanningCard({ planning, dateKey, variant, onOpenPlanning }) {
       {variant === "month" && (
         <div className="mb-3 text-[13px] text-ui-text-secondary">
           <p>
-            Checklist progress: <span className="num font-semibold">{done}/{total}</span>
+            <Trans
+              i18nKey="dashboard.dayModal.checklistProgress"
+              values={{ done, total }}
+              components={{ num: <span className="num font-semibold" /> }}
+            />
           </p>
           <p className="mt-0.5">
-            Due date: <span className="num">{formatDateLabel(dateKey)}</span>
+            <Trans
+              i18nKey="dashboard.dayModal.dueDate"
+              values={{ date: formatDateLabel(dateKey) }}
+              components={{ num: <span className="num" /> }}
+            />
           </p>
         </div>
       )}
@@ -53,10 +63,18 @@ function PlanningCard({ planning, dateKey, variant, onOpenPlanning }) {
       {variant === "week" && (
         <div className="mb-2 text-[13px] text-ui-text-secondary">
           <p>
-            Full checklist progress: <span className="num font-semibold">{done}/{total}</span>
+            <Trans
+              i18nKey="dashboard.dayModal.fullChecklistProgress"
+              values={{ done, total }}
+              components={{ num: <span className="num font-semibold" /> }}
+            />
           </p>
           <p className="mt-0.5">
-            Items due on this day: <span className="num font-semibold">{dueItems.length}</span>
+            <Trans
+              i18nKey="dashboard.dayModal.itemsDue"
+              values={{ due: dueItems.length }}
+              components={{ num: <span className="num font-semibold" /> }}
+            />
           </p>
         </div>
       )}
@@ -64,13 +82,13 @@ function PlanningCard({ planning, dateKey, variant, onOpenPlanning }) {
       {variant === "day" && (
         <div className="mb-2">
           <div className="mb-1 flex items-center justify-between text-[13px] text-ui-text-secondary">
-            <span>Checklist progress</span>
+            <span>{t("dashboard.calendar.checklistProgress")}</span>
             <span className="num font-semibold">{done}/{total}</span>
           </div>
           <div
             className="h-1.5 overflow-hidden rounded-full bg-ui-border"
             role="progressbar"
-            aria-label="Checklist progress"
+            aria-label={t("dashboard.calendar.checklistProgress")}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={pct}
@@ -83,7 +101,7 @@ function PlanningCard({ planning, dateKey, variant, onOpenPlanning }) {
       {variant !== "month" && (
         <>
           {variant === "day" && (
-            <p className="mb-1 text-[11px] font-semibold text-ui-text-muted">Items due on this day</p>
+            <p className="mb-1 text-[11px] font-semibold text-ui-text-muted">{t("dashboard.calendar.itemsDue")}</p>
           )}
           {dueItems.length > 0 ? (
             <ul className="mb-3 space-y-1">
@@ -94,22 +112,27 @@ function PlanningCard({ planning, dateKey, variant, onOpenPlanning }) {
               ))}
             </ul>
           ) : (
-            <p className="mb-3 text-xs text-ui-text-muted">No checklist items due on this day.</p>
+            <p className="mb-3 text-xs text-ui-text-muted">{t("dashboard.calendar.noItemsDue")}</p>
           )}
         </>
       )}
 
       <Button variant="ghost" size="xs" className="border border-ui-border" onClick={() => onOpenPlanning?.(planning.id)}>
-        Open in Planning
+        {t("dashboard.calendar.openInPlanning")}
       </Button>
     </li>
   );
 }
 
 export default function DayIdeasModal({ dateKey, plannings, view, onOpenPlanning, onClose }) {
+  const { t } = useTranslation();
   const titleId = useId();
   const viewTitle =
-    view === "day" ? "Day details" : view === "week" ? "Week day details" : "Month day details";
+    view === "day"
+      ? t("dashboard.dayModal.dayDetails")
+      : view === "week"
+        ? t("dashboard.dayModal.weekDayDetails")
+        : t("dashboard.dayModal.monthDayDetails");
 
   const weekPlannings = plannings
     .map((planning) => ({
@@ -125,7 +148,7 @@ export default function DayIdeasModal({ dateKey, plannings, view, onOpenPlanning
   const renderByView = () => {
     if (view === "week") {
       if (!weekPlannings.length) {
-        return <p className="text-[13px] text-ui-text-muted">No planning has checklist items due on this day.</p>;
+        return <p className="text-[13px] text-ui-text-muted">{t("dashboard.calendar.noPlanningItems")}</p>;
       }
 
       return (
@@ -144,7 +167,7 @@ export default function DayIdeasModal({ dateKey, plannings, view, onOpenPlanning
 
     if (view === "day") {
       if (!dayPlannings.length) {
-        return <p className="text-[13px] text-ui-text-muted">No planning has checklist items due on this day.</p>;
+        return <p className="text-[13px] text-ui-text-muted">{t("dashboard.calendar.noPlanningItems")}</p>;
       }
 
       return (
@@ -162,7 +185,7 @@ export default function DayIdeasModal({ dateKey, plannings, view, onOpenPlanning
     }
 
     if (!monthPlannings.length) {
-      return <p className="text-[13px] text-ui-text-muted">No plannings for this day.</p>;
+      return <p className="text-[13px] text-ui-text-muted">{t("dashboard.dayModal.noPlannings")}</p>;
     }
 
     return (
@@ -187,7 +210,7 @@ export default function DayIdeasModal({ dateKey, plannings, view, onOpenPlanning
             <h3 id={titleId} className="text-[15px] font-semibold capitalize">{formatDateLabel(dateKey)}</h3>
           </div>
           <Button variant="ghost" size="xs" className="border border-ui-border" onClick={onClose}>
-            Close
+            {t("common.actions.close")}
           </Button>
         </div>
 

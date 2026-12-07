@@ -1,5 +1,8 @@
 // Cycle status styles (single source) and cycle time labels.
+// The styles are keyed by the status VALUE (English, as data); the words shown come from
+// src/utils/labels.js (cycleStatusLabel, overdueLabel) and the "cycles" translation texts.
 import { formatShortDate, toLocalDate } from "./dateFormat.js";
+import { tx } from "../i18n/runtime.js";
 export { STATUS_FALLBACK_STYLE } from "./planningStatus.js";
 
 export const CYCLE_STATUS_STYLES = {
@@ -9,9 +12,8 @@ export const CYCLE_STATUS_STYLES = {
 };
 
 // D09: derived indicator `is_overdue` (end date has passed and the cycle is not
-// "Finished"). It is not a 4th status — it appears next to the status.
+// "Finished"). It is not a 4th status — it appears next to the status (word: overdueLabel()).
 export const CYCLE_OVERDUE_STYLE = "bg-status-red-bg text-status-red-fg border-status-red-border";
-export const CYCLE_OVERDUE_LABEL = "Overdue";
 
 // ---------- Stage 2: cycle time ----------
 
@@ -28,45 +30,41 @@ export function daysBetween(from, to) {
   return Math.round((to - from) / DAY_MS);
 }
 
-function plural(n, word) {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
-
 // "6 days left" / "ends today" / "starts in 3 days" / "ended Aug 31".
 export function cycleTimeLabel(cycle) {
   const today = startOfToday();
   const end = toLocalDate(cycle.due_date);
   const start = toLocalDate(cycle.start_date);
   if (cycle.status === "Finished") {
-    return end ? `ended ${formatShortDate(cycle.due_date)}` : "finished";
+    return end ? tx("cycles.time.ended", { date: formatShortDate(cycle.due_date) }) : tx("cycles.time.finished");
   }
   if (cycle.status === "Waiting Start" && start) {
     const n = daysBetween(today, start);
-    return n <= 0 ? "starts today" : `starts in ${plural(n, "day")}`;
+    return n <= 0 ? tx("cycles.time.startsToday") : tx("cycles.time.startsIn", { count: n });
   }
-  if (!end) return "no end date";
+  if (!end) return tx("cycles.time.noEndDate");
   const n = daysBetween(today, end);
-  if (n < 0) return `${plural(Math.abs(n), "day")} overdue`;
-  if (n === 0) return "ends today";
-  return `${plural(n, "day")} left`;
+  if (n < 0) return tx("cycles.time.overdue", { count: Math.abs(n) });
+  if (n === 0) return tx("cycles.time.endsToday");
+  return tx("cycles.time.left", { count: n });
 }
 
 // Page subtitle: "<active cycle> ends in 6 days · 62% done".
 export function cycleSubtitle(cycles) {
   const active = cycles.find((c) => c.status === "In Progress");
-  if (!active) return "No cycle in progress";
+  if (!active) return tx("cycles.subtitle.none");
   const pct = Math.round(active.progress_percentage || 0);
   const end = toLocalDate(active.due_date);
-  let when = "has no end date";
+  let when = tx("cycles.subtitle.noEndDate");
   if (end) {
     const n = daysBetween(startOfToday(), end);
-    if (n < 0) when = `ended ${plural(Math.abs(n), "day")} ago`;
-    else if (n === 0) when = "ends today";
-    else when = `ends in ${plural(n, "day")}`;
+    if (n < 0) when = tx("cycles.subtitle.endedAgo", { count: Math.abs(n) });
+    else if (n === 0) when = tx("cycles.subtitle.endsToday");
+    else when = tx("cycles.subtitle.endsIn", { count: n });
   }
-  return `${active.name} ${when} · ${pct}% done`;
+  return tx("cycles.subtitle.line", { name: active.name, when, pct });
 }
 
 export function cyclePeriodLabel(cycle) {
-  return `${formatShortDate(cycle.start_date)} – ${cycle.due_date ? formatShortDate(cycle.due_date) : "no end date"}`;
+  return `${formatShortDate(cycle.start_date)} – ${cycle.due_date ? formatShortDate(cycle.due_date) : tx("cycles.time.noEndDate")}`;
 }

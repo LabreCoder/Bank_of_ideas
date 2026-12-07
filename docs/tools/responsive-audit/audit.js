@@ -4,7 +4,10 @@ const path = require("path");
 const fx = require("./fixtures");
 
 const BASE = process.env.BASE || "http://172.19.0.4:5173";
-const OUT = path.join(__dirname, "shots");
+// LANG_UI=pt-BR: the account language is Portuguese, so the whole app opens in Portuguese
+// (docs/translation/01-analysis-plan-and-execution.md, phase 5). Shots then go to shots/pt-BR.
+const LANG = process.env.LANG_UI || "en";
+const OUT = path.join(__dirname, "shots", ...(LANG === "en" ? [] : [LANG]));
 fs.mkdirSync(OUT, { recursive: true });
 
 function apiResponse(url, method, body, pg = {}) {
@@ -18,7 +21,7 @@ function apiResponse(url, method, body, pg = {}) {
     return fx.onboarding;
   }
   if (method === "GET") {
-    if (p === "/auth/me") return fx.me;
+    if (p === "/auth/me") return { ...fx.me, language: LANG };
     if (p === "/auth/status") return { admin_exists: true };
     if (p === "/users/") return fx.users;
     if (p === "/auth-events/") return fx.authEvents;
@@ -50,9 +53,9 @@ const PAGES = [
   { name: "cycle", url: "/cycle" },
   { name: "cycle-detail", url: "/cycle/1" },
   { name: "settings-categories", url: "/settings" },
-  { name: "settings-owners", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: "Owners" }).click() },
-  { name: "settings-theme", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /Appearance|Theme/ }).click() },
-  { name: "settings-sound", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: "Sound" }).click() },
+  { name: "settings-owners", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /Owners|Responsáveis/ }).click() },
+  { name: "settings-theme", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /Appearance|Theme|Aparência/ }).click() },
+  { name: "settings-sound", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /^(Sound|Som)$/ }).click() },
   // Login (phase 1C): new tabs and public screens.
   { name: "settings-profile", url: "/settings?tab=profile" },
   { name: "settings-users", url: "/settings?tab=users" },
@@ -206,7 +209,7 @@ function measure() {
             results.push({ page: "dashboard-day-modal", cfg: tag, ...mm, shot: path.join(OUT, `extra__day-modal__375.png`) });
           }
           if (pg.name === "cycle") {
-            await page.getByRole("button", { name: /New Cycle/ }).click();
+            await page.getByRole("button", { name: /New Cycle|Novo ciclo/ }).click();
             await page.waitForTimeout(400);
             const mm = await page.evaluate(measure);
             await page.screenshot({ path: path.join(OUT, `extra__new-cycle-modal__375.png`) });
@@ -217,6 +220,6 @@ function measure() {
       await ctx.close();
     }
   }
-  fs.writeFileSync(path.join(__dirname, "results.json"), JSON.stringify(results, null, 1));
+  fs.writeFileSync(path.join(__dirname, LANG === "en" ? "results.json" : `results.${LANG}.json`), JSON.stringify(results, null, 1));
   await browser.close();
 })();

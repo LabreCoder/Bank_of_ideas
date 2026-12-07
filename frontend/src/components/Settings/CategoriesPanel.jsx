@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import InUseNotice from "./InUseNotice";
 import CategoryColorPicker from "./CategoryColorPicker";
@@ -32,13 +33,12 @@ function TrashIcon() {
 
 // UC-21: categories are shared; only admin creates, edits and removes. For a
 // member the panel is read-only, with the lock explained on screen.
-const CATEGORIES_READ_ONLY_NOTE = "Categories are shared by everyone. Only admins can add or change them.";
-
 export default function CategoriesPanel() {
+  const { t } = useTranslation();
   const { isAdmin } = useAuth();
   // Cached list (services/queries.js), the same one used by Ideas and Planning.
   const [categories, setCategories, categoriesQuery] = useList("category");
-  const { loading, loadError } = useListsStatus([categoriesQuery], "It was not possible to load the categories.");
+  const { loading, loadError } = useListsStatus([categoriesQuery], t("settings.categories.loadError"));
   const [actionError, setError] = useState(null);
   const error = actionError || loadError;
   // Category the API refused to remove (409): shows the notice with the shortcut.
@@ -68,7 +68,7 @@ export default function CategoriesPanel() {
       setCategories((prev) => [...prev, created]);
       setNewDraft(EMPTY_DRAFT);
     } catch (err) {
-      setError(err.message || "It was not possible to add the category.");
+      setError(err.message || t("settings.categories.addError"));
     } finally {
       setSaving(false);
     }
@@ -96,7 +96,7 @@ export default function CategoriesPanel() {
       setCategories((prev) => prev.map((c) => (c.id === id ? updated : c)));
       cancelEditing();
     } catch (err) {
-      setError(err.message || "It was not possible to update the category.");
+      setError(err.message || t("settings.categories.updateError"));
     }
   };
 
@@ -112,20 +112,20 @@ export default function CategoriesPanel() {
     } catch (err) {
       // 409: some idea still uses this category.
       if (err.status === 409) setBlocked({ id: category.id, name: category.name });
-      else setError(err.message || "It was not possible to remove the category.");
+      else setError(err.message || t("settings.categories.removeError"));
     }
   };
 
   return (
     <section className="panel" aria-labelledby="settings-categories-title" data-tour="categories">
       <h3 id="settings-categories-title" className="panel-title">
-        Categories <small className="num">{categories.length}</small>
+        {t("settings.tabs.categories")} <small className="num">{categories.length}</small>
       </h3>
 
       <div className="p-4">
         {!isAdmin && (
           <p className="mb-3 rounded-md border border-ui-border bg-ui-surface-2 p-3 text-sm text-ui-text-secondary">
-            {CATEGORIES_READ_ONLY_NOTE}
+            {t("settings.categories.readOnlyNote")}
           </p>
         )}
 
@@ -137,8 +137,8 @@ export default function CategoriesPanel() {
             type="text"
             value={newDraft.name}
             onChange={(e) => setNewDraft((d) => ({ ...d, name: e.target.value }))}
-            placeholder="Category name..."
-            aria-label="Category name"
+            placeholder={t("settings.categories.namePlaceholder")}
+            aria-label={t("settings.categories.nameLabel")}
           />
           <Input
             type="text"
@@ -151,17 +151,17 @@ export default function CategoriesPanel() {
                 handleAdd();
               }
             }}
-            placeholder="Description (optional)..."
-            aria-label="Category description"
+            placeholder={t("settings.categories.descriptionPlaceholder")}
+            aria-label={t("settings.categories.descriptionLabel")}
           />
           <Button variant="primary" size="md" onClick={handleAdd} disabled={saving || !newDraft.name.trim()}>
-            {saving ? "Adding..." : "+ Add category"}
+            {saving ? t("settings.items.adding") : t("settings.categories.add")}
           </Button>
         </div>
         <div className="mt-3">
-          <CategoryColorPicker label="Color for the new category" value={newDraft.color} onChange={(color) => setNewDraft((d) => ({ ...d, color }))} />
+          <CategoryColorPicker label={t("settings.categories.newColor")} value={newDraft.color} onChange={(color) => setNewDraft((d) => ({ ...d, color }))} />
         </div>
-        <p className="mt-2 text-xs text-ui-text-muted">Description: up to {DESCRIPTION_MAX} characters. "Automatic" picks a color for you.</p>
+        <p className="mt-2 text-xs text-ui-text-muted">{t("settings.categories.hint", { max: DESCRIPTION_MAX })}</p>
         </div>
         )}
 
@@ -176,9 +176,9 @@ export default function CategoriesPanel() {
         </div>
 
         {loading ? (
-          <p className="text-sm text-ui-text-muted">Loading categories...</p>
+          <p className="text-sm text-ui-text-muted">{t("settings.categories.loading")}</p>
         ) : categories.length === 0 ? (
-          <p className="text-sm text-ui-text-muted">No categories yet.</p>
+          <p className="text-sm text-ui-text-muted">{t("settings.categories.empty")}</p>
         ) : (
           <ul className="divide-y divide-ui-border">
             {categories.map((c) => (
@@ -187,7 +187,7 @@ export default function CategoriesPanel() {
                   <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-start">
                     <div>
                       <Label htmlFor={`cat-name-${c.id}`} size="sm">
-                        Name
+                        {t("settings.fields.name")}
                       </Label>
                       <Input
                         id={`cat-name-${c.id}`}
@@ -201,7 +201,7 @@ export default function CategoriesPanel() {
                     </div>
                     <div>
                       <Label htmlFor={`cat-desc-${c.id}`} size="sm">
-                        Description
+                        {t("settings.fields.description")}
                       </Label>
                       <Input
                         id={`cat-desc-${c.id}`}
@@ -212,13 +212,13 @@ export default function CategoriesPanel() {
                         onKeyDown={(e) => {
                           if (e.key === "Escape") cancelEditing();
                         }}
-                        placeholder="Description..."
+                        placeholder={t("settings.categories.editDescriptionPlaceholder")}
                         size="sm"
                       />
                     </div>
                     <div className="flex gap-2 md:mt-5">
                       <Button variant="muted" size="xs" onClick={cancelEditing}>
-                        Cancel
+                        {t("common.actions.cancel")}
                       </Button>
                       <Button
                         variant="primary"
@@ -226,12 +226,12 @@ export default function CategoriesPanel() {
                         onClick={() => handleSaveEdit(c.id)}
                         disabled={!editDraft.name.trim()}
                       >
-                        Save
+                        {t("common.actions.save")}
                       </Button>
                     </div>
                     <div className="md:col-span-3">
                       <CategoryColorPicker
-                        label="Color"
+                        label={t("settings.fields.color")}
                         value={editDraft.color}
                         autoColor={getCategoryColor(colorMap, c.id)}
                         onChange={(color) => setEditDraft((d) => ({ ...d, color }))}
@@ -252,15 +252,15 @@ export default function CategoriesPanel() {
                           c.description ? "text-ui-text-muted" : "italic text-ui-text-muted/70"
                         }`}
                       >
-                        {c.description || "No description"}
+                        {c.description || t("settings.categories.noDescription")}
                       </p>
                     </div>
                     {isAdmin && (
                       <div className="flex shrink-0 gap-1">
-                        <IconButton label={`Edit ${c.name}`} tone="accent" size="md" onClick={() => startEditing(c)}>
+                        <IconButton label={t("settings.items.edit", { name: c.name })} tone="accent" size="md" onClick={() => startEditing(c)}>
                           <PencilIcon />
                         </IconButton>
-                        <IconButton label={`Remove ${c.name}`} tone="danger" size="md" onClick={() => setPendingDelete(c)}>
+                        <IconButton label={t("settings.items.remove", { name: c.name })} tone="danger" size="md" onClick={() => setPendingDelete(c)}>
                           <TrashIcon />
                         </IconButton>
                       </div>
@@ -275,14 +275,15 @@ export default function CategoriesPanel() {
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
-        title="Delete this category?"
+        title={t("settings.categories.deleteTitle")}
         message={
-          <>
-            <strong>{pendingDelete?.name}</strong> will be deleted. Categories still used by an idea cannot be deleted — change those ideas first. This cannot be
-            undone.
-          </>
+          <Trans
+            t={t}
+            i18nKey="settings.categories.deleteMessage"
+            components={{ name: <strong>{pendingDelete?.name}</strong> }}
+          />
         }
-        confirmLabel="Delete category"
+        confirmLabel={t("settings.categories.deleteConfirm")}
         onConfirm={() => {
           const category = pendingDelete;
           setPendingDelete(null);

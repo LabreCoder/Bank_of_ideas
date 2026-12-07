@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
 import { cycleApi } from "../../services/cycle";
 import { useList } from "../../services/queries";
 import { useAuth } from "../../context/AuthContext";
@@ -11,10 +12,10 @@ import { cycleOwnerLabel, hiddenPlanningsLabel, readOnlyCycleMessage } from "./c
 import { Badge, Button, Input, Label, Select, StageGlyph, Textarea } from "../ui";
 import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 import { TERMINAL_PLANNING_STATUSES } from "../../utils/planningStatus";
-import { STAGES, stageFromPlanningStatus } from "../../utils/stage";
+import { stageFromPlanningStatus } from "../../utils/stage";
+import { accountStatusLabel, cycleStatusLabel, overdueLabel, stageLabel } from "../../utils/labels";
 import { formatShortDate } from "../../utils/dateFormat";
 import {
-  CYCLE_OVERDUE_LABEL,
   CYCLE_OVERDUE_STYLE,
   CYCLE_STATUS_STYLES,
   STATUS_FALLBACK_STYLE,
@@ -24,17 +25,18 @@ import {
 
 const COLUMNS = ["shaping", "progress", "shipped"];
 
-function planningName(p) {
-  return p.idea?.name || `Planning #${p.id}`;
+function planningName(p, t) {
+  return p.idea?.name || t("cycles.planningFallback", { id: p.id });
 }
 
 // Card of a bound planning: link, deadline, checklist and "Unbind".
 // readOnly (someone else's cycle, UC-19): the action becomes "Remove my planning from this cycle".
 function BoundPlanning({ planning, onUnbind, disabled, readOnly }) {
+  const { t } = useTranslation();
   const stage = stageFromPlanningStatus(planning.status);
   const items = planning.checklist_items ?? [];
   const done = items.filter((i) => i.is_done).length;
-  const name = planningName(planning);
+  const name = planningName(planning, t);
   return (
     <div className="stage-card flex flex-col gap-1 p-2.5" data-stage={stage}>
       <Link
@@ -44,9 +46,9 @@ function BoundPlanning({ planning, onUnbind, disabled, readOnly }) {
         {name}
       </Link>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ui-text-muted">
-        <span>{planning.due_date ? `Due ${formatShortDate(planning.due_date)}` : "No due date"}</span>
-        <span className="num" title="Checklist items done">
-          {done}/{items.length} done
+        <span>{planning.due_date ? t("cycles.detail.dueOn", { date: formatShortDate(planning.due_date) }) : t("common.dates.noDueDate")}</span>
+        <span className="num" title={t("cycles.detail.checklistDoneTitle")}>
+          {t("cycles.detail.checklistDone", { done, total: items.length })}
         </span>
         {readOnly ? (
           <Button
@@ -54,10 +56,10 @@ function BoundPlanning({ planning, onUnbind, disabled, readOnly }) {
             size="inline-xs"
             className="text-left"
             disabled={disabled}
-            aria-label={`Remove my planning ${name} from this cycle`}
+            aria-label={t("cycles.detail.removeMineLabel", { name })}
             onClick={() => onUnbind(planning)}
           >
-            Remove my planning from this cycle
+            {t("cycles.detail.removeMine")}
           </Button>
         ) : (
           <Button
@@ -65,10 +67,10 @@ function BoundPlanning({ planning, onUnbind, disabled, readOnly }) {
             size="inline-xs"
             className="ml-auto"
             disabled={disabled}
-            aria-label={`Unbind ${name} from this cycle`}
+            aria-label={t("cycles.detail.unbindLabel", { name })}
             onClick={() => onUnbind(planning)}
           >
-            Unbind
+            {t("cycles.detail.unbind")}
           </Button>
         )}
       </div>
@@ -83,6 +85,7 @@ export default function CycleDetailPage({
   onUpdated,
   onDeleted,
 }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const fieldId = useId(); // links <label htmlFor> to the fields
   const { isAdmin } = useAuth();
@@ -106,7 +109,7 @@ export default function CycleDetailPage({
       ? usersQuery.data
       : usersQuery.data.items ?? []
     : null;
-  const usersError = usersQuery.error ? usersQuery.error.message || "Failed to load users." : null;
+  const usersError = usersQuery.error ? usersQuery.error.message || t("cycles.detail.usersError") : null;
 
   const [selectedPlanningId, setSelectedPlanningId] = useState("");
   const [saving, setSaving] = useState(false);
@@ -179,11 +182,11 @@ export default function CycleDetailPage({
   // admin changed it). The backend validates everything together and saves nothing on conflict (409).
   const handleSave = async () => {
     if (!name.trim()) {
-      setError("Name is required.");
+      setError(t("cycles.detail.nameRequired"));
       return;
     }
     if (!startDate) {
-      setError("Start date is required.");
+      setError(t("cycles.detail.startRequired"));
       return;
     }
     setSaving(true);
@@ -210,7 +213,7 @@ export default function CycleDetailPage({
       if (err.status === 409 && err.detail?.conflicts) {
         setConflictPrompt(err.detail.conflicts);
       } else {
-        setError(err.message || "Failed to update the cycle.");
+        setError(err.message || t("cycles.detail.updateError"));
       }
     } finally {
       setSaving(false);
@@ -239,7 +242,7 @@ export default function CycleDetailPage({
           planningId: err.detail?.conflicts ? conflictId || null : null,
         });
       } else {
-        setError(err.message || "Failed to bind planning.");
+        setError(err.message || t("cycles.detail.bindError"));
       }
     } finally {
       setSaving(false);
@@ -253,7 +256,7 @@ export default function CycleDetailPage({
       const updated = await cycleApi.unbindPlanning(cycle.id, planningId);
       onUpdated(updated);
     } catch (err) {
-      setError(err.message || "Failed to unbind planning.");
+      setError(err.message || t("cycles.detail.unbindError"));
     } finally {
       setSaving(false);
     }
@@ -275,7 +278,7 @@ export default function CycleDetailPage({
       }
       onUpdated(updated);
     } catch (err) {
-      setError(err.message || "Failed to remove your planning from this cycle.");
+      setError(err.message || t("cycles.detail.removeMineError"));
       setRemovingMine(null);
     } finally {
       setSaving(false);
@@ -289,7 +292,7 @@ export default function CycleDetailPage({
       const updated = await cycleApi.removeHiddenPlannings(cycle.id);
       onUpdated(updated);
     } catch (err) {
-      setError(err.message || "Failed to remove the plannings you can't see.");
+      setError(err.message || t("cycles.detail.removeHiddenError"));
     } finally {
       setConfirmingRemoveHidden(false);
       setSaving(false);
@@ -306,7 +309,7 @@ export default function CycleDetailPage({
       onDeleted(cycle.id);
       navigate("/cycle", { replace: true });
     } catch (err) {
-      setError(err.message || "Failed to delete cycle.");
+      setError(err.message || t("cycles.detail.deleteError"));
       setConfirmingDelete(false);
       setSaving(false);
     }
@@ -326,7 +329,7 @@ export default function CycleDetailPage({
   const pct = Math.round(cycle.progress_percentage || 0);
   const selectedName = (() => {
     const p = unassigned.find((x) => String(x.id) === String(selectedPlanningId));
-    return p ? planningName(p) : "This planning";
+    return p ? planningName(p, t) : t("cycles.detail.thisPlanning");
   })();
 
   // "Cycle owner": "Unassigned" + active accounts. If the current owner is not in the
@@ -337,9 +340,9 @@ export default function CycleDetailPage({
 
   return (
     <div className="animate-fade-in flex flex-col gap-4">
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm text-ui-text-muted">
+      <nav aria-label={t("cycles.detail.breadcrumb")} className="flex min-w-0 items-center gap-2 text-sm text-ui-text-muted">
         <Link to="/cycle" className="shrink-0 hover:text-ui-text-primary hover:underline">
-          ← Cycles
+          {t("cycles.detail.back")}
         </Link>
         <span aria-hidden="true">/</span>
         <span className="min-w-0 truncate text-ui-text-primary" aria-current="page">
@@ -351,18 +354,17 @@ export default function CycleDetailPage({
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="break-words text-xl font-semibold text-ui-text-primary">{cycle.name}</h2>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ui-text-secondary">
-            <Badge toneClass={statusClass}>{cycle.status}</Badge>
+            <Badge toneClass={statusClass}>{cycleStatusLabel(cycle.status)}</Badge>
             {cycle.is_overdue && (
               <span className="inline-flex items-center gap-1">
-                <Badge toneClass={CYCLE_OVERDUE_STYLE} title="The end date has passed and the cycle is not finished">
-                  {CYCLE_OVERDUE_LABEL}
+                <Badge toneClass={CYCLE_OVERDUE_STYLE} title={t("cycles.overdueTitle")}>
+                  {overdueLabel()}
                 </Badge>
-                <HelpTip label="What does Overdue mean?">
-                  The cycle&apos;s end date has passed and it isn&apos;t finished. A cycle finishes when all the plannings
-                  you can see in it are completed or cancelled; a cycle with no plannings never finishes.{" "}
+                <HelpTip label={t("cycles.detail.overdueHelpLabel")}>
+                  {t("cycles.detail.overdueHelp")}{" "}
                   {readOnly
-                    ? "Only the cycle's owner can move its end date."
-                    : "Finish them or move the end date."}
+                    ? t("cycles.detail.overdueHelpReadOnly")
+                    : t("cycles.detail.overdueHelpEdit")}
                 </HelpTip>
               </span>
             )}
@@ -378,12 +380,15 @@ export default function CycleDetailPage({
           <CycleProgressRing percentage={cycle.progress_percentage} size={72} strokeWidth={7} />
           <p className="text-sm">
             <span className="block text-ui-text-primary">
-              <b className="num">{cycle.completed_plannings}</b> / <span className="num">{cycle.total_plannings}</span>{" "}
-              plannings done
+              <Trans
+                i18nKey="cycles.detail.planningsDone"
+                values={{ done: cycle.completed_plannings, total: cycle.total_plannings }}
+                components={{ b: <b className="num" />, n: <span className="num" /> }}
+              />
             </span>
-            <span className="text-xs text-ui-text-muted">{pct}% checklist done</span>
+            <span className="text-xs text-ui-text-muted">{t("cycles.detail.checklistPercent", { pct })}</span>
             {hiddenCount > 0 && (
-              <span className="block text-xs text-ui-text-muted">Counts only the plannings you can see.</span>
+              <span className="block text-xs text-ui-text-muted">{t("cycles.detail.visibleOnly")}</span>
             )}
           </p>
         </div>
@@ -400,12 +405,11 @@ export default function CycleDetailPage({
 
       <section className="panel" aria-labelledby={`${fieldId}-ruler`} data-tour="cycle-timeline">
         <h3 id={`${fieldId}-ruler`} className="panel-title">
-          Cycle ruler
-          <HelpTip label="About the cycle ruler">
-            The bar runs from the cycle&apos;s start to its end and fills up to today. Each pin is a planning&apos;s due
-            date; red pins fall outside the cycle.
+          {t("cycles.detail.rulerTitle")}
+          <HelpTip label={t("cycles.detail.rulerHelpLabel")}>
+            {t("cycles.detail.rulerHelp")}
           </HelpTip>
-          <small>due dates across the period</small>
+          <small>{t("cycles.detail.rulerHint")}</small>
         </h3>
         <div className="p-4">
           <CycleRuler cycle={cycle} />
@@ -421,22 +425,22 @@ export default function CycleDetailPage({
       <div className={`grid grid-cols-1 gap-4 ${readOnly ? "" : "lg:grid-cols-[minmax(0,1fr)_21rem]"}`}>
         <section className="panel" aria-labelledby={`${fieldId}-plannings`}>
           <h3 id={`${fieldId}-plannings`} className="panel-title">
-            Plannings <small>{readOnly ? `${bound.length} of yours in this cycle` : `${bound.length} in this cycle`}</small>
+            {t("cycles.detail.planningsTitle")} <small>{readOnly ? t("cycles.detail.countMine", { count: bound.length }) : t("cycles.detail.countAll", { count: bound.length })}</small>
             {bound.length > 0 && (
               <Link
                 to={`/planning?cycle=${cycle.id}`}
                 className="ml-auto text-sm font-normal text-ui-accent hover:text-ui-accent-strong"
               >
-                Open all in Planning →
+                {t("cycles.detail.openAll")}
               </Link>
             )}
           </h3>
           <div className="flex flex-col gap-4 p-4">
             {bound.length === 0 ? (
               <p className="rounded-md border border-dashed border-ui-border p-4 text-center text-sm text-ui-text-muted">
-                {hiddenCount > 0 ? "No plannings you can see in this cycle." : "No plannings bound to this cycle yet."}
+                {hiddenCount > 0 ? t("cycles.detail.noneVisible") : t("cycles.detail.noneBound")}
                 {hiddenCount === 0 && !readOnly && (
-                  <span className="mt-1 block">Pick one below and press Add to cycle.</span>
+                  <span className="mt-1 block">{t("cycles.detail.pickHint")}</span>
                 )}
               </p>
             ) : (
@@ -446,7 +450,7 @@ export default function CycleDetailPage({
                   return (
                     <div key={stage} className="flex min-w-0 flex-col gap-2">
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-ui-text-secondary">
-                        <StageGlyph stage={stage} /> {STAGES[stage].label}
+                        <StageGlyph stage={stage} /> {stageLabel(stage)}
                         <span className="num font-normal text-ui-text-muted">{list.length}</span>
                       </p>
                       {list.length === 0 ? (
@@ -471,7 +475,7 @@ export default function CycleDetailPage({
             {archived.length > 0 && (
               <div className="flex flex-col gap-2">
                 <p className="flex items-center gap-1.5 text-xs font-semibold text-ui-text-secondary">
-                  <StageGlyph stage="archived" /> {STAGES.archived.label}
+                  <StageGlyph stage="archived" /> {stageLabel("archived")}
                   <span className="num font-normal text-ui-text-muted">{archived.length}</span>
                 </p>
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
@@ -494,8 +498,8 @@ export default function CycleDetailPage({
                   <p className="num font-medium text-ui-text-primary">{hiddenPlanningsLabel(hiddenCount)}</p>
                   <p className="text-xs text-ui-text-muted">
                     {readOnly
-                      ? "They belong to other people, so their names and details are hidden."
-                      : "They belong to other people, so their names and details are hidden. Progress and status count only the plannings you can see."}
+                      ? t("cycles.detail.hiddenNote")
+                      : t("cycles.detail.hiddenNoteProgress")}
                   </p>
                 </div>
                 {!readOnly && (
@@ -506,7 +510,7 @@ export default function CycleDetailPage({
                     disabled={saving}
                     onClick={() => setConfirmingRemoveHidden(true)}
                   >
-                    Remove plannings you can't see from this cycle
+                    {t("cycles.detail.removeHidden")}
                   </Button>
                 )}
               </div>
@@ -518,11 +522,11 @@ export default function CycleDetailPage({
                   <Select
                     value={selectedPlanningId}
                     onChange={(e) => setSelectedPlanningId(e.target.value)}
-                    aria-label="Planning to add to this cycle"
+                    aria-label={t("cycles.detail.addSelectLabel")}
                     fullWidth={false}
                     className="min-w-0 flex-1"
                   >
-                    <option value="">Select a planning to add...</option>
+                    <option value="">{t("cycles.detail.addSelectPlaceholder")}</option>
                     {unassigned.map((p) => {
                       // D09: N:N is still allowed, but the user sees when the
                       // planning already belongs to another cycle.
@@ -531,15 +535,19 @@ export default function CycleDetailPage({
                         .map((c) => c.name);
                       return (
                         <option key={p.id} value={p.id}>
-                          {planningName(p)}
-                          {p.due_date ? ` — due ${formatShortDate(p.due_date)}` : " — no due date"}
-                          {others.length > 0 ? ` — also in: ${others.join(", ")}` : ""}
+                          {planningName(p, t)}
+                          {` — ${
+                            p.due_date
+                              ? t("cycles.detail.optionDue", { date: formatShortDate(p.due_date) })
+                              : t("cycles.detail.optionNoDue")
+                          }`}
+                          {others.length > 0 ? ` — ${t("cycles.detail.optionAlsoIn", { names: others.join(", ") })}` : ""}
                         </option>
                       );
                     })}
                   </Select>
                   <Button className="shrink-0" onClick={() => handleBind(false)} disabled={!selectedPlanningId || saving}>
-                    Add to cycle
+                    {t("cycles.detail.addToCycle")}
                   </Button>
                 </div>
 
@@ -549,17 +557,18 @@ export default function CycleDetailPage({
                     className="flex flex-wrap items-center gap-2 rounded-md border border-status-blue-border bg-status-blue-bg p-3 text-sm text-status-blue-fg"
                   >
                     <span className="min-w-0 flex-1 basis-56">
-                      <b>{selectedName}</b> has no due date. Use the cycle end (
-                      <span className="num">
-                        {formatShortDate(confirmationPrompt.candidate_due_date || cycle.due_date)}
-                      </span>
-                      ) as its due date?
+                      {/* The planning name is a component, not a {{value}}: what people typed is never parsed as markup. */}
+                      <Trans
+                        i18nKey="cycles.detail.confirmNoDue"
+                        values={{ date: formatShortDate(confirmationPrompt.candidate_due_date || cycle.due_date) }}
+                        components={{ name: <b>{selectedName}</b>, n: <span className="num" /> }}
+                      />
                     </span>
                     <Button variant="secondary" size="xs" onClick={() => setConfirmationPrompt(null)}>
-                      Dismiss
+                      {t("cycles.page.dismiss")}
                     </Button>
                     <Button size="xs" disabled={saving} onClick={() => handleBind(true)}>
-                      Confirm &amp; apply date
+                      {t("cycles.detail.confirmApply")}
                     </Button>
                   </div>
                 )}
@@ -571,22 +580,22 @@ export default function CycleDetailPage({
                   >
                     <span className="min-w-0 flex-1 basis-56">{bindConflict.message}</span>
                     <Button variant="secondary" size="xs" onClick={() => setBindConflict(null)}>
-                      Dismiss
+                      {t("cycles.page.dismiss")}
                     </Button>
                     {bindConflict.planningId && (
                       <Link
                         to={`/planning/${bindConflict.planningId}`}
                         className="rounded-md border border-ui-border px-2 py-1 text-xs text-ui-text-primary hover:bg-ui-surface-2"
                       >
-                        Edit planning
+                        {t("cycles.detail.editPlanning")}
                       </Link>
                     )}
                   </div>
                 )}
 
                 <p className="text-xs text-ui-text-muted">
-                  Shipped and archived plannings can't be added to a cycle.
-                  {isAdmin && " Only plannings the cycle owner can see can be added."}
+                  {t("cycles.detail.addRules")}
+                  {isAdmin && ` ${t("cycles.detail.addRulesAdmin")}`}
                 </p>
               </div>
             )}
@@ -596,29 +605,29 @@ export default function CycleDetailPage({
         {!readOnly && (
           <aside className="panel" aria-labelledby={`${fieldId}-edit`}>
             <h3 id={`${fieldId}-edit`} className="panel-title">
-              Cycle
+              {t("cycles.detail.editTitle")}
             </h3>
             <div className="flex flex-col gap-4 p-4">
               <div>
-                <Label htmlFor={`${fieldId}-name`}>Name</Label>
+                <Label htmlFor={`${fieldId}-name`}>{t("cycles.detail.name")}</Label>
                 <Input id={`${fieldId}-name`} type="text" maxLength={255} value={name} onChange={(e) => setName(e.target.value)} />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 <div>
-                  <Label htmlFor={`${fieldId}-start`}>Start</Label>
+                  <Label htmlFor={`${fieldId}-start`}>{t("cycles.detail.start")}</Label>
                   <Input id={`${fieldId}-start`} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
                 </div>
                 <div>
-                  <Label htmlFor={`${fieldId}-end`}>End (optional)</Label>
+                  <Label htmlFor={`${fieldId}-end`}>{t("cycles.detail.endOptional")}</Label>
                   <Input id={`${fieldId}-end`} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
                 </div>
               </div>
               <div>
-                <Label htmlFor={`${fieldId}-desc`}>Description</Label>
+                <Label htmlFor={`${fieldId}-desc`}>{t("cycles.detail.description")}</Label>
                 <Textarea
                   id={`${fieldId}-desc`}
                   rows={3}
-                  placeholder="Goal of this cycle"
+                  placeholder={t("cycles.detail.descriptionPlaceholder")}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />
@@ -626,49 +635,49 @@ export default function CycleDetailPage({
 
               {isAdmin && (
                 <div>
-                  <Label htmlFor={`${fieldId}-owner`}>Cycle owner</Label>
+                  <Label htmlFor={`${fieldId}-owner`}>{t("cycles.detail.owner")}</Label>
                   <Select
                     id={`${fieldId}-owner`}
                     value={ownerId}
                     onChange={(e) => setOwnerId(e.target.value)}
                     disabled={users === null && !usersError}
                   >
-                    <option value="">Unassigned</option>
+                    <option value="">{t("cycles.owner.unassigned")}</option>
                     {currentOwnerMissing && (
                       <option value={String(cycle.owner_user_id)}>
-                        {cycle.owner_name || `User #${cycle.owner_user_id}`}
-                        {users !== null ? " (deactivated)" : ""}
+                        {cycle.owner_name || t("cycles.detail.userFallback", { id: cycle.owner_user_id })}
+                        {users !== null ? ` ${t("cycles.detail.deactivated")}` : ""}
                       </option>
                     )}
                     {ownerOptions.map((u) => (
                       <option key={u.id} value={String(u.id)}>
                         {u.name}
-                        {u.status && u.status !== "Active" ? ` (${u.status})` : ""}
+                        {u.status && u.status !== "Active" ? ` (${accountStatusLabel(u.status)})` : ""}
                       </option>
                     ))}
                   </Select>
                   <p className="mt-1 text-xs text-ui-text-muted">
                     {usersError
                       ? usersError
-                      : "The owner can edit this cycle. Unassigned cycles are visible only to admins."}
+                      : t("cycles.detail.ownerHint")}
                   </p>
                 </div>
               )}
 
               {conflictPrompt && (
                 <div className="rounded-md border border-status-amber-border bg-status-amber-bg p-3 text-sm text-status-amber-fg">
-                  <p className="mb-1 font-semibold">These cycle dates conflict with bound plannings:</p>
+                  <p className="mb-1 font-semibold">{t("cycles.detail.conflictTitle")}</p>
                   <ul className="mb-2 list-disc pl-5 text-xs">
                     {conflictPrompt.map((c, i) => (
                       // A conflict with a planning I can't see comes with planning_id 0
                       // and name "A planning you can't see": no link.
                       <li key={`${c.planning_id}-${i}`} className="break-words">
-                        {c.idea_name}: due {formatShortDate(c.candidate_due_date)} — {c.message}
+                        {t("cycles.detail.conflictItem", { name: c.idea_name, date: formatShortDate(c.candidate_due_date), message: c.message })}
                         {c.planning_id ? (
                           <>
                             {" "}
                             <Link to={`/planning/${c.planning_id}`} className="font-medium underline">
-                              edit planning
+                              {t("cycles.detail.conflictEdit")}
                             </Link>
                           </>
                         ) : null}
@@ -676,12 +685,12 @@ export default function CycleDetailPage({
                     ))}
                   </ul>
                   <p className="mb-2 text-xs">
-                    Fix this by editing the conflicting planning's due date, or pick different cycle dates.
+                    {t("cycles.detail.conflictFix")}
                     {conflictPrompt.some((c) => !c.planning_id) &&
-                      " A planning you can't see can't be edited by you: pick different dates, or remove the plannings you can't see from this cycle."}
+                      ` ${t("cycles.detail.conflictFixHidden")}`}
                   </p>
                   <Button variant="text" size="xs" onClick={() => setConflictPrompt(null)}>
-                    Dismiss
+                    {t("cycles.page.dismiss")}
                   </Button>
                 </div>
               )}
@@ -691,35 +700,34 @@ export default function CycleDetailPage({
                   role="status"
                   className={`text-xs font-medium ${dirty ? "text-status-amber-fg" : "text-status-emerald-fg"}`}
                 >
-                  {dirty ? "Unsaved changes" : savedRecently ? "Saved" : "All changes saved"}
+                  {dirty ? t("cycles.detail.unsaved") : savedRecently ? t("common.states.saved") : t("cycles.detail.allSaved")}
                 </span>
                 <Button onClick={handleSave} disabled={saving || !dirty}>
-                  {saving ? "Saving..." : "Save"}
+                  {saving ? t("common.actions.saving") : t("common.actions.save")}
                 </Button>
               </div>
 
               <div className="border-t border-ui-border pt-3">
                 {confirmingDelete ? (
                   <div className="flex flex-col gap-2 rounded-md border border-status-red-border bg-status-red-bg p-3 text-sm text-status-red-fg">
-                    <span>Delete this cycle? The plannings stay; only the grouping is removed.</span>
+                    <span>{t("cycles.detail.deleteConfirm")}</span>
                     {hiddenCount > 0 && (
                       <span>
-                        This cycle also has {hiddenPlanningsLabel(hiddenCount)}. They will be removed from the cycle,
-                        not deleted.
+                        {t("cycles.detail.deleteHidden", { count: hiddenCount })}
                       </span>
                     )}
                     <div className="flex flex-wrap gap-2">
                       <Button variant="secondary" size="xs" onClick={() => setConfirmingDelete(false)} disabled={saving}>
-                        Cancel
+                        {t("common.actions.cancel")}
                       </Button>
                       <Button variant="danger" size="xs" onClick={handleDelete} disabled={saving}>
-                        Delete cycle
+                        {t("cycles.detail.deleteCycle")}
                       </Button>
                     </div>
                   </div>
                 ) : (
                   <Button variant="danger-text" size="inline" onClick={() => setConfirmingDelete(true)}>
-                    Delete cycle
+                    {t("cycles.detail.deleteCycle")}
                   </Button>
                 )}
               </div>
@@ -730,13 +738,13 @@ export default function CycleDetailPage({
 
       <ConfirmDialog
         open={Boolean(removingMine)}
-        title="Remove your planning from this cycle?"
+        title={t("cycles.detail.removeMineTitle")}
         message={
           removingMine
-            ? `"${planningName(removingMine)}" will leave "${cycle.name}". The planning itself is kept; only its link to this cycle is removed.`
+            ? t("cycles.detail.removeMineMessage", { planning: planningName(removingMine, t), cycle: cycle.name })
             : ""
         }
-        confirmLabel="Remove"
+        confirmLabel={t("common.actions.remove")}
         busy={saving}
         onConfirm={handleRemoveMine}
         onCancel={() => setRemovingMine(null)}
@@ -744,9 +752,9 @@ export default function CycleDetailPage({
 
       <ConfirmDialog
         open={confirmingRemoveHidden}
-        title="Remove plannings you can't see?"
-        message={`${hiddenPlanningsLabel(hiddenCount)} will be removed from this cycle. They are not deleted: their owners keep them.`}
-        confirmLabel="Remove"
+        title={t("cycles.detail.removeHiddenTitle")}
+        message={t("cycles.detail.removeHiddenMessage", { count: hiddenCount })}
+        confirmLabel={t("common.actions.remove")}
         busy={saving}
         onConfirm={handleRemoveHidden}
         onCancel={() => setConfirmingRemoveHidden(false)}
@@ -754,10 +762,10 @@ export default function CycleDetailPage({
 
       <ConfirmDialog
         open={leaveDialog.open}
-        title="Discard changes?"
-        message="Your unsaved changes to this cycle will be lost."
-        confirmLabel="Discard"
-        cancelLabel="Keep editing"
+        title={t("cycles.detail.discardTitle")}
+        message={t("cycles.detail.discardMessage")}
+        confirmLabel={t("cycles.detail.discard")}
+        cancelLabel={t("cycles.detail.keepEditing")}
         onConfirm={leaveDialog.onConfirm}
         onCancel={leaveDialog.onCancel}
       />

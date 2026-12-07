@@ -112,7 +112,17 @@ export function isToday(date) {
   );
 }
 
-// Labels in the interface locale (APP_LOCALE in dateFormat.js).
-export const WEEKDAY_LABELS = getWeekdayLabels("short");
+// Labels in the interface locale (appLocale() in dateFormat.js). Functions, not constants:
+// a constant would be computed once, in the language of the first load.
+export function weekdayLabels() {
+  return getWeekdayLabels("short");
+}
 
-export const MONTH_LABELS = getMonthLabels("long");
+// One-letter weekday initials ("S M T W T F S" / "D S T Q Q S S"), for narrow grids.
+export function weekdayInitials() {
+  return getWeekdayLabels("narrow");
+}
+
+export function monthLabels() {
+  return getMonthLabels("long");
+}

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "../context/ThemeContext";
 
 // Drag-to-toggle light/dark switch: the sun moves to the right and turns into a moon
@@ -7,6 +8,7 @@ import { useTheme } from "../context/ThemeContext";
 // release, it snaps to the nearest side. A simple tap and the keyboard (Space/Enter)
 // also toggle, for those who can't drag.
 export default function ThemeModeSwitch() {
+  const { t } = useTranslation();
   const { mode, setMode } = useTheme();
   const dark = mode === "dark";
   const drag = useRef(null);
@@ -55,8 +57,8 @@ export default function ThemeModeSwitch() {
       type="button"
       role="switch"
       aria-checked={dark}
-      aria-label="Dark mode"
-      title="Drag the sun to the moon (or press Space)"
+      aria-label={t("layout.themeSwitch.label")}
+      title={t("layout.themeSwitch.hint")}
       className="mode-switch"
       style={{ "--p": dark ? 1 : 0 }}
       onPointerDown={onPointerDown}

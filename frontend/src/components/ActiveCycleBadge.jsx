@@ -1,35 +1,37 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useList } from "../services/queries";
 
 // Ring of the cycle in progress at the top. Clicking opens the cycle. With no cycle
 // in progress, it doesn't appear. Uses the same cached cycle list as Dashboard,
 // Planning and Cycles (services/queries.js): it fetches nothing on each page change
 // and updates itself when a cycle changes.
-function daysLeft(dueDate) {
-  if (!dueDate) return "no end date";
+function daysLeft(dueDate, t) {
+  if (!dueDate) return t("layout.activeCycle.noEndDate");
   const end = new Date(`${dueDate}T00:00:00`);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const n = Math.round((end - today) / 86400000);
-  if (n < 0) return `${Math.abs(n)} days late`;
-  if (n === 0) return "ends today";
-  return `${n} day${n === 1 ? "" : "s"} left`;
+  if (n < 0) return t("layout.activeCycle.daysLate", { count: Math.abs(n) });
+  if (n === 0) return t("layout.activeCycle.endsToday");
+  return t("layout.activeCycle.daysLeft", { count: n });
 }
 
 export default function ActiveCycleBadge() {
+  const { t } = useTranslation();
   const [cycles] = useList("cycle");
   const cycle = (Array.isArray(cycles) ? cycles : []).find((c) => c.status === "In Progress") || null;
 
   if (!cycle) return null;
   const pct = Math.round(cycle.progress_percentage || 0);
-  const when = daysLeft(cycle.due_date);
+  const when = daysLeft(cycle.due_date, t);
   const r = 8;
   const circ = 2 * Math.PI * r;
 
   return (
     <Link
       to={`/cycle/${cycle.id}`}
-      aria-label={`Open active cycle ${cycle.name}: ${pct}% done, ${when}`}
+      aria-label={t("layout.activeCycle.open", { name: cycle.name, pct, when })}
       title={`${cycle.name} · ${pct}% · ${when}`}
       className="inline-flex min-w-0 items-center gap-2 rounded-full border border-ui-border bg-ui-surface py-1 pl-1.5 pr-1.5 text-xs text-ui-text-secondary transition-colors hover:border-ui-text-muted xl:pr-3"
     >

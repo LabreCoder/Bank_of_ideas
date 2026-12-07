@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from sqlalchemy import func
 
+from i18n import tr
 from models.idea import Idea
 from models.owner import Owner
 from models.user import AppUser
@@ -39,7 +40,7 @@ def create_owner(db: Session, payload: OwnerCreate) -> OwnerResponse:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Could not create owner",
+            detail=tr("Could not create owner"),
         ) from e
     db.refresh(owner)
     return OwnerResponse.model_validate(owner)
@@ -49,7 +50,7 @@ def get_owner(db: Session, owner_id: int) -> OwnerResponse:
     owner = db.query(Owner).filter(Owner.id == owner_id).first()
     if owner is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Owner not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail=tr("Owner not found")
         )
     return OwnerResponse.model_validate(owner)
 
@@ -59,7 +60,7 @@ def update_owner(
     owner = db.query(Owner).filter(Owner.id == owner_id).first()
     if owner is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Owner not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail=tr("Owner not found")
         )
 
     # exclude_unset=True: only fields the client actually sent get overwritten,
@@ -74,7 +75,7 @@ def update_owner(
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Could not update owner",
+            detail=tr("Could not update owner"),
         ) from e
     db.refresh(owner)
     return OwnerResponse.model_validate(owner)
@@ -84,15 +85,18 @@ def delete_owner(db: Session, owner_id: int) -> None:
     owner = db.query(Owner).filter(Owner.id == owner_id).first()
     if owner is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Owner not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail=tr("Owner not found")
         )
     # Login (UC-21): an owner linked to an account is not deleted.
     account = db.query(AppUser).filter(AppUser.owner_id == owner_id).first()
     if account is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"This owner is linked to {account.email}'s account. "
-                   "Delete that account first, or rename the owner instead.",
+            detail=tr(
+                "This owner is linked to {email}'s account. "
+                "Delete that account first, or rename the owner instead.",
+                email=account.email,
+            ),
         )
 
     try:
@@ -102,5 +106,5 @@ def delete_owner(db: Session, owner_id: int) -> None:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Cannot delete owner: it is still linked to one or more ideas",
+            detail=tr("Cannot delete owner: it is still linked to one or more ideas"),
         ) from e

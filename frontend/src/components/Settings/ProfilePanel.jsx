@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import { PasswordField } from "../auth/AuthShell";
 import { useAuth } from "../../context/AuthContext";
 import { authApi } from "../../services/auth";
 import { Button, Input, Label } from "../ui";
 import { formatMemberSince, roleLabel } from "./accountFormat";
+import LanguagePanel from "./LanguagePanel";
 
 const EMPTY_PASSWORDS = { current: "", next: "", confirm: "" };
 
@@ -27,6 +29,7 @@ function Message({ tone, children }) {
 // role, password change and "Sign out of all devices". Deleting your own account
 // is an explained lock: an admin does it (UC-12/UC-20).
 export default function ProfilePanel() {
+  const { t } = useTranslation();
   const { user, setUser, signOut } = useAuth();
   const navigate = useNavigate();
 
@@ -75,9 +78,9 @@ export default function ProfilePanel() {
       const me = await authApi.updateMe(payload);
       setUser(me);
       setEmailPassword("");
-      setProfileMsg({ tone: "success", text: "Profile saved." });
+      setProfileMsg({ tone: "success", text: t("settings.profile.saved") });
     } catch (err) {
-      setProfileMsg({ tone: "error", text: err.message || "It was not possible to save your profile." });
+      setProfileMsg({ tone: "error", text: err.message || t("settings.profile.saveError") });
     } finally {
       setSavingProfile(false);
     }
@@ -98,9 +101,9 @@ export default function ProfilePanel() {
         confirm_password: passwords.confirm,
       });
       setPasswords(EMPTY_PASSWORDS);
-      setPasswordMsg({ tone: "success", text: "Password changed. You were signed out on other devices." });
+      setPasswordMsg({ tone: "success", text: t("settings.profile.passwordChanged") });
     } catch (err) {
-      setPasswordMsg({ tone: "error", text: err.message || "It was not possible to change your password." });
+      setPasswordMsg({ tone: "error", text: err.message || t("settings.profile.passwordError") });
     } finally {
       setSavingPassword(false);
     }
@@ -113,7 +116,7 @@ export default function ProfilePanel() {
     } catch (err) {
       // Without the server's confirmation the session continues: warn instead of pretending it signed out.
       setSigningOut(false);
-      setProfileMsg({ tone: "error", text: err.message || "It was not possible to sign out. Try again." });
+      setProfileMsg({ tone: "error", text: err.message || t("settings.profile.signOutError") });
       return;
     }
     navigate("/login", { replace: true, state: { signedOut: true } });
@@ -123,12 +126,12 @@ export default function ProfilePanel() {
     <>
       <section className="panel" aria-labelledby="settings-profile-title" data-tour="profile">
         <h3 id="settings-profile-title" className="panel-title">
-          Profile
+          {t("settings.tabs.profile")}
         </h3>
         <div className="p-4">
           <form onSubmit={handleSaveProfile} className="grid max-w-xl gap-4" noValidate>
             <div>
-              <Label htmlFor="profile-name">Name</Label>
+              <Label htmlFor="profile-name">{t("settings.fields.name")}</Label>
               <Input
                 id="profile-name"
                 type="text"
@@ -137,10 +140,10 @@ export default function ProfilePanel() {
                 autoComplete="name"
                 onChange={(e) => setName(e.target.value)}
               />
-              <p className="mt-1 text-xs text-ui-text-muted">This is also your owner name on every idea.</p>
+              <p className="mt-1 text-xs text-ui-text-muted">{t("settings.profile.nameHint")}</p>
             </div>
             <div>
-              <Label htmlFor="profile-email">Email</Label>
+              <Label htmlFor="profile-email">{t("settings.fields.email")}</Label>
               <Input
                 id="profile-email"
                 type="email"
@@ -154,26 +157,26 @@ export default function ProfilePanel() {
               <div>
                 <PasswordField
                   id="profile-email-password"
-                  label="Current password"
+                  label={t("settings.fields.currentPassword")}
                   value={emailPassword}
                   onChange={setEmailPassword}
                 />
-                <p className="mt-1 text-xs text-ui-text-muted">To change your email, enter your current password.</p>
+                <p className="mt-1 text-xs text-ui-text-muted">{t("settings.profile.emailPasswordHint")}</p>
               </div>
             )}
             <dl className="grid gap-4 sm:grid-cols-2">
               <div className="min-w-0">
-                <dt className="text-sm font-medium text-ui-text-secondary">Role</dt>
+                <dt className="text-sm font-medium text-ui-text-secondary">{t("settings.fields.role")}</dt>
                 <dd className="mt-1 text-sm text-ui-text-primary">{roleLabel(user.role)}</dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-sm font-medium text-ui-text-secondary">Member since</dt>
+                <dt className="text-sm font-medium text-ui-text-secondary">{t("settings.profile.memberSince")}</dt>
                 <dd className="mt-1 text-sm text-ui-text-primary">{formatMemberSince(user.created_at)}</dd>
               </div>
             </dl>
             <div className="flex flex-wrap items-center gap-3">
               <Button type="submit" variant="primary" size="md" disabled={!canSaveProfile}>
-                {savingProfile ? "Saving..." : "Save"}
+                {savingProfile ? t("common.actions.saving") : t("common.actions.save")}
               </Button>
               {(nameChanged || emailChanged) && !savingProfile && (
                 <Button
@@ -186,7 +189,7 @@ export default function ProfilePanel() {
                     setProfileMsg(null);
                   }}
                 >
-                  Cancel
+                  {t("common.actions.cancel")}
                 </Button>
               )}
             </div>
@@ -195,38 +198,40 @@ export default function ProfilePanel() {
         </div>
       </section>
 
+      <LanguagePanel />
+
       <section className="panel mt-6" aria-labelledby="settings-password-title">
         <h3 id="settings-password-title" className="panel-title">
-          Change password
+          {t("settings.profile.changePassword")}
         </h3>
         <div className="p-4">
           <form onSubmit={handleChangePassword} className="grid max-w-xl gap-4" noValidate>
             <PasswordField
               id="profile-current-password"
-              label="Current password"
+              label={t("settings.fields.currentPassword")}
               value={passwords.current}
               onChange={(value) => setPasswords((p) => ({ ...p, current: value }))}
             />
             <div>
               <PasswordField
                 id="profile-new-password"
-                label="New password"
+                label={t("settings.profile.newPassword")}
                 autoComplete="new-password"
                 value={passwords.next}
                 onChange={(value) => setPasswords((p) => ({ ...p, next: value }))}
               />
-              <p className="mt-1 text-xs text-ui-text-muted">Use at least 12 characters. Don&apos;t use your name or email.</p>
+              <p className="mt-1 text-xs text-ui-text-muted">{t("settings.profile.passwordHint")}</p>
             </div>
             <PasswordField
               id="profile-confirm-password"
-              label="Confirm new password"
+              label={t("settings.profile.confirmPassword")}
               autoComplete="new-password"
               value={passwords.confirm}
               onChange={(value) => setPasswords((p) => ({ ...p, confirm: value }))}
             />
             <div>
               <Button type="submit" variant="primary" size="md" disabled={!canChangePassword}>
-                {savingPassword ? "Changing..." : "Change password"}
+                {savingPassword ? t("settings.profile.changing") : t("settings.profile.changePassword")}
               </Button>
             </div>
           </form>
@@ -236,28 +241,26 @@ export default function ProfilePanel() {
 
       <section className="panel mt-6" aria-labelledby="settings-sessions-title">
         <h3 id="settings-sessions-title" className="panel-title">
-          Your account
+          {t("settings.profile.accountTitle")}
         </h3>
         <div className="p-4">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p className="min-w-0 flex-1 basis-60 text-sm text-ui-text-secondary">
-              Signed in on another computer or phone? Sign out everywhere, including here.
-            </p>
+            <p className="min-w-0 flex-1 basis-60 text-sm text-ui-text-secondary">{t("settings.profile.signOutHint")}</p>
             <Button variant="secondary" size="md" onClick={() => setConfirmSignOut(true)}>
-              Sign out of all devices
+              {t("settings.profile.signOutEverywhere")}
             </Button>
           </div>
           <p className="mt-4 rounded-md border border-ui-border bg-ui-surface-2 p-3 text-sm text-ui-text-secondary">
-            To delete your account, ask an admin.
+            {t("settings.profile.deleteHint")}
           </p>
         </div>
       </section>
 
       <ConfirmDialog
         open={confirmSignOut}
-        title="Sign out of all devices?"
-        message="You will be signed out on every device, including this one. You'll need your password to sign in again."
-        confirmLabel="Sign out of all devices"
+        title={t("settings.profile.signOutConfirmTitle")}
+        message={t("settings.profile.signOutConfirmMessage")}
+        confirmLabel={t("settings.profile.signOutEverywhere")}
         tone="primary"
         busy={signingOut}
         onConfirm={handleSignOutEverywhere}

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import {
   DEADLINE_OPTIONS,
   SORT_OPTIONS,
@@ -11,6 +12,7 @@ const LABEL_CLASS =
   "block text-xs font-semibold uppercase tracking-wide text-ui-text-muted mb-1";
 
 export default function CycleFilterPopover({ filters, onChange, onClose, anchorRef }) {
+  const { t } = useTranslation();
   const panelRef = useRef(null);
 
   useEffect(() => {
@@ -35,12 +37,12 @@ export default function CycleFilterPopover({ filters, onChange, onClose, anchorR
     <Card
       ref={panelRef}
       role="dialog"
-      aria-label="Cycle filters"
+      aria-label={t("cycles.filters.dialog")}
       className="absolute right-0 top-full z-20 mt-2 w-[min(92vw,22rem)] space-y-4 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:top-20 max-sm:mt-0 max-sm:w-auto"
     >
       <div>
         <label htmlFor="cycle-filter-deadline" className={LABEL_CLASS}>
-          Deadline
+          {t("cycles.filters.deadline")}
         </label>
         <select
           id="cycle-filter-deadline"
@@ -50,18 +52,18 @@ export default function CycleFilterPopover({ filters, onChange, onClose, anchorR
         >
           {DEADLINE_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
-              {o.label}
+              {t(o.labelKey)}
             </option>
           ))}
         </select>
       </div>
 
       <div>
-        <span className={LABEL_CLASS}>Period</span>
+        <span className={LABEL_CLASS}>{t("cycles.filters.period")}</span>
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label htmlFor="cycle-filter-from" className="sr-only">
-              From
+              {t("cycles.filters.from")}
             </label>
             <input
               id="cycle-filter-from"
@@ -74,7 +76,7 @@ export default function CycleFilterPopover({ filters, onChange, onClose, anchorR
           </div>
           <div>
             <label htmlFor="cycle-filter-to" className="sr-only">
-              To
+              {t("cycles.filters.to")}
             </label>
             <input
               id="cycle-filter-to"
@@ -87,18 +89,18 @@ export default function CycleFilterPopover({ filters, onChange, onClose, anchorR
           </div>
         </div>
         <p className="mt-1 text-xs text-ui-text-muted">
-          Cycles whose dates overlap this range.
+          {t("cycles.filters.periodHint")}
         </p>
       </div>
 
       <div>
         <label htmlFor="cycle-filter-idea" className={LABEL_CLASS}>
-          Contains idea
+          {t("cycles.filters.idea")}
         </label>
         <input
           id="cycle-filter-idea"
           type="text"
-          placeholder="Idea name in linked plannings..."
+          placeholder={t("cycles.filters.ideaPlaceholder")}
           value={filters.ideaQuery}
           onChange={(e) => onChange("ideaQuery", e.target.value)}
           className={FIELD_CLASS}
@@ -107,7 +109,7 @@ export default function CycleFilterPopover({ filters, onChange, onClose, anchorR
 
       <div>
         <label htmlFor="cycle-filter-sort" className={LABEL_CLASS}>
-          Sort by
+          {t("cycles.filters.sortBy")}
         </label>
         <div className="flex gap-2">
           <select
@@ -118,7 +120,7 @@ export default function CycleFilterPopover({ filters, onChange, onClose, anchorR
           >
             {SORT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {t(o.labelKey)}
               </option>
             ))}
           </select>
@@ -128,9 +130,9 @@ export default function CycleFilterPopover({ filters, onChange, onClose, anchorR
               onChange("sortDir", filters.sortDir === "asc" ? "desc" : "asc")
             }
             aria-label={
-              filters.sortDir === "asc" ? "Ascending order" : "Descending order"
+              filters.sortDir === "asc" ? t("cycles.filters.ascendingLabel") : t("cycles.filters.descendingLabel")
             }
-            title={filters.sortDir === "asc" ? "Ascending" : "Descending"}
+            title={filters.sortDir === "asc" ? t("cycles.filters.ascending") : t("cycles.filters.descending")}
             className="shrink-0 rounded-md border border-ui-border bg-ui-surface px-3 text-sm text-ui-text-secondary hover:bg-ui-surface-2"
           >
             {filters.sortDir === "asc" ? "↑" : "↓"}

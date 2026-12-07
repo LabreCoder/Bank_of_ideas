@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { authApi } from "../services/auth";
 import { setListScope, setUnauthorizedHandler } from "../services/api";
 import { queryClient } from "../queryClient";
+import { applyAccountLanguage } from "../i18n";
 
 // Who is signed in (login phase 1C, docs/accounts-and-login/04-phases-1b-1c-execution-log.md §4.1).
 //
@@ -53,6 +54,13 @@ export function AuthProvider({ children }) {
     setUser(me);
     lastEmail.current = me?.email ?? lastEmail.current;
     setListScope(me?.role === "admin" ? readScope() : "all");
+    // Interface language (docs/translation/01-analysis-plan-and-execution.md §2): the account's
+    // choice wins; an account with no choice yet keeps the language already in use (e.g. the one
+    // picked on the login screen) and saves it. Saving is best effort: a failure changes nothing.
+    if (me) {
+      const toSave = applyAccountLanguage(me.language);
+      if (toSave) authApi.setLanguage(toSave).catch(() => {});
+    }
   }, []);
 
   // Each sign-in/sign-out bumps the generation: a refresh() still in flight

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContext";
 import { STAGE_ORDER } from "../../utils/stage";
 import { StageChip } from "../ui";
@@ -28,25 +29,34 @@ function Swatch({ name, checked, onChange, label, dotTheme }) {
 const PREVIEW_STAGES = STAGE_ORDER.filter((s) => s !== "archived");
 
 export default function ThemePanel() {
+  const { t } = useTranslation();
   const { theme, setTheme, availableThemes, textSize, setTextSize, textSizes } = useTheme();
 
   return (
     <section className="panel" aria-labelledby="settings-appearance-title">
       <h3 id="settings-appearance-title" className="panel-title">
-        Appearance <small>accent color and text size</small>
+        {t("settings.tabs.appearance")} <small>{t("settings.appearance.subtitle")}</small>
       </h3>
 
       <div className="grid gap-6">
-        <p className="text-sm text-ui-text-muted">Light and dark mode: use the sun/moon switch in the top bar.</p>
+        <p className="text-sm text-ui-text-muted">{t("settings.appearance.modeHint")}</p>
 
         <div role="radiogroup" aria-labelledby="settings-theme-heading" data-tour="appearance">
           <h4 id="settings-theme-heading" className="text-[13px] font-medium text-ui-text-primary">
-            Accent color
+            {t("settings.appearance.accentTitle")}
           </h4>
-          <p className="mb-2.5 text-xs text-ui-text-muted">Used across the app.</p>
+          <p className="mb-2.5 text-xs text-ui-text-muted">{t("settings.appearance.accentHint")}</p>
           <div className="flex flex-wrap gap-2">
-            {availableThemes.map((t) => (
-              <Swatch key={t.id} name="theme" checked={theme === t.id} onChange={() => setTheme(t.id)} label={t.label} dotTheme={t.id} />
+            {/* Color and size names are shared with the rest of the app (layout.appearance). */}
+            {availableThemes.map((item) => (
+              <Swatch
+                key={item.id}
+                name="theme"
+                checked={theme === item.id}
+                onChange={() => setTheme(item.id)}
+                label={t(`layout.appearance.themes.${item.id}`, { defaultValue: item.label })}
+                dotTheme={item.id}
+              />
             ))}
           </div>
         </div>
@@ -54,19 +64,25 @@ export default function ThemePanel() {
         {/* Accessibility: enlarges text, spacing and controls across the whole interface. */}
         <div role="radiogroup" aria-labelledby="settings-text-size-heading" className="section-rule">
           <h4 id="settings-text-size-heading" className="text-[13px] font-medium text-ui-text-primary">
-            Text size
+            {t("settings.appearance.textSizeTitle")}
           </h4>
-          <p className="mb-2.5 text-xs text-ui-text-muted">Make text and controls larger across the app.</p>
+          <p className="mb-2.5 text-xs text-ui-text-muted">{t("settings.appearance.textSizeHint")}</p>
           <div className="flex flex-wrap gap-2">
             {textSizes.map((s) => (
-              <Swatch key={s.id} name="text-size" checked={textSize === s.id} onChange={() => setTextSize(s.id)} label={s.label} />
+              <Swatch
+                key={s.id}
+                name="text-size"
+                checked={textSize === s.id}
+                onChange={() => setTextSize(s.id)}
+                label={t(`layout.appearance.textSizes.${s.id}`, { defaultValue: s.label })}
+              />
             ))}
           </div>
         </div>
 
         <div className="section-rule">
-          <h4 className="text-[13px] font-medium text-ui-text-primary">Stage scale preview</h4>
-          <p className="mb-2.5 text-xs text-ui-text-muted">How the accent color looks on the idea stages.</p>
+          <h4 className="text-[13px] font-medium text-ui-text-primary">{t("settings.appearance.previewTitle")}</h4>
+          <p className="mb-2.5 text-xs text-ui-text-muted">{t("settings.appearance.previewHint")}</p>
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
             {PREVIEW_STAGES.map((stage) => (
               <li key={stage}>

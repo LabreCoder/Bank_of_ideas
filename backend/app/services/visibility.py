@@ -16,6 +16,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from i18n import tr
 from models.cycle import Cycle
 from models.idea import Idea
 from models.planning import Planning
@@ -85,14 +86,16 @@ def cycle_clause(user: AppUser, scope: Optional[str] = None):
     return or_(Cycle.owner_user_id == user.id, with_my_plannings)
 
 
-def not_found(entity: str) -> HTTPException:
-    """Item out of reach: 404, same as "doesn't exist" (doesn't confirm that it exists)."""
-    return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{entity} not found")
+def not_found(detail: str) -> HTTPException:
+    """Item out of reach: 404, same as "doesn't exist" (doesn't confirm that it exists).
+    `detail` is the whole message, already translated (e.g. tr("Idea not found")): in Portuguese
+    the words around the item's name change with it, so "{entity} not found" can't be a template."""
+    return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
 
 
 def require_admin(user: AppUser) -> None:
     if not is_admin(user):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can do this.")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=tr("Only admins can do this."))
 
 
 __all__ = [

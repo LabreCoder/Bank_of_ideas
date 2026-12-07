@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { authApi } from "../../services/auth";
 import { Button, Input, Label } from "../../components/ui";
@@ -7,26 +8,28 @@ import { AuthMessage, AuthShell, PasswordField, clearStoredToken, takeTokenFromH
 
 // Accepting an invite (UC-03) and resetting a password (UC-08) follow the same flow:
 // read the token from the fragment → check it (without consuming) → choose the password → sign in.
+// The texts of each purpose are translation keys (i18n/<lang>/auth.js, "token").
 const COPY = {
   invite: {
-    title: "Welcome to Bank of Ideas",
-    subtitle: "Choose a password to finish creating your account.",
-    invalid: "This invitation link is no longer valid. Ask an admin for a new one.",
-    submit: "Create account",
-    busy: "Creating account…",
-    newLabel: "Password",
+    title: "auth.token.invite.title",
+    subtitle: "auth.token.invite.subtitle",
+    invalid: "auth.token.invite.invalid",
+    submit: "auth.token.invite.submit",
+    busy: "auth.token.invite.busy",
+    newLabel: "auth.fields.password",
   },
   reset: {
-    title: "Choose a new password",
-    subtitle: "You'll be signed in after saving it.",
-    invalid: "This reset link is no longer valid. Ask an admin for a new one.",
-    submit: "Save new password",
-    busy: "Saving…",
-    newLabel: "New password",
+    title: "auth.token.reset.title",
+    subtitle: "auth.token.reset.subtitle",
+    invalid: "auth.token.reset.invalid",
+    submit: "auth.token.reset.submit",
+    busy: "auth.token.reset.busy",
+    newLabel: "auth.token.reset.newLabel",
   },
 };
 
 export default function TokenPasswordPage({ purpose }) {
+  const { t } = useTranslation();
   const copy = COPY[purpose];
   const { signedInWith } = useAuth();
   const navigate = useNavigate();
@@ -70,7 +73,7 @@ export default function TokenPasswordPage({ purpose }) {
     e.preventDefault();
     setError(null);
     if (password !== confirm) {
-      setError("Passwords don't match.");
+      setError(t("auth.token.mismatch"));
       return;
     }
     setBusy(true);
@@ -88,7 +91,7 @@ export default function TokenPasswordPage({ purpose }) {
         clearStoredToken(purpose);
         setPhase("invalid");
       }
-      else setError(err.message || "It was not possible to save the password.");
+      else setError(err.message || t("auth.token.saveError"));
     } finally {
       setBusy(false);
     }
@@ -96,9 +99,9 @@ export default function TokenPasswordPage({ purpose }) {
 
   if (phase === "checking") {
     return (
-      <AuthShell title={copy.title}>
+      <AuthShell title={t(copy.title)}>
         <p className="text-sm text-ui-text-muted" role="status">
-          Checking your link…
+          {t("auth.token.checking")}
         </p>
       </AuthShell>
     );
@@ -106,32 +109,32 @@ export default function TokenPasswordPage({ purpose }) {
 
   if (phase === "invalid") {
     return (
-      <AuthShell title={copy.title}>
-        <AuthMessage>{copy.invalid}</AuthMessage>
+      <AuthShell title={t(copy.title)}>
+        <AuthMessage>{t(copy.invalid)}</AuthMessage>
         <Link to="/login" className="text-sm font-medium text-ui-accent hover:text-ui-accent-strong">
-          Go to sign in
+          {t("auth.token.goToSignIn")}
         </Link>
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell title={copy.title} subtitle={copy.subtitle}>
+    <AuthShell title={t(copy.title)} subtitle={t(copy.subtitle)}>
       <AuthMessage>{error}</AuthMessage>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
-          <Label htmlFor="token-email">Email</Label>
+          <Label htmlFor="token-email">{t("auth.fields.email")}</Label>
           <Input id="token-email" type="email" value={account?.email || ""} readOnly autoComplete="username" />
         </div>
         {purpose === "invite" && (
           <div>
-            <Label htmlFor="token-name">Name</Label>
+            <Label htmlFor="token-name">{t("auth.fields.name")}</Label>
             <Input id="token-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           </div>
         )}
         <PasswordField
           id="token-password"
-          label={copy.newLabel}
+          label={t(copy.newLabel)}
           value={password}
           onChange={setPassword}
           autoComplete="new-password"
@@ -139,14 +142,14 @@ export default function TokenPasswordPage({ purpose }) {
         />
         <PasswordField
           id="token-confirm"
-          label="Confirm password"
+          label={t("auth.fields.confirmPassword")}
           value={confirm}
           onChange={setConfirm}
           autoComplete="new-password"
         />
-        <p className="text-xs text-ui-text-muted">Use at least 12 characters. Don't use your name or email.</p>
+        <p className="text-xs text-ui-text-muted">{t("auth.token.rules")}</p>
         <Button type="submit" className="w-full" disabled={busy || !password || !confirm}>
-          {busy ? copy.busy : copy.submit}
+          {t(busy ? copy.busy : copy.submit)}
         </Button>
       </form>
     </AuthShell>

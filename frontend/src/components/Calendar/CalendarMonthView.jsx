@@ -1,4 +1,5 @@
-import { isSameMonth, isToday, localDateToKey, WEEKDAY_LABELS } from "../../utils/calendar";
+import { useTranslation } from "react-i18next";
+import { isSameMonth, isToday, localDateToKey, weekdayInitials, weekdayLabels } from "../../utils/calendar";
 import { formatLongDate } from "../../utils/dateFormat";
 import { StageGlyph } from "../ui";
 import PlanningChip, { planningStage } from "./PlanningChip";
@@ -6,15 +7,17 @@ import PlanningChip, { planningStage } from "./PlanningChip";
 const MAX_CHIPS = 2;
 
 export default function CalendarMonthView({ weeks, anchorDate, dueMap, onDayClick }) {
+  const { t } = useTranslation();
+  const initials = weekdayInitials();
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
   return (
-    <div role="group" aria-label="Month calendar">
+    <div role="group" aria-label={t("dashboard.calendar.monthGroup")}>
       <div className="grid grid-cols-7 border-b border-ui-border" aria-hidden="true">
-        {WEEKDAY_LABELS.map((label) => (
+        {weekdayLabels().map((label, i) => (
           <div key={label} className="py-1 text-center text-[11px] font-medium text-ui-text-muted">
-            <span className="md:hidden">{label.slice(0, 1)}</span>
+            <span className="md:hidden">{initials[i]}</span>
             <span className="hidden md:inline">{label}</span>
           </div>
         ))}
@@ -35,7 +38,7 @@ export default function CalendarMonthView({ weeks, anchorDate, dueMap, onDayClic
               type="button"
               onClick={() => count > 0 && onDayClick(key, dayPlannings)}
               disabled={count === 0}
-              aria-label={`${formatLongDate(date)}, ${count} planning(s)`}
+              aria-label={t("dashboard.calendar.monthDay", { date: formatLongDate(date), count })}
               aria-current={today ? "date" : undefined}
               className={`relative flex h-12 min-w-0 flex-col items-stretch gap-0.5 overflow-hidden border-b border-r border-ui-border p-1 text-left transition-colors md:h-24 md:p-1.5
                 ${today ? "ring-2 ring-inset ring-ui-accent" : ""}
@@ -65,7 +68,7 @@ export default function CalendarMonthView({ weeks, anchorDate, dueMap, onDayClic
                       <PlanningChip key={planning.id} planning={planning} />
                     ))}
                     {count > MAX_CHIPS && (
-                      <span className="num text-[10px] text-ui-text-muted">+{count - MAX_CHIPS} more</span>
+                      <span className="num text-[10px] text-ui-text-muted">{t("dashboard.calendar.more", { extra: count - MAX_CHIPS })}</span>
                     )}
                   </span>
                 </>

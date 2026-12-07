@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button, Input } from "../ui";
 
 // Invite or reset link shown ONCE (UC-02, UC-13): the API
@@ -6,6 +7,7 @@ import { Button, Input } from "../ui";
 // "Copy link" uses the clipboard; without it, it selects the text for the
 // admin to copy by hand.
 export default function OneTimeLink({ link, message, onDone }) {
+  const { t } = useTranslation();
   const inputRef = useRef(null);
   const inputId = useId();
   const [copyState, setCopyState] = useState(null); // "copied" | "manual"
@@ -36,7 +38,7 @@ export default function OneTimeLink({ link, message, onDone }) {
       <p className="[overflow-wrap:anywhere]">{message}</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <label htmlFor={inputId} className="sr-only">
-          Link
+          {t("settings.oneTimeLink.label")}
         </label>
         <Input
           id={inputId}
@@ -49,19 +51,19 @@ export default function OneTimeLink({ link, message, onDone }) {
         />
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" size="md" onClick={handleCopy}>
-            Copy link
+            {t("settings.oneTimeLink.copy")}
           </Button>
           <Button variant="secondary" size="md" onClick={onDone}>
-            Done
+            {t("common.actions.done")}
           </Button>
         </div>
       </div>
       <p className="mt-2 text-xs" aria-live="polite">
         {copyState === "copied"
-          ? "Link copied."
+          ? t("settings.oneTimeLink.copied")
           : copyState === "manual"
-            ? "Couldn't copy automatically. The link is selected: press Ctrl+C (or ⌘C) to copy it."
-            : "This link is shown only once. Copy it before you close this message."}
+            ? t("settings.oneTimeLink.manual")
+            : t("settings.oneTimeLink.once")}
       </p>
     </div>
   );

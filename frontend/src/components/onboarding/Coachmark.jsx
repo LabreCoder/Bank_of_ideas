@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Trans, useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { useOnboarding } from "../../context/OnboardingContext";
 import { TOUR_BY_ID } from "./tours";
@@ -154,6 +155,7 @@ const BALLOON =
   "z-[25] min-w-0 overflow-hidden rounded-lg border-2 border-accent-600 bg-ui-surface text-ui-text-primary shadow-xl outline-none";
 
 function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
+  const { t } = useTranslation();
   const { tour, steps, index, view, onCurrentRoute: onRoute, mode } = onboarding;
   const meta = steps[index];
   const titleId = useId();
@@ -290,7 +292,7 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
   useEffect(() => {
     if (!autoFocus) return;
     if (typingOutside()) {
-      onFocused(step, `${tour.title} tour, step ${index + 1} of ${steps.length}: ${meta.title}`);
+      onFocused(step, t("onboarding.balloon.announce", { tour: tour.title, step: index + 1, total: steps.length, title: meta.title }));
       return;
     }
     balloonRef.current?.focus({ preventScroll: true });
@@ -376,13 +378,13 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
       <div className="bg-accent-600 px-4 pb-2 pt-2.5 text-white">
         <div className="flex items-start justify-between gap-3">
           <p className="num min-w-0 flex-1 text-[11px] font-semibold uppercase tracking-wide [overflow-wrap:anywhere]">
-            Guided tour · {tour.title} · {index + 1} of {steps.length}
+            {t("onboarding.balloon.header", { tour: tour.title, step: index + 1, total: steps.length })}
           </p>
           <button
             type="button"
             onClick={() => onboarding.close()}
-            aria-label="Close the tour"
-            title="Close the tour (resume it from your account menu)"
+            aria-label={t("onboarding.balloon.close")}
+            title={t("onboarding.balloon.closeHint")}
             className="-mr-1 -mt-1 shrink-0 rounded p-1 text-white/80 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <span aria-hidden="true">✕</span>
@@ -391,7 +393,7 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
         <div
           className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/30"
           role="progressbar"
-          aria-label="Tour progress"
+          aria-label={t("onboarding.balloon.progress")}
           aria-valuemin={1}
           aria-valuemax={steps.length}
           aria-valuenow={index + 1}
@@ -407,7 +409,11 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
       <div id={textId}>
         {bridge ? (
           <p className="mt-2 text-sm text-ui-text-secondary">
-            This step is on <span className="font-medium text-ui-text-primary">{view.page}</span>.
+            <Trans
+              i18nKey="onboarding.balloon.bridge"
+              values={{ page: view.page }}
+              components={{ page: <span className="font-medium text-ui-text-primary" /> }}
+            />
           </p>
         ) : (
           <>
@@ -426,25 +432,25 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {bridge && (
           <Button size="sm" onClick={() => onboarding.goToCurrent()}>
-            Go there
+            {t("onboarding.balloon.goThere")}
           </Button>
         )}
         <Button size="sm" variant="ghost" onClick={() => onboarding.back()} disabled={isFirst}>
-          Back
+          {t("common.actions.back")}
         </Button>
         <Button
           size="sm"
           variant={bridge || waitsForAction ? "secondary" : "primary"}
           onClick={() => onboarding.next()}
         >
-          {waitsForAction ? "Skip this step" : isLast ? "Finish" : "Next"}
+          {waitsForAction ? t("onboarding.balloon.skipStep") : isLast ? t("onboarding.balloon.finish") : t("common.actions.next")}
         </Button>
         {/* Jump to any step (forward or back by more than one). */}
         <label htmlFor={pickerId} className="sr-only">
-          Go to step
+          {t("onboarding.balloon.goToStep")}
         </label>
         <span id={`${pickerId}-hint`} className="sr-only">
-          Choose a step and press Enter.
+          {t("onboarding.balloon.goToStepHint")}
         </span>
         <select
           id={pickerId}
@@ -468,11 +474,13 @@ function CoachmarkBody({ step, onboarding, autoFocus, onFocused }) {
   );
 }
 
-// "Platform tour" -> "Platform" (so the sentences don't say "tour tour").
-const tourName = (t) => t.title.replace(/ tour$/i, "");
+// "Platform tour" -> "Platform" (so the sentences don't say "tour tour"). A title that starts
+// with the word, as in Portuguese ("Tour da plataforma"), loses it too: "o tour da plataforma".
+const tourName = (tour) => tour.title.replace(/ tour$/i, "").replace(/^tour\s+/i, "");
 
 // After the last step: "You finished the Ideas tour" and the next tour of the flow.
 function EndCard({ tour, onboarding, autoFocus, onFocused }) {
+  const { t } = useTranslation();
   const ref = useRef(null);
   const titleId = useId();
   const textId = useId();
@@ -506,25 +514,25 @@ function EndCard({ tour, onboarding, autoFocus, onFocused }) {
       className={`${BALLOON} ${isMobile ? MOBILE_SHEET : CORNER}`}
     >
       <p className="bg-accent-600 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-white">
-        Guided tour · Complete
+        {t("onboarding.end.header")}
       </p>
       <div className="px-4 pb-4 pt-3">
       <h2 id={titleId} className="text-sm font-semibold [overflow-wrap:anywhere]">
-        You finished the {tourName(tour)} tour
+        {t("onboarding.end.title", { name: tourName(tour) })}
       </h2>
       <p id={textId} className="mt-1.5 text-sm text-ui-text-secondary">
         {hasNext
-          ? `Next in the flow: ${next.title}. ${next.description}`
-          : "You have seen every area. All the tours stay in your account menu and in Settings → Tours."}
+          ? t("onboarding.end.next", { title: next.title, description: next.description })
+          : t("onboarding.end.allSeen")}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {hasNext && (
           <Button size="sm" onClick={() => onboarding.start(next.id)}>
-            Start the {tourName(next)} tour
+            {t("onboarding.end.startNext", { name: tourName(next) })}
           </Button>
         )}
         <Button size="sm" variant={hasNext ? "ghost" : "primary"} onClick={() => onboarding.dismissEnd()}>
-          Done
+          {t("common.actions.done")}
         </Button>
       </div>
       </div>

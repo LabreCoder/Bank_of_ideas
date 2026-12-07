@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import OneTimeLink from "./OneTimeLink";
 import SecurityLog from "./SecurityLog";
 import { useAuth } from "../../context/AuthContext";
 import { usersApi } from "../../services/users";
 import { useList, useListsStatus } from "../../services/queries";
+import { accountStatusLabel } from "../../utils/labels";
 import { Badge, Button, Input, Label, Select } from "../ui";
 import { ACCOUNT_STATUS_TONES, formatDateTime, roleLabel } from "./accountFormat";
 
@@ -15,55 +17,57 @@ import { ACCOUNT_STATUS_TONES, formatDateTime, roleLabel } from "./accountFormat
 
 const EMPTY_INVITE = { email: "", role: "member", ownerMode: "new", ownerName: "", ownerId: "" };
 
-const INVITE_LINK_DAYS = "It works once and expires in 3 days.";
-const RESET_LINK_HOURS = "It works once and expires in 24 hours.";
-
-function displayName(user) {
-  return user?.name || user?.email || "this user";
+function displayName(user, t) {
+  return user?.name || user?.email || t("settings.users.thisUser");
 }
 
-function ownerOptionLabel(owner) {
-  const ideas = owner.idea_count === 1 ? "1 idea" : `${owner.idea_count ?? 0} ideas`;
-  return `${owner.name} · ${ideas}`;
+function ownerOptionLabel(owner, t) {
+  return `${owner.name} · ${t("settings.items.ideaCount", { count: owner.idea_count ?? 0 })}`;
+}
+
+// Message above a link shown once: kind "invite" (3 days) or "reset" (24 hours).
+function linkMessage(kind, user, t) {
+  const key = kind === "reset" ? "settings.users.resetLinkMessage" : "settings.users.inviteLinkMessage";
+  return t(key, { name: displayName(user, t) });
 }
 
 // Confirmation texts (UC-12, UC-13, UC-20).
-function confirmConfig(kind, user) {
-  const name = displayName(user);
+function confirmConfig(kind, user, t) {
+  const name = displayName(user, t);
   switch (kind) {
     case "reset":
       return {
-        title: "Create reset link?",
-        message: `Anyone with this link can set a new password for ${name}. Send it only to them.`,
-        confirmLabel: "Create reset link",
+        title: t("settings.users.confirm.resetTitle"),
+        message: t("settings.users.confirm.resetMessage", { name }),
+        confirmLabel: t("settings.users.actions.reset"),
         tone: "primary",
       };
     case "invite-link":
       return {
-        title: "Create new invitation link?",
-        message: `The previous invitation link for ${name} stops working. The new one works once and expires in 3 days.`,
-        confirmLabel: "Create new invitation link",
+        title: t("settings.users.confirm.inviteLinkTitle"),
+        message: t("settings.users.confirm.inviteLinkMessage", { name }),
+        confirmLabel: t("settings.users.actions.inviteLink"),
         tone: "primary",
       };
     case "deactivate":
       return {
-        title: "Deactivate this account?",
-        message: `Deactivate ${name}? They will be signed out and won't be able to sign in. Their ideas, plannings and cycles stay as they are.`,
-        confirmLabel: "Deactivate",
+        title: t("settings.users.confirm.deactivateTitle"),
+        message: t("settings.users.confirm.deactivateMessage", { name }),
+        confirmLabel: t("settings.users.actions.deactivate"),
         tone: "danger",
       };
     case "delete":
       return {
-        title: "Delete this account?",
-        message: `${name}'s account will be deleted. Their owner stays, without an account. Accounts that still have ideas or cycles can't be deleted: deactivate or anonymize them instead. This can't be undone.`,
-        confirmLabel: "Delete account",
+        title: t("settings.users.confirm.deleteTitle"),
+        message: t("settings.users.confirm.deleteMessage", { name }),
+        confirmLabel: t("settings.users.confirm.deleteConfirm"),
         tone: "danger",
       };
     case "anonymize":
       return {
-        title: "Anonymize this person?",
-        message: `Anonymize ${name}? Their account, sessions and email are removed and their name becomes "Former user #${user.owner_id}". Ideas, plannings and cycles are kept. This can't be undone.`,
-        confirmLabel: "Anonymize",
+        title: t("settings.users.confirm.anonymizeTitle"),
+        message: t("settings.users.confirm.anonymizeMessage", { name, id: user.owner_id }),
+        confirmLabel: t("settings.users.actions.anonymize"),
         tone: "danger",
       };
     default:
@@ -72,6 +76,7 @@ function confirmConfig(kind, user) {
 }
 
 export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
+  const { t } = useTranslation();
   const { user: me, refresh } = useAuth();
 
   // Cached lists (services/queries.js). Every action here already marks the lists
@@ -81,7 +86,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
   const [owners, , ownersQuery] = useList("owner");
   const { loading, loadError: error, refetch: refetchLists } = useListsStatus(
     [usersQuery, ownersQuery],
-    "It was not possible to load the users."
+    t("settings.users.loadError")
   );
 
   // Convite
@@ -90,7 +95,8 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
   const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState(null);
 
-  // Link shown once: { where: "invite" | userId, link, message }
+  // Link shown once: { where: "invite" | userId, link, kind: "invite" | "reset", user }
+  // (the message is written when shown, so it follows the language).
   const [revealed, setRevealed] = useState(null);
 
   // Editing and per-row actions
@@ -144,16 +150,12 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
           a.email.toLowerCase().localeCompare(b.email.toLowerCase())
         )
       );
-      setRevealed({
-        where: "invite",
-        link,
-        message: `Send this link to ${displayName(user)}. ${INVITE_LINK_DAYS}`,
-      });
+      setRevealed({ where: "invite", link, kind: "invite", user });
       setInviteDraft(EMPTY_INVITE);
       setInviteOpen(false);
       reloadOwners();
     } catch (err) {
-      setInviteError(err.message || "It was not possible to invite this user.");
+      setInviteError(err.message || t("settings.users.inviteError"));
     } finally {
       setInviting(false);
     }
@@ -197,7 +199,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
       reloadOwners();
       if (isSelf) refresh().catch(() => {});
     } catch (err) {
-      setRowError({ id: user.id, message: err.message || "It was not possible to save this user." });
+      setRowError({ id: user.id, message: err.message || t("settings.users.saveError") });
     } finally {
       setSavingEdit(false);
     }
@@ -212,12 +214,12 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
       switch (kind) {
         case "reset": {
           const { link } = await usersApi.resetLink(user.id);
-          setRevealed({ where: user.id, link, message: `Send this link only to ${displayName(user)}. ${RESET_LINK_HOURS}` });
+          setRevealed({ where: user.id, link, kind: "reset", user });
           break;
         }
         case "invite-link": {
           const { link } = await usersApi.inviteLink(user.id);
-          setRevealed({ where: user.id, link, message: `Send this link to ${displayName(user)}. ${INVITE_LINK_DAYS}` });
+          setRevealed({ where: user.id, link, kind: "invite", user });
           await loadAll();
           break;
         }
@@ -244,7 +246,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
           break;
       }
     } catch (err) {
-      setRowError({ id: user.id, message: err.message || "It was not possible to complete this action." });
+      setRowError({ id: user.id, message: err.message || t("settings.users.actionError") });
     } finally {
       setBusyId(null);
     }
@@ -258,7 +260,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
     setPending(null);
   };
 
-  const pendingConfig = pending ? confirmConfig(pending.kind, pending.user) : null;
+  const pendingConfig = pending ? confirmConfig(pending.kind, pending.user, t) : null;
 
   // ------------------------------------------------------------------- render
 
@@ -272,28 +274,29 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
       setRowError(null);
       setPending({ kind, user });
     };
+    // [id, label, onClick, shown]
     const actions = [
-      ["Edit", () => startEditing(user), true],
-      ["Create reset link", () => ask("reset"), !isSelf && !invited && !deactivated],
-      ["Create new invitation link", () => ask("invite-link"), invited],
-      ["Unlock", () => runAction("unlock", user), status === "Locked"],
-      ["Deactivate", () => ask("deactivate"), !isSelf && !deactivated],
-      ["Reactivate", () => runAction("reactivate", user), deactivated],
-      ["Delete", () => ask("delete"), !isSelf],
-      ["Anonymize", () => ask("anonymize"), !isSelf],
+      ["edit", t("common.actions.edit"), () => startEditing(user), true],
+      ["reset", t("settings.users.actions.reset"), () => ask("reset"), !isSelf && !invited && !deactivated],
+      ["invite-link", t("settings.users.actions.inviteLink"), () => ask("invite-link"), invited],
+      ["unlock", t("settings.users.actions.unlock"), () => runAction("unlock", user), status === "Locked"],
+      ["deactivate", t("settings.users.actions.deactivate"), () => ask("deactivate"), !isSelf && !deactivated],
+      ["reactivate", t("settings.users.actions.reactivate"), () => runAction("reactivate", user), deactivated],
+      ["delete", t("common.actions.delete"), () => ask("delete"), !isSelf],
+      ["anonymize", t("settings.users.actions.anonymize"), () => ask("anonymize"), !isSelf],
     ];
     return (
       <div className="mt-2 flex flex-wrap gap-1.5">
         {actions
-          .filter(([, , shown]) => shown)
-          .map(([label, onClick]) => (
+          .filter(([, , , shown]) => shown)
+          .map(([id, label, onClick]) => (
             <Button
-              key={label}
+              key={id}
               variant="secondary"
               size="xs"
               onClick={onClick}
               disabled={busy}
-              aria-label={`${label} — ${displayName(user)}`}
+              aria-label={t("settings.users.actionFor", { action: label, name: displayName(user, t) })}
             >
               {label}
             </Button>
@@ -321,7 +324,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
       >
         <div className="min-w-0">
           <Label htmlFor={`user-name-${user.id}`} size="sm">
-            Name
+            {t("settings.fields.name")}
           </Label>
           <Input
             id={`user-name-${user.id}`}
@@ -335,7 +338,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
         </div>
         <div className="min-w-0">
           <Label htmlFor={`user-email-${user.id}`} size="sm">
-            Email
+            {t("settings.fields.email")}
           </Label>
           <Input
             id={`user-email-${user.id}`}
@@ -350,7 +353,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
         </div>
         <div className="min-w-0">
           <Label htmlFor={`user-role-${user.id}`} size="sm">
-            Role
+            {t("settings.fields.role")}
           </Label>
           <Select
             id={`user-role-${user.id}`}
@@ -360,13 +363,13 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
             aria-describedby={isSelf ? `user-self-note-${user.id}` : undefined}
             onChange={(e) => setEditDraft((d) => ({ ...d, role: e.target.value }))}
           >
-            <option value="member">Member</option>
-            <option value="admin">Admin</option>
+            <option value="member">{roleLabel("member")}</option>
+            <option value="admin">{roleLabel("admin")}</option>
           </Select>
         </div>
         <div className="min-w-0">
           <Label htmlFor={`user-owner-${user.id}`} size="sm">
-            Linked owner
+            {t("settings.users.linkedOwner")}
           </Label>
           <Select
             id={`user-owner-${user.id}`}
@@ -377,29 +380,30 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
               setEditDraft((d) => ({ ...d, ownerId: e.target.value, name: owner ? owner.name : d.name }));
             }}
           >
-            {currentOwnerMissing && <option value={String(user.owner_id)}>{user.name || "Current owner"} (current)</option>}
+            {currentOwnerMissing && (
+              <option value={String(user.owner_id)}>
+                {t("settings.users.currentOption", { name: user.name || t("settings.users.currentOwner") })}
+              </option>
+            )}
             {ownerChoices.map((o) => (
               <option key={o.id} value={String(o.id)}>
-                {o.id === user.owner_id ? `${o.name} (current)` : ownerOptionLabel(o)}
+                {o.id === user.owner_id ? t("settings.users.currentOption", { name: o.name }) : ownerOptionLabel(o, t)}
               </option>
             ))}
           </Select>
         </div>
-        <p className="text-xs text-ui-text-muted sm:col-span-2">
-          The name is the linked owner&apos;s name, so it changes on every idea. &quot;Linked owner&quot; lists only owners
-          without an account; the previous owner stays, without an account.
-        </p>
+        <p className="text-xs text-ui-text-muted sm:col-span-2">{t("settings.users.editHint")}</p>
         {isSelf && (
           <p id={`user-self-note-${user.id}`} className="text-xs text-ui-text-muted sm:col-span-2">
-            Change your own email in Profile, with your current password. To change your own role, ask another admin.
+            {t("settings.users.editSelfNote")}
           </p>
         )}
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <Button type="submit" variant="primary" size="xs" disabled={!canSave}>
-            {savingEdit ? "Saving..." : "Save"}
+            {savingEdit ? t("common.actions.saving") : t("common.actions.save")}
           </Button>
           <Button variant="muted" size="xs" onClick={cancelEditing} disabled={savingEdit}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
         </div>
       </form>
@@ -408,11 +412,19 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
 
   const COLS = "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_5rem_9rem_10rem] lg:items-start lg:gap-3";
 
+  const renderLink = () => (
+    <OneTimeLink
+      link={revealed.link}
+      message={linkMessage(revealed.kind, revealed.user, t)}
+      onDone={() => setRevealed(null)}
+    />
+  );
+
   return (
     <>
       <section className="panel" aria-labelledby="settings-users-title" data-tour="users">
         <h3 id="settings-users-title" className="panel-title">
-          Users <small className="num">{users.length}</small>
+          {t("settings.tabs.users")} <small className="num">{users.length}</small>
         </h3>
 
         <div className="p-4">
@@ -426,7 +438,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
                 setInviteOpen(true);
               }}
             >
-              + Invite user
+              {t("settings.users.inviteButton")}
             </Button>
           )}
 
@@ -438,10 +450,10 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
               noValidate
             >
               <h4 id="invite-user-title" className="text-sm font-semibold text-ui-text-primary sm:col-span-2">
-                Invite user
+                {t("settings.users.inviteTitle")}
               </h4>
               <div className="min-w-0">
-                <Label htmlFor="invite-email">Email</Label>
+                <Label htmlFor="invite-email">{t("settings.fields.email")}</Label>
                 <Input
                   id="invite-email"
                   type="email"
@@ -453,18 +465,18 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
                 />
               </div>
               <div className="min-w-0">
-                <Label htmlFor="invite-role">Role</Label>
+                <Label htmlFor="invite-role">{t("settings.fields.role")}</Label>
                 <Select
                   id="invite-role"
                   value={inviteDraft.role}
                   onChange={(e) => setInviteDraft((d) => ({ ...d, role: e.target.value }))}
                 >
-                  <option value="member">Member</option>
-                  <option value="admin">Admin</option>
+                  <option value="member">{roleLabel("member")}</option>
+                  <option value="admin">{roleLabel("admin")}</option>
                 </Select>
               </div>
               <fieldset className="min-w-0 sm:col-span-2">
-                <legend className="mb-1 block text-sm font-medium text-ui-text-secondary">Owner</legend>
+                <legend className="mb-1 block text-sm font-medium text-ui-text-secondary">{t("settings.fields.owner")}</legend>
                 <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ui-text-primary">
                   <label className="inline-flex items-center gap-2">
                     <input
@@ -474,7 +486,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
                       checked={inviteDraft.ownerMode === "new"}
                       onChange={() => setInviteDraft((d) => ({ ...d, ownerMode: "new" }))}
                     />
-                    Create a new owner
+                    {t("settings.users.newOwner")}
                   </label>
                   <label className="inline-flex items-center gap-2">
                     <input
@@ -485,14 +497,14 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
                       disabled={freeOwners.length === 0}
                       onChange={() => setInviteDraft((d) => ({ ...d, ownerMode: "existing" }))}
                     />
-                    Use an existing owner
+                    {t("settings.users.existingOwner")}
                   </label>
                 </div>
                 <div className="mt-2">
                   {inviteDraft.ownerMode === "new" ? (
                     <>
                       <Label htmlFor="invite-owner-name" size="sm">
-                        Name
+                        {t("settings.fields.name")}
                       </Label>
                       <Input
                         id="invite-owner-name"
@@ -505,17 +517,17 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
                   ) : (
                     <>
                       <Label htmlFor="invite-owner-id" size="sm">
-                        Owner without an account
+                        {t("settings.users.ownerWithoutAccount")}
                       </Label>
                       <Select
                         id="invite-owner-id"
                         value={inviteDraft.ownerId}
                         onChange={(e) => setInviteDraft((d) => ({ ...d, ownerId: e.target.value }))}
                       >
-                        <option value="">Choose an owner...</option>
+                        <option value="">{t("settings.users.chooseOwner")}</option>
                         {freeOwners.map((o) => (
                           <option key={o.id} value={String(o.id)}>
-                            {ownerOptionLabel(o)}
+                            {ownerOptionLabel(o, t)}
                           </option>
                         ))}
                       </Select>
@@ -523,9 +535,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
                   )}
                 </div>
                 <p className="mt-1 text-xs text-ui-text-muted">
-                  {freeOwners.length === 0
-                    ? "Every owner already has an account, so the invitation creates a new owner."
-                    : "Only owners without an account can be linked. The person sees every idea where they are the owner."}
+                  {freeOwners.length === 0 ? t("settings.users.allOwnersHaveAccount") : t("settings.users.linkHint")}
                 </p>
               </fieldset>
               {inviteError && (
@@ -535,7 +545,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
               )}
               <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <Button type="submit" variant="primary" size="md" disabled={!canInvite}>
-                  {inviting ? "Inviting..." : "Invite user"}
+                  {inviting ? t("settings.users.inviting") : t("settings.users.inviteTitle")}
                 </Button>
                 <Button
                   variant="secondary"
@@ -547,17 +557,13 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
                   }}
                   disabled={inviting}
                 >
-                  Cancel
+                  {t("common.actions.cancel")}
                 </Button>
               </div>
             </form>
           )}
 
-          {revealed?.where === "invite" && (
-            <div className="mt-3 max-w-2xl">
-              <OneTimeLink link={revealed.link} message={revealed.message} onDone={() => setRevealed(null)} />
-            </div>
-          )}
+          {revealed?.where === "invite" && <div className="mt-3 max-w-2xl">{renderLink()}</div>}
 
           {error && (
             <p role="alert" className="mt-3 text-sm text-status-red-fg">
@@ -566,20 +572,20 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
           )}
 
           {loading ? (
-            <p className="mt-4 text-sm text-ui-text-muted">Loading users...</p>
+            <p className="mt-4 text-sm text-ui-text-muted">{t("settings.users.loading")}</p>
           ) : users.length === 0 ? (
-            <p className="mt-4 text-sm text-ui-text-muted">No users yet.</p>
+            <p className="mt-4 text-sm text-ui-text-muted">{t("settings.users.empty")}</p>
           ) : (
             <div className="mt-4">
               <div
                 aria-hidden="true"
                 className={`hidden border-b border-ui-border pb-2 text-xs font-medium uppercase tracking-wide text-ui-text-muted ${COLS}`}
               >
-                <span>Name</span>
-                <span>Email</span>
-                <span>Role</span>
-                <span>Status</span>
-                <span>Last sign-in</span>
+                <span>{t("settings.fields.name")}</span>
+                <span>{t("settings.fields.email")}</span>
+                <span>{t("settings.fields.role")}</span>
+                <span>{t("settings.users.status")}</span>
+                <span>{t("settings.users.lastSignIn")}</span>
               </div>
               <ul className="divide-y divide-ui-border">
                 {users.map((u) => {
@@ -589,24 +595,24 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
                       <div className={`min-w-0 ${COLS}`}>
                         <p className="min-w-0 text-sm font-medium text-ui-text-primary [overflow-wrap:anywhere]">
                           {u.name || "—"}
-                          {isSelf && <span className="ml-1.5 text-xs font-normal text-ui-text-muted">(you)</span>}
+                          {isSelf && <span className="ml-1.5 text-xs font-normal text-ui-text-muted">{t("settings.users.you")}</span>}
                         </p>
                         <p className="min-w-0 text-sm text-ui-text-secondary [overflow-wrap:anywhere]">
-                          <span className="sr-only">Email: </span>
+                          <span className="sr-only">{t("settings.users.cell.email")} </span>
                           {u.email}
                         </p>
                         <p className="mt-1 text-sm text-ui-text-secondary lg:mt-0">
-                          <span className="text-ui-text-muted lg:sr-only">Role: </span>
+                          <span className="text-ui-text-muted lg:sr-only">{t("settings.users.cell.role")} </span>
                           {roleLabel(u.role)}
                         </p>
                         <p className="mt-1 text-sm lg:mt-0">
-                          <span className="text-ui-text-muted lg:sr-only">Status: </span>
+                          <span className="text-ui-text-muted lg:sr-only">{t("settings.users.cell.status")} </span>
                           <Badge toneClass={ACCOUNT_STATUS_TONES[u.status]} className="whitespace-nowrap">
-                            {u.status}
+                            {accountStatusLabel(u.status)}
                           </Badge>
                         </p>
                         <p className="mt-1 text-sm text-ui-text-secondary lg:mt-0">
-                          <span className="text-ui-text-muted lg:sr-only">Last sign-in: </span>
+                          <span className="text-ui-text-muted lg:sr-only">{t("settings.users.cell.lastSignIn")} </span>
                           {formatDateTime(u.last_login_at)}
                         </p>
                       </div>
@@ -614,10 +620,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
                       {editingId === u.id ? renderEditForm(u) : renderActions(u)}
 
                       {isSelf && editingId !== u.id && (
-                        <p className="mt-2 text-xs text-ui-text-muted">
-                          This is your account. You can&apos;t change your own role or deactivate, delete or anonymize
-                          yourself here. Ask another admin.
-                        </p>
+                        <p className="mt-2 text-xs text-ui-text-muted">{t("settings.users.selfNote")}</p>
                       )}
 
                       {rowError?.id === u.id && (
@@ -626,11 +629,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
                         </p>
                       )}
 
-                      {revealed?.where === u.id && (
-                        <div className="mt-3 max-w-2xl">
-                          <OneTimeLink link={revealed.link} message={revealed.message} onDone={() => setRevealed(null)} />
-                        </div>
-                      )}
+                      {revealed?.where === u.id && <div className="mt-3 max-w-2xl">{renderLink()}</div>}
                     </li>
                   );
                 })}
