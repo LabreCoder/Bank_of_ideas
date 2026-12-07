@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import CycleFilterPopover from "./CycleFilterPopover";
 import FilterBar from "../../Filters/FilterBar";
 import { FILTER_BUTTON_CLASS } from "../../Filters/filterStyles";
@@ -9,15 +10,16 @@ import {
   SORT_OPTIONS,
   countActiveFilters,
 } from "../../../utils/cycleFilters";
+import { cycleStatusLabel } from "../../../utils/labels";
 
-function buildChips(filters, onChange) {
+function buildChips(t, filters, onChange) {
   const chips = [];
 
   if (filters.deadline) {
     const option = DEADLINE_OPTIONS.find((o) => o.value === filters.deadline);
     chips.push({
       key: "deadline",
-      label: option?.label ?? filters.deadline,
+      label: option ? t(option.labelKey) : filters.deadline,
       onRemove: () => onChange("deadline", ""),
     });
   }
@@ -36,7 +38,7 @@ function buildChips(filters, onChange) {
   if (filters.ideaQuery.trim()) {
     chips.push({
       key: "idea",
-      label: `Idea: ${filters.ideaQuery.trim()}`,
+      label: t("cycles.filters.chipIdea", { query: filters.ideaQuery.trim() }),
       onRemove: () => onChange("ideaQuery", ""),
     });
   }
@@ -48,7 +50,10 @@ function buildChips(filters, onChange) {
     const option = SORT_OPTIONS.find((o) => o.value === filters.sortBy);
     chips.push({
       key: "sort",
-      label: `Sort: ${option?.label ?? filters.sortBy} ${filters.sortDir === "desc" ? "\u2193" : "\u2191"}`,
+      label: t("cycles.filters.chipSort", {
+        field: option ? t(option.labelKey) : filters.sortBy,
+        arrow: filters.sortDir === "desc" ? "\u2193" : "\u2191",
+      }),
       onRemove: () => {
         onChange("sortBy", DEFAULT_CYCLE_FILTERS.sortBy);
         onChange("sortDir", DEFAULT_CYCLE_FILTERS.sortDir);
@@ -60,6 +65,7 @@ function buildChips(filters, onChange) {
 }
 
 export default function CycleFilterBar({ cycles, filters, onChange, onReset }) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef(null);
   const closePopover = useCallback(() => setIsOpen(false), []);
@@ -69,10 +75,10 @@ export default function CycleFilterBar({ cycles, filters, onChange, onReset }) {
   const popoverCount = activeCount - (filters.search.trim() ? 1 : 0);
 
   const tabItems = [
-    { value: "All", label: "All", count: cycles.length },
+    { value: "All", label: t("cycles.filters.all"), count: cycles.length },
     ...CYCLE_STATUSES.map((status) => ({
       value: status,
-      label: status,
+      label: cycleStatusLabel(status),
       count: cycles.filter((c) => c.status === status).length,
     })),
   ];
@@ -87,9 +93,9 @@ export default function CycleFilterBar({ cycles, filters, onChange, onReset }) {
       search={{
         value: filters.search,
         onChange: (value) => onChange("search", value),
-        placeholder: "Search cycles...",
+        placeholder: t("cycles.filters.search"),
       }}
-      chips={buildChips(filters, onChange)}
+      chips={buildChips(t, filters, onChange)}
       activeCount={activeCount}
       onClear={onReset}
     >
@@ -102,7 +108,7 @@ export default function CycleFilterBar({ cycles, filters, onChange, onReset }) {
           onClick={() => setIsOpen((open) => !open)}
           className={FILTER_BUTTON_CLASS}
         >
-          Filters
+          {t("cycles.filters.button")}
           {popoverCount > 0 && (
             <span className="rounded-full bg-accent-600 px-1.5 text-xs text-white">
               {popoverCount}

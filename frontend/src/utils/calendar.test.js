@@ -38,16 +38,31 @@ test("day and week views are unchanged", () => {
 });
 
 // D05 — period labels go through the central utility (single locale).
-import { getPeriodLabel, WEEKDAY_LABELS, MONTH_LABELS } from "./calendar.js";
-import { APP_LOCALE, formatShortDate, NO_DUE_DATE_LABEL } from "./dateFormat.js";
+import { getPeriodLabel, weekdayLabels, monthLabels } from "./calendar.js";
+import { appLocale, formatShortDate, noDueDateLabel } from "./dateFormat.js";
+import { setAppLocale } from "../i18n/runtime.js";
 
-test("date labels come from dateFormat (APP_LOCALE)", () => {
-  assert.equal(APP_LOCALE, "en-US");
+test("date labels come from dateFormat (interface locale, English by default)", () => {
+  assert.equal(appLocale(), "en-US");
   assert.equal(getPeriodLabel(new Date(2026, 0, 31), "month"), "January 2026");
   assert.equal(getPeriodLabel(new Date(2026, 0, 31), "day"), "January 31, 2026");
   assert.equal(getPeriodLabel(new Date(2026, 0, 31), "week"), "Jan 25 - Jan 31, 2026");
-  assert.deepEqual(WEEKDAY_LABELS, ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
-  assert.equal(MONTH_LABELS[11], "December");
+  assert.deepEqual(weekdayLabels(), ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+  assert.equal(monthLabels()[11], "December");
   assert.equal(formatShortDate("2026-07-12"), "Jul 12"); // before: raw "(2026-07-12)" in the checklist
-  assert.equal(formatShortDate(null), NO_DUE_DATE_LABEL);
+  assert.equal(formatShortDate(null), noDueDateLabel());
+  assert.equal(noDueDateLabel(), "No due date");
+});
+
+// Translation: the same helpers follow the interface language.
+test("date labels follow the interface locale (pt-BR)", () => {
+  setAppLocale("pt-BR");
+  try {
+    assert.equal(appLocale(), "pt-BR");
+    assert.equal(monthLabels()[11], "dezembro");
+    assert.equal(weekdayLabels()[1], "seg.");
+    assert.equal(getPeriodLabel(new Date(2026, 0, 31), "month"), "janeiro de 2026");
+  } finally {
+    setAppLocale("en");
+  }
 });

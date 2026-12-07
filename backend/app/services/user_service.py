@@ -13,10 +13,12 @@ import auth_config as cfg
 from models.cycle import Cycle
 from models.idea import Idea
 from models.owner import Owner
+from i18n import tr
 from models.user import AppUser, AuthEvent, AuthToken
 from services import auth_service as auth
 from services import security
 
+# English msgids, translated by tr() where raised (the CLI shows them in English).
 MSG_EMAIL_EXISTS = "An account with this email already exists."
 MSG_EMAIL_DEACTIVATED = "This email belongs to a deactivated account. Reactivate it instead."
 MSG_EMAIL_IN_USE = "This email is already in use."
@@ -44,14 +46,14 @@ def _validate_email(email: str) -> str:
     email_n = security.normalize_email(email)
     local, _, domain = email_n.partition("@")
     if not local or "." not in domain or " " in email_n or len(email_n) > 254:
-        raise _err(status.HTTP_422_UNPROCESSABLE_CONTENT, MSG_INVALID_EMAIL)
+        raise _err(status.HTTP_422_UNPROCESSABLE_CONTENT, tr(MSG_INVALID_EMAIL))
     return email_n
 
 
 def get_user(db: Session, user_id: int) -> AppUser:
     user = db.get(AppUser, user_id)
     if user is None:
-        raise _err(status.HTTP_404_NOT_FOUND, MSG_USER_NOT_FOUND)
+        raise _err(status.HTTP_404_NOT_FOUND, tr(MSG_USER_NOT_FOUND))
     return user
 
 
@@ -116,12 +118,12 @@ def _ensure_not_last_admin(db: Session, user: AppUser) -> None:
         return
     admins = _lock_admins(db)
     if len([a for a in admins if a.id != user.id]) == 0:
-        raise _err(status.HTTP_409_CONFLICT, MSG_LAST_ADMIN)
+        raise _err(status.HTTP_409_CONFLICT, tr(MSG_LAST_ADMIN))
 
 
 def _ensure_not_self(actor: AppUser, target: AppUser) -> None:
     if actor.id == target.id:
-        raise _err(status.HTTP_409_CONFLICT, MSG_SELF)
+        raise _err(status.HTTP_409_CONFLICT, tr(MSG_SELF))
 
 
 # ---------------------------------------------------------- account owner
@@ -138,13 +140,13 @@ def _resolve_owner(db: Session, owner_id: Optional[int], owner_name: Optional[st
     if owner_id is not None:
         owner = db.get(Owner, owner_id)
         if owner is None:
-            raise _err(status.HTTP_404_NOT_FOUND, "Owner not found")
+            raise _err(status.HTTP_404_NOT_FOUND, tr("Owner not found"))
         if _owner_has_account(db, owner_id):
-            raise _err(status.HTTP_409_CONFLICT, MSG_OWNER_TAKEN)
+            raise _err(status.HTTP_409_CONFLICT, tr(MSG_OWNER_TAKEN))
         return owner
     name = (owner_name or "").strip()
     if not name:
-        raise _err(status.HTTP_422_UNPROCESSABLE_CONTENT, MSG_NAME_REQUIRED)
+        raise _err(status.HTTP_422_UNPROCESSABLE_CONTENT, tr(MSG_NAME_REQUIRED))
     owner = Owner(name=name)
     db.add(owner)
     db.flush()
@@ -166,8 +168,8 @@ def _check_email_free(db: Session, email_n: str, except_user_id: Optional[int] =
     if existing is None or existing.id == except_user_id:
         return
     if for_invite and not existing.is_active:
-        raise _err(status.HTTP_409_CONFLICT, MSG_EMAIL_DEACTIVATED)
-    raise _err(status.HTTP_409_CONFLICT, MSG_EMAIL_EXISTS if for_invite else MSG_EMAIL_IN_USE)
+        raise _err(status.HTTP_409_CONFLICT, tr(MSG_EMAIL_DEACTIVATED))
+    raise _err(status.HTTP_409_CONFLICT, tr(MSG_EMAIL_EXISTS) if for_invite else tr(MSG_EMAIL_IN_USE))
 
 
 # ------------------------------------------------------------ create accounts
@@ -221,7 +223,7 @@ def invite_user(
         db.flush()
     except IntegrityError:
         db.rollback()
-        raise _err(status.HTTP_409_CONFLICT, MSG_EMAIL_EXISTS)
+        raise _err(status.HTTP_409_CONFLICT, tr(MSG_EMAIL_EXISTS))
     raw = auth.create_token(db, user.id, "invite", cfg.INVITE_TTL, created_by_user_id=actor.id)
     auth.record_event(db, "invite_created", meta, actor_user_id=actor.id, target_user_id=user.id,
                       details={"role": role})
@@ -233,9 +235,9 @@ def invite_user(
 def new_invite_link(db: Session, actor: AppUser, user_id: int, meta: auth.RequestMeta) -> str:
     user = get_user(db, user_id)
     if not user.is_active:
-        raise _err(status.HTTP_409_CONFLICT, MSG_EMAIL_DEACTIVATED)
+        raise _err(status.HTTP_409_CONFLICT, tr(MSG_EMAIL_DEACTIVATED))
     if user.password_hash is not None:
-        raise _err(status.HTTP_409_CONFLICT, MSG_NOT_INVITED)
+        raise _err(status.HTTP_409_CONFLICT, tr(MSG_NOT_INVITED))
     raw = auth.create_token(db, user.id, "invite", cfg.INVITE_TTL, created_by_user_id=actor.id)
     auth.record_event(db, "invite_created", meta, actor_user_id=actor.id, target_user_id=user.id,
                       details={"renewed": True})
@@ -246,9 +248,9 @@ def new_invite_link(db: Session, actor: AppUser, user_id: int, meta: auth.Reques
 def new_reset_link(db: Session, user: AppUser, actor: Optional[AppUser], meta: auth.RequestMeta) -> str:
     """UC-13 (admin, 24 h) and UC-17 (command line, 1 h)."""
     if not user.is_active:
-        raise _err(status.HTTP_409_CONFLICT, "This account is deactivated. Reactivate it first.")
+        raise _err(status.HTTP_409_CONFLICT, tr("This account is deactivated. Reactivate it first."))
     if user.password_hash is None:
-        raise _err(status.HTTP_409_CONFLICT, MSG_STILL_INVITED)
+        raise _err(status.HTTP_409_CONFLICT, tr(MSG_STILL_INVITED))
     ttl = cfg.RESET_TTL_ADMIN if actor is not None else cfg.RESET_TTL_CLI
     raw = auth.create_token(db, user.id, "reset", ttl, created_by_user_id=actor.id if actor else None)
     auth.record_event(db, "reset_link_created", meta, actor_user_id=actor.id if actor else None,
@@ -265,7 +267,7 @@ def update_profile(db: Session, user: AppUser, name: Optional[str], email: Optio
     Everything is validated before any change: a wrong current password records the failure
     (it counts toward the lockout) without also saving a name change."""
     if name is not None and not name.strip():
-        raise _err(status.HTTP_422_UNPROCESSABLE_CONTENT, MSG_NAME_REQUIRED)
+        raise _err(status.HTTP_422_UNPROCESSABLE_CONTENT, tr(MSG_NAME_REQUIRED))
     email_n = _validate_email(email) if email is not None else None
     if email_n is not None and email_n != user.email:
         auth.verify_current_password(db, user, current_password, meta, where="change_email")
@@ -275,6 +277,17 @@ def update_profile(db: Session, user: AppUser, name: Optional[str], email: Optio
         db.get(Owner, user.owner_id).name = name.strip()
     user.updated_at = auth.utcnow()
     auth.record_event(db, "user_updated", meta, actor_user_id=user.id, target_user_id=user.id)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+def set_language(db: Session, user: AppUser, language: str) -> AppUser:
+    """The person's interface language ("en" or "pt-BR"), kept in the account so it follows them
+    to any computer (decision L-1 in docs/translation/01-analysis-plan-and-execution.md).
+    A preference, not a security change: nothing goes to the security log."""
+    user.language = language
+    user.updated_at = auth.utcnow()
     db.commit()
     db.refresh(user)
     return user
@@ -294,7 +307,7 @@ def admin_update_user(db: Session, actor: AppUser, user_id: int, name: Optional[
     user = get_user(db, user_id)
     if actor.id == user.id and email is not None and security.normalize_email(email) != user.email:
         # One's own e-mail only changes in "Profile", with the current password (UC-10; 1A review, finding 6).
-        raise _err(status.HTTP_409_CONFLICT, MSG_OWN_EMAIL)
+        raise _err(status.HTTP_409_CONFLICT, tr(MSG_OWN_EMAIL))
     if role is not None and role != user.role:
         _ensure_not_self(actor, user)
         if role != "admin":
@@ -305,16 +318,16 @@ def admin_update_user(db: Session, actor: AppUser, user_id: int, name: Optional[
     if owner_id is not None and owner_id != user.owner_id:
         new_owner = db.get(Owner, owner_id)
         if new_owner is None:
-            raise _err(status.HTTP_404_NOT_FOUND, "Owner not found")
+            raise _err(status.HTTP_404_NOT_FOUND, tr("Owner not found"))
         if _owner_has_account(db, owner_id, except_user_id=user.id):
-            raise _err(status.HTTP_409_CONFLICT, MSG_OWNER_TAKEN)
+            raise _err(status.HTTP_409_CONFLICT, tr(MSG_OWNER_TAKEN))
         auth.record_event(db, "owner_linked", meta, actor_user_id=actor.id, target_user_id=user.id,
                           details={"from_owner_id": user.owner_id, "to_owner_id": owner_id})
         user.owner_id = owner_id
         db.flush()
     if name is not None:
         if not name.strip():
-            raise _err(status.HTTP_422_UNPROCESSABLE_CONTENT, MSG_NAME_REQUIRED)
+            raise _err(status.HTTP_422_UNPROCESSABLE_CONTENT, tr(MSG_NAME_REQUIRED))
         db.get(Owner, user.owner_id).name = name.strip()
     if email is not None:
         email_n = _validate_email(email)
@@ -374,7 +387,7 @@ def delete_user(db: Session, actor: AppUser, user_id: int, meta: auth.RequestMet
     _ensure_not_self(actor, user)
     _ensure_not_last_admin(db, user)
     if _has_data(db, user):
-        raise _err(status.HTTP_409_CONFLICT, MSG_HAS_DATA)
+        raise _err(status.HTTP_409_CONFLICT, tr(MSG_HAS_DATA))
     auth.record_event(db, "user_deleted", meta, actor_user_id=actor.id, target_user_id=None,
                       details={"user_id": user.id})
     db.delete(user)
@@ -419,19 +432,19 @@ def link_owner(db: Session, owner_id: int, email: str) -> AppUser:
     """UC-17 `cli link-owner`: links an owner without an account to an account that has no ideas yet."""
     user = auth.find_user_by_email(db, email)
     if user is None:
-        raise _err(status.HTTP_404_NOT_FOUND, MSG_USER_NOT_FOUND)
+        raise _err(status.HTTP_404_NOT_FOUND, tr(MSG_USER_NOT_FOUND))
     owner = db.get(Owner, owner_id)
     if owner is None:
-        raise _err(status.HTTP_404_NOT_FOUND, "Owner not found")
+        raise _err(status.HTTP_404_NOT_FOUND, tr("Owner not found"))
     if _owner_has_account(db, owner_id, except_user_id=user.id):
-        raise _err(status.HTTP_409_CONFLICT, MSG_OWNER_TAKEN)
+        raise _err(status.HTTP_409_CONFLICT, tr(MSG_OWNER_TAKEN))
     has_ideas = (
         db.query(Idea.id)
         .filter((Idea.created_by_user_id == user.id) | (Idea.owner_id == user.owner_id))
         .first()
     )
     if has_ideas is not None:
-        raise _err(status.HTTP_409_CONFLICT, MSG_LINK_HAS_IDEAS)
+        raise _err(status.HTTP_409_CONFLICT, tr(MSG_LINK_HAS_IDEAS))
     before = user.owner_id
     user.owner_id = owner_id
     user.updated_at = auth.utcnow()

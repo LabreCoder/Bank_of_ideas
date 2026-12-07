@@ -83,7 +83,21 @@ Full record: `tours-and-help/05-upgrade-analysis-plan-and-execution.md`.
 | "Learn by doing" advancing on typing the idea name (I-05) | not adopted | It would pull the balloon away while the person types; I-05 asks to type and press Next | 05 Part 3 §2 |
 | Following the person's action only in "Learn by doing" mode | replaced | The tour follows the action in both modes; in read mode it no longer gets stuck in "This step is on …" | 05 Part 3 §2 |
 | Which stacks the future tour plugin supports | postponed | U-4: the plugin must detect the stack; decided in the plugin's own repository | 05 Part 2 §2 |
-| Placement to the left/right with an arrow, `IntersectionObserver`; keyboard shortcut back to the balloon; i18n of the texts; fix for B-10 | postponed | Out of the upgrade's scope | 05 Part 3 §4 |
+| Placement to the left/right with an arrow, `IntersectionObserver`; keyboard shortcut back to the balloon; i18n of the texts; fix for B-10 | postponed (i18n done later, see §6) | Out of the upgrade's scope | 05 Part 3 §4 |
+
+## 6. Translation (English / Portuguese)
+
+| What | Status | Why / what replaced it | Source |
+|---|---|---|---|
+| Language stored only in the browser | rejected | The user chose the account (L-1): it follows the person to any computer. The browser is used only before sign-in | `translation/01-…` Part 2 §1 |
+| Translation built in-house (no library) | rejected | The user chose react-i18next (L-2): plurals, values and text with bold/links | `translation/01-…` Part 2 §1 |
+| Server messages translated by the frontend | rejected | The user chose the server (L-3): the API answers in the `Accept-Language` language | `translation/01-…` Part 2 §1 |
+| `language` accepted by `PUT /auth/me` | replaced | A separate `PUT /auth/me/language`: a preference, with no password and no security-log event | `translation/01-…` Part 3 §2 |
+| "Painel" for Dashboard; "Lista de tarefas" for Checklist | rejected | The user kept "Dashboard" and "Checklist" (glossary §6) | `translation/01-…` Part 2 §6 |
+| Translating the stored values (statuses, roles) | rejected | They are data compared by the code and the API; only the word on screen is translated (R-3) | `translation/01-…` Part 1 §4 |
+| Raising the tour versions for the translation | rejected | Same content; nobody should see "Updated" because of a language | `translation/01-…` Part 2 §5 |
+| Smaller font or two lines in the phone bottom bar for long Portuguese words | not chosen | A short form ("Config.", "Planej.") with the full word as the accessible name changes less | `translation/01-…` Part 3 §4 |
+| Other languages, right-to-left, translating user data, docs, `/docs`, CLI, logs | out of scope | Only English and Brazilian Portuguese were asked for | `translation/01-…` Part 2 §8 |
 
 ## 5. Performance, database and the 2026-12-06 review
 

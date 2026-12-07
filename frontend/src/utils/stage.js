@@ -7,13 +7,23 @@
 //   Archived    planning "Cancelled"
 // An inactive idea doesn't change stage: it appears faded and with the "Inactive" mark.
 // The interface shows the stage by shape + label + icon, never by color alone.
+import { stageLabel } from "./labels.js";
+
+// `label` is read when rendered, so it follows the interface language (stageLabel,
+// i18n/<lang>/status.js); the id is the value the code compares.
+const stageInfo = (id, level) => ({
+  level,
+  get label() {
+    return stageLabel(id);
+  },
+});
 
 export const STAGES = {
-  draft: { label: "Draft", level: 1 },
-  shaping: { label: "Shaping", level: 2 },
-  progress: { label: "In progress", level: 3 },
-  shipped: { label: "Shipped", level: 4 },
-  archived: { label: "Archived", level: 0 },
+  draft: stageInfo("draft", 1),
+  shaping: stageInfo("shaping", 2),
+  progress: stageInfo("progress", 3),
+  shipped: stageInfo("shipped", 4),
+  archived: stageInfo("archived", 0),
 };
 
 export const STAGE_ORDER = ["draft", "shaping", "progress", "shipped", "archived"];

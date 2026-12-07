@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { getCategoryColor } from "../../utils/categoryColors";
 import { formatDueLabel, isOverdue } from "../../utils/dashboardMetrics";
 import { stageFromPlanningStatus } from "../../utils/stage";
@@ -7,34 +8,35 @@ import { StageChip } from "../ui";
 const MAX_ROWS = 4;
 const GRID_COLUMNS = "md:grid-cols-[minmax(0,2fr)_minmax(0,1.1fr)_6rem_10rem]";
 
-function nextStepLabel(row) {
-  if (row.nextStep) return `Next: ${row.nextStep}`;
-  return row.total > 0 ? "All checklist items done" : "No checklist yet";
+function nextStepLabel(row, t) {
+  if (row.nextStep) return t("dashboard.projects.next", { text: row.nextStep });
+  return row.total > 0 ? t("dashboard.projects.allDone") : t("dashboard.projects.noChecklist");
 }
 
 export default function ProjectsTable({ rows, colorMap, onOpenPlanning }) {
+  const { t } = useTranslation();
   const visibleRows = rows.slice(0, MAX_ROWS);
 
   return (
     <section className="panel" aria-labelledby="projects-title" data-tour="projects">
       <h3 id="projects-title" className="panel-title">
-        Projects that need you <small>closest deadlines first</small>
+        {t("dashboard.projects.title")} <small>{t("dashboard.projects.subtitle")}</small>
         <Link to="/planning" className="ml-auto text-xs font-normal text-ui-accent hover:underline">
-          All {rows.length} active plans &rarr;
+          {t("dashboard.projects.allPlans", { total: rows.length })}
         </Link>
       </h3>
 
       {visibleRows.length === 0 ? (
-        <p className="p-4 text-sm text-ui-text-muted">No open plannings.</p>
+        <p className="p-4 text-sm text-ui-text-muted">{t("dashboard.projects.empty")}</p>
       ) : (
         <div className="px-4">
           <div
             className={`hidden gap-4 border-b border-ui-border py-2 text-xs text-ui-text-muted md:grid ${GRID_COLUMNS}`}
           >
-            <span>Project / next step</span>
-            <span>Checklist</span>
-            <span>Due</span>
-            <span>Stage</span>
+            <span>{t("dashboard.projects.colProject")}</span>
+            <span>{t("dashboard.projects.colChecklist")}</span>
+            <span>{t("dashboard.projects.colDue")}</span>
+            <span>{t("dashboard.projects.colStage")}</span>
           </div>
 
           <ul className="divide-y divide-ui-border">
@@ -53,7 +55,7 @@ export default function ProjectsTable({ rows, colorMap, onOpenPlanning }) {
                         <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
                         <span className="truncate">{row.planning.idea.name}</span>
                       </p>
-                      <p className="mt-0.5 truncate pl-4 text-xs text-ui-text-muted">{nextStepLabel(row)}</p>
+                      <p className="mt-0.5 truncate pl-4 text-xs text-ui-text-muted">{nextStepLabel(row, t)}</p>
                     </div>
 
                     <div className="min-w-0">
@@ -68,7 +70,7 @@ export default function ProjectsTable({ rows, colorMap, onOpenPlanning }) {
 
                     <span className={`num text-xs ${overdue ? "font-medium text-status-rose-fg" : "text-ui-text-secondary"}`}>
                       {formatDueLabel(row.planning.due_date)}
-                      {overdue && " · late"}
+                      {overdue && ` · ${t("dashboard.projects.late")}`}
                     </span>
 
                     <StageChip stage={stageFromPlanningStatus(row.planning.status)} status={row.planning.status} />

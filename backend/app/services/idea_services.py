@@ -3,12 +3,14 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.exc import IntegrityError
 
+from i18n import tr
 from models.idea import Idea
 from models.owner import Owner
 from models.user import AppUser
 from schemas.idea import IdeaCreate, IdeaUpdate, IdeaResponse
 from services import visibility as vis
 
+# English msgid, translated by tr() where raised.
 MSG_OWNER_DEACTIVATED = "This owner's account is deactivated."
 
 
@@ -34,17 +36,17 @@ def _get_visible_or_404(db: Session, user: AppUser, idea_id: int) -> Idea:
     """Someone else's idea answers 404, just like one that doesn't exist (UC-15)."""
     idea = db.query(Idea).options(*_load_options()).filter(Idea.id == idea_id).first()
     if idea is None or not vis.idea_visible(user, idea):
-        raise vis.not_found("Idea")
+        raise vis.not_found(tr("Idea not found"))
     return idea
 
 
 def _check_owner_usable(db: Session, owner_id: int) -> None:
     """The owner must exist; the owner of a deactivated account gets no ideas (UC-12)."""
     if db.get(Owner, owner_id) is None:
-        raise HTTPException(status_code=400, detail="Invalid category_id or owner_id")
+        raise HTTPException(status_code=400, detail=tr("Invalid category_id or owner_id"))
     account = db.query(AppUser).filter(AppUser.owner_id == owner_id).first()
     if account is not None and not account.is_active:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=MSG_OWNER_DEACTIVATED)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=tr(MSG_OWNER_DEACTIVATED))
 
 
 def list_ideas(db: Session, user: AppUser, active: Optional[bool] = None,
@@ -83,7 +85,7 @@ def create_idea(db: Session, user: AppUser, payload: IdeaCreate) -> IdeaResponse
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=400, detail="Invalid category_id or owner_id")
+        raise HTTPException(status_code=400, detail=tr("Invalid category_id or owner_id"))
     db.refresh(idea)
     return _serialize_idea(idea)
 
@@ -103,7 +105,7 @@ def update_idea(db: Session, user: AppUser, idea_id: int, payload: IdeaUpdate) -
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=400, detail="Invalid category_id or owner_id")
+        raise HTTPException(status_code=400, detail=tr("Invalid category_id or owner_id"))
     db.refresh(idea)
     return _serialize_idea(idea)
 

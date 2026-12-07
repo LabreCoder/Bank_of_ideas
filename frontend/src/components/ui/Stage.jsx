@@ -1,4 +1,6 @@
+import { useTranslation } from "react-i18next";
 import { STAGES, showsStatusDetail } from "../../utils/stage";
+import { planningStatusLabel, stageLabel } from "../../utils/labels";
 
 // Maturity scale indicator (Stage 2). Icon shape + label,
 // so it doesn't rely on color alone (WCAG 1.4.1).
@@ -42,15 +44,16 @@ export function StageGlyph({ stage, className = "h-3.5 w-3.5" }) {
   }
 }
 
-// Stage label, with the current status as a detail while it is still open.
+// Stage label, with the current status (a planning status value) as a detail while it is still open.
 export function StageChip({ stage, status, className = "" }) {
-  const info = STAGES[stage] || STAGES.shaping;
+  useTranslation(); // re-renders when the language changes
+  const shown = STAGES[stage] ? stage : "shaping";
   const detail = status && showsStatusDetail(stage) ? status : null;
   return (
     <span className={`stage-chip min-w-0 max-w-full ${className}`} data-stage={stage}>
       <StageGlyph stage={stage} />
-      <span className="shrink-0">{info.label}</span>
-      {detail && <span className="min-w-0 truncate font-normal text-ui-text-muted">· {detail}</span>}
+      <span className="shrink-0">{stageLabel(shown)}</span>
+      {detail && <span className="min-w-0 truncate font-normal text-ui-text-muted">· {planningStatusLabel(detail)}</span>}
     </span>
   );
 }
@@ -82,9 +85,10 @@ export function stageCardClass(stage, { inactive = false, interactive = true } =
 
 // Text marker for an inactive idea (doesn't rely on the fading alone).
 export function InactiveTag({ className = "" }) {
+  const { t } = useTranslation();
   return (
     <span className={`inline-flex w-max items-center rounded-full border border-dashed border-ui-text-muted px-2 text-[11px] leading-[18px] text-ui-text-muted ${className}`}>
-      Inactive
+      {t("layout.stage.inactive")}
     </span>
   );
 }

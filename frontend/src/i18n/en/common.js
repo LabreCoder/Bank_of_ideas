@@ -1,0 +1,40 @@
+// Words shared by many screens. Area-specific texts live in their own file (ideas.js, planning.js…).
+export default {
+  actions: {
+    save: "Save",
+    saving: "Saving...",
+    cancel: "Cancel",
+    delete: "Delete",
+    remove: "Remove",
+    edit: "Edit",
+    close: "Close",
+    back: "Back",
+    next: "Next",
+    done: "Done",
+    retry: "Retry",
+    add: "Add",
+    create: "Create",
+    confirm: "Confirm",
+    leave: "Leave",
+    stay: "Stay",
+  },
+  states: {
+    loading: "Loading...",
+    saved: "Saved",
+    notSaved: "Not saved",
+    never: "Never",
+  },
+  dates: {
+    noDueDate: "No due date",
+  },
+  language: {
+    label: "Language",
+    hint: "The language of the interface. What you type is not translated.",
+    saved: "Saved to your account.",
+    saveError: "Couldn't save it to your account. It applies on this browser only.",
+  },
+  unsaved: {
+    title: "Leave without saving?",
+    message: "You have unsaved changes. Leave without saving?",
+  },
+};

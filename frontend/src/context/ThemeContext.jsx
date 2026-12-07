@@ -1,26 +1,23 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { tx } from "../i18n/runtime";
+
+// `label` is read when rendered, so it follows the interface language
+// (i18n/<lang>/layout.js, "appearance"). The id is the value stored and compared.
+const option = (group, id) => ({
+  id,
+  get label() {
+    return tx(`layout.appearance.${group}.${id}`);
+  },
+});
 
 // Must match exactly the [data-theme="..."] blocks defined in theme-variables.css.
-export const AVAILABLE_THEMES = [
-  { id: "cyan", label: "Cyan" },
-  { id: "indigo", label: "Blue" },
-  { id: "green", label: "Green" },
-  { id: "magenta", label: "Magenta" },
-  { id: "pink", label: "Pink" },
-  { id: "red", label: "Red" },
-  { id: "yellow", label: "Yellow" },
-  { id: "orange", label: "Orange" },
-  { id: "purple", label: "Purple" },
-  { id: "stone", label: "Stone" },
-];
+export const AVAILABLE_THEMES = ["cyan", "indigo", "green", "magenta", "pink", "red", "yellow", "orange", "purple", "stone"].map(
+  (id) => option("themes", id)
+);
 
 // Interface text size (accessibility). Must match the
 // html[data-text-size="..."] selectors in index.css.
-export const TEXT_SIZES = [
-  { id: "default", label: "Default" },
-  { id: "large", label: "Large" },
-  { id: "xlarge", label: "Extra large" },
-];
+export const TEXT_SIZES = ["default", "large", "xlarge"].map((id) => option("textSizes", id));
 
 const STORAGE_KEY = "content-planner-theme";
 const MODE_STORAGE_KEY = "content-planner-mode";

@@ -1,17 +1,19 @@
 import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import { Button, Card } from "../ui";
 
 // Reusable confirmation in the app's visual pattern (D03). Replaces the
 // native window.confirm in deletions and in the unsaved-changes warning.
 // Focus starts on "Cancel" (the safe option); Esc also cancels.
+// Without confirmLabel / cancelLabel, the buttons say "Delete" / "Cancel" in the interface language.
 export default function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = "Delete",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   tone = "danger",
   busy = false,
   onConfirm,
@@ -34,6 +36,7 @@ export default function ConfirmDialog({
 }
 
 function ConfirmDialogContent({ title, message, confirmLabel, cancelLabel, tone, busy, onConfirm, onCancel }) {
+  const { t } = useTranslation();
   const panelRef = useRef(null);
   const cancelRef = useRef(null);
   const titleId = useId();
@@ -77,10 +80,10 @@ function ConfirmDialogContent({ title, message, confirmLabel, cancelLabel, tone,
         </div>
         <div className="mt-6 flex justify-end gap-2">
           <Button ref={cancelRef} variant="secondary" size="md" onClick={onCancel} disabled={busy}>
-            {cancelLabel}
+            {cancelLabel ?? t("common.actions.cancel")}
           </Button>
           <Button variant={tone === "primary" ? "primary" : "danger"} size="md" onClick={onConfirm} disabled={busy}>
-            {busy ? "Working..." : confirmLabel}
+            {busy ? t("layout.confirm.working") : confirmLabel ?? t("common.actions.delete")}
           </Button>
         </div>
       </Card>

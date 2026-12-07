@@ -5,6 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from i18n import tr
 from services._loading import planning_load_options
 from services import visibility as vis
 
@@ -23,14 +24,28 @@ from schemas.cycle import (
     DateCandidateOrigin,
 )
 
-# Login (1B, UC-19): interface messages.
+# Login (1B, UC-19): interface messages. English msgids, translated by tr() where used.
+# HIDDEN_PLANNING also goes out as the `idea_name` of a conflict with a planning the person
+# can't see: it is a label the app writes on screen, not a name, so it is translated too.
 HIDDEN_PLANNING = "A planning you can't see"
 MSG_NOT_VISIBLE_TO_OWNER = "This planning isn't visible to the cycle owner."
 
 
 def _msg_read_only(owner_name: Optional[str]) -> str:
-    who = owner_name or "another person"
-    return f"This cycle belongs to {who}. You can only remove your own plannings from it."
+    return tr(
+        "This cycle belongs to {owner}. You can only remove your own plannings from it.",
+        owner=owner_name or tr("another person"),
+    )
+
+
+def _origin_label(origin: DateCandidateOrigin) -> str:
+    """Where a proposed due date came from, inside a message. In English it is the raw value
+    (as before); the `origin` field of the response stays the raw value in every language."""
+    if origin == DateCandidateOrigin.checklist:
+        return tr("checklist")
+    if origin == DateCandidateOrigin.cycle:
+        return tr("cycle")
+    return tr("planning")
 
 
 def _compute_cycle_status(plannings: List[Planning]) -> str:
@@ -139,7 +154,7 @@ def _get_cycle_or_404(db: Session, cycle_id: int, user: AppUser) -> Cycle:
     """A cycle the person can't see answers 404, just like one that doesn't exist."""
     cycle = _load_cycle(db, cycle_id)
     if not cycle or not vis.cycle_visible(user, cycle):
-        raise HTTPException(status_code=404, detail="Cycle not found")
+        raise HTTPException(status_code=404, detail=tr("Cycle not found"))
     return cycle
 
 
@@ -159,7 +174,7 @@ def _get_planning_or_404(db: Session, planning_id: int, user: AppUser) -> Planni
         .first()
     )
     if not planning or not vis.planning_visible(user, planning):
-        raise HTTPException(status_code=404, detail="Planning not found")
+        raise HTTPException(status_code=404, detail=tr("Planning not found"))
     return planning
 
 
@@ -168,7 +183,10 @@ def _out_of_period(day: date, start_date: date, due_date: Optional[date]) -> boo
 
 
 def _period_label(start_date: date, due_date: Optional[date]) -> str:
-    return f"{start_date} to {due_date}" if due_date else f"from {start_date} (no due date)"
+    # Dates stay ISO (2026-03-01) in every language: short and unambiguous inside a sentence.
+    if due_date:
+        return tr("{start_date} to {due_date}", start_date=start_date, due_date=due_date)
+    return tr("from {start_date} (no due date)", start_date=start_date)
 
 
 def find_planning_conflicts(
@@ -182,20 +200,21 @@ def find_planning_conflicts(
         if not planning.due_date or not _out_of_period(planning.due_date, start_date, due_date):
             continue
         hidden = user is not None and not vis.planning_visible(user, planning)
+        period = _period_label(start_date, due_date)
         conflicts.append(
             PlanningDateValidationResult(
                 planning_id=0 if hidden else planning.id,
-                idea_name=HIDDEN_PLANNING if hidden else planning.idea.name,
+                idea_name=tr(HIDDEN_PLANNING) if hidden else planning.idea.name,
                 candidate_due_date=None if hidden else planning.due_date,
                 origin=DateCandidateOrigin.planning,
                 is_valid=False,
                 requires_confirmation=False,
                 message=(
-                    f"{HIDDEN_PLANNING} has a due date outside the new cycle period "
-                    f"({_period_label(start_date, due_date)})."
+                    tr("A planning you can't see has a due date outside the new cycle period ({period}).",
+                       period=period)
                     if hidden else
-                    f"Planning due_date ({planning.due_date}) falls outside the "
-                    f"new cycle period ({_period_label(start_date, due_date)})."
+                    tr("Planning due_date ({due_date}) falls outside the new cycle period ({period}).",
+                       due_date=planning.due_date, period=period)
                 ),
             )
         )
@@ -247,9 +266,11 @@ def find_cycle_conflicts_for_planning_due(planning: Planning, new_due_date: Opti
             "cycle_name": cycle.name,
             "start_date": str(cycle.start_date),
             "due_date": str(cycle.due_date) if cycle.due_date else None,
-            "message": (
-                f"Due date {new_due_date} falls outside cycle '{cycle.name}' "
-                f"({_period_label(cycle.start_date, cycle.due_date)})."
+            "message": tr(
+                "Due date {due_date} falls outside cycle '{cycle}' ({period}).",
+                due_date=new_due_date,
+                cycle=cycle.name,
+                period=_period_label(cycle.start_date, cycle.due_date),
             ),
         }
         for cycle in planning.cycles
@@ -283,7 +304,7 @@ def create_cycle(db: Session, user: AppUser, payload: CycleCreate) -> CycleRespo
     if payload.due_date and payload.due_date < payload.start_date:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cycle due_date cannot be earlier than start_date.",
+            detail=tr("Cycle due_date cannot be earlier than start_date."),
         )
     cycle = Cycle(
         name=payload.name,
@@ -331,12 +352,12 @@ def bind_planning_to_cycle(db: Session, user: AppUser, cycle_id: int, payload: C
     if planning in cycle.plannings:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Planning is already bound to this cycle.",
+            detail=tr("Planning is already bound to this cycle."),
         )
 
     # UC-19: the cycle only accepts plannings its owner can see (this applies to admins too).
     if not vis.visible_to_account(db, cycle.owner_user_id, planning):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=MSG_NOT_VISIBLE_TO_OWNER)
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=tr(MSG_NOT_VISIBLE_TO_OWNER))
 
     if not cycle.due_date:
         # Without a due_date on the cycle, at least the start must be respected.
@@ -345,8 +366,8 @@ def bind_planning_to_cycle(db: Session, user: AppUser, cycle_id: int, payload: C
                 planning,
                 planning.due_date,
                 DateCandidateOrigin.planning,
-                f"Planning due_date ({planning.due_date}) is earlier than the "
-                f"cycle start_date ({cycle.start_date}).",
+                tr("Planning due_date ({due_date}) is earlier than the cycle start_date ({start_date}).",
+                   due_date=planning.due_date, start_date=cycle.start_date),
             )
         cycle.plannings.append(planning)
         _commit_bind(db)
@@ -361,8 +382,10 @@ def bind_planning_to_cycle(db: Session, user: AppUser, cycle_id: int, payload: C
                 planning,
                 candidate_date,
                 origin,
-                f"Calculated due_date ({candidate_date}) from origin '{origin.value}' "
-                f"falls outside the cycle range ({cycle.start_date} to {cycle.due_date}).",
+                tr("Calculated due_date ({candidate}) from origin '{origin}' "
+                   "falls outside the cycle range ({start_date} to {due_date}).",
+                   candidate=candidate_date, origin=_origin_label(origin),
+                   start_date=cycle.start_date, due_date=cycle.due_date),
             )
 
         if not planning.due_date:
@@ -375,8 +398,9 @@ def bind_planning_to_cycle(db: Session, user: AppUser, cycle_id: int, payload: C
                     planning,
                     candidate_date,
                     origin,
-                    f"Calculated due_date ({candidate_date}) from origin '{origin.value}' "
-                    f"is earlier than the planning start_date ({planning.start_date}).",
+                    tr("Calculated due_date ({candidate}) from origin '{origin}' "
+                       "is earlier than the planning start_date ({start_date}).",
+                       candidate=candidate_date, origin=_origin_label(origin), start_date=planning.start_date),
                 )
             other_cycles = find_cycle_conflicts_for_planning_due(planning, candidate_date)
             if other_cycles:
@@ -384,18 +408,20 @@ def bind_planning_to_cycle(db: Session, user: AppUser, cycle_id: int, payload: C
                     planning,
                     candidate_date,
                     origin,
-                    f"Calculated due_date ({candidate_date}) from origin '{origin.value}' "
-                    "doesn't fit another cycle this planning is in. "
-                    + " ".join(c["message"] for c in other_cycles),
+                    tr("Calculated due_date ({candidate}) from origin '{origin}' "
+                       "doesn't fit another cycle this planning is in. {details}",
+                       candidate=candidate_date, origin=_origin_label(origin),
+                       details=" ".join(c["message"] for c in other_cycles)),
                 )
 
         if not planning.due_date and not payload.confirm_candidate_due_date:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
-                    "message": (
-                        f"Planning does not have a due_date. Proposed date is "
-                        f"{candidate_date} (from {origin.value}). Confirmation required."
+                    "message": tr(
+                        "Planning does not have a due_date. Proposed date is "
+                        "{candidate} (from {origin}). Confirmation required.",
+                        candidate=candidate_date, origin=_origin_label(origin),
                     ),
                     "candidate_due_date": str(candidate_date),
                     "origin": origin.value,
@@ -423,7 +449,7 @@ def _commit_bind(db: Session) -> None:
         if getattr(getattr(exc.orig, "diag", None), "constraint_name", None) == "cycle_planning_pkey":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Planning is already bound to this cycle.",
+                detail=tr("Planning is already bound to this cycle."),
             ) from exc
         raise
 
@@ -437,7 +463,7 @@ def unbind_planning_from_cycle(db: Session, user: AppUser, cycle_id: int, planni
     if planning not in cycle.plannings:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Planning is not bound to this cycle.",
+            detail=tr("Planning is not bound to this cycle."),
         )
 
     cycle.plannings.remove(planning)
@@ -463,14 +489,14 @@ def update_cycle_due_date(db: Session, user: AppUser, cycle_id: int, payload: Cy
     if new_due_date and new_due_date < cycle.start_date:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cycle due_date cannot be earlier than start_date.",
+            detail=tr("Cycle due_date cannot be earlier than start_date."),
         )
 
     if new_due_date:
         conflicts = find_planning_conflicts(cycle.plannings, cycle.start_date, new_due_date, user)
         if conflicts:
             raise_planning_conflicts(
-                "Updating cycle due_date creates conflicts with bound plannings.", conflicts
+                tr("Updating cycle due_date creates conflicts with bound plannings."), conflicts
             )
 
     cycle.due_date = new_due_date
@@ -492,7 +518,7 @@ def update_cycle(db: Session, user: AppUser, cycle_id: int, payload: CycleUpdate
                 account = db.get(AppUser, new_owner)
                 if account is None or not account.is_active:
                     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
-                                        detail="Choose an active user as the cycle owner.")
+                                        detail=tr("Choose an active user as the cycle owner."))
             cycle.owner_user_id = new_owner
 
     # Effective period after the update (payload or stored value). D09: the
@@ -507,16 +533,19 @@ def update_cycle(db: Session, user: AppUser, cycle_id: int, payload: CycleUpdate
         if new_due and new_start > new_due:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Cycle due_date cannot be earlier than start_date.",
+                detail=tr("Cycle due_date cannot be earlier than start_date."),
             )
         conflicts = find_planning_conflicts(cycle.plannings, new_start, new_due, user)
         if conflicts:
-            changed = " and ".join(
-                name for name, flag in (("start_date", start_changed), ("due_date", due_changed)) if flag
-            )
-            raise_planning_conflicts(
-                f"Updating cycle {changed} creates conflicts with bound plannings.", conflicts
-            )
+            # One whole sentence per case (not "start_date and due_date" glued together), so
+            # each one can be translated as a sentence.
+            if start_changed and due_changed:
+                message = tr("Updating cycle start_date and due_date creates conflicts with bound plannings.")
+            elif start_changed:
+                message = tr("Updating cycle start_date creates conflicts with bound plannings.")
+            else:
+                message = tr("Updating cycle due_date creates conflicts with bound plannings.")
+            raise_planning_conflicts(message, conflicts)
 
     for field, value in updates.items():
         setattr(cycle, field, value)

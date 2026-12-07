@@ -228,6 +228,7 @@ Request: switching pages took 4–5 s with 3 ideas in the database. The database
 | README expanded (Alembic, tests, production profile) | block 1 | `a2c2a40`, `f6b6b05` |
 | README corrected: the API requires login (it used to say "no authentication yet"), `create-admin`, warning on the `curl` examples and on the production profile | 2026-12-06 [WT] | review of this documentation |
 | **`docs/` reorganization** [WT]: one folder per change, names in lowercase and Portuguese, number = reading order; "Note (2026-12-06)" notes on stale statuses; `00-index.md`, this history (`02`) and the decisions not adopted (`03`). Later the same day the docs were translated to English and the folder/file names changed to English | Old → new names tables: `00-index.md` §10 | — |
+| `translation/01-analysis-plan-and-execution.md` (English / Portuguese interface: analysis, plan, glossary and execution log) | 2026-12-06/07 [WT] | — |
 
 ---
 

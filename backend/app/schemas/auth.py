@@ -12,6 +12,8 @@ _RAW = ConfigDict(extra="ignore")
 
 Role = Literal["admin", "member"]
 TokenPurpose = Literal["invite", "reset"]
+# Interface language of the account (i18n.LANGUAGES; app_user.language, migration 0010_user_language).
+Language = Literal["en", "pt-BR"]
 
 _PASSWORD = Field(min_length=1, max_length=1024)
 _EMAIL = Field(min_length=1, max_length=320)
@@ -39,11 +41,19 @@ class MeResponse(BaseModel):
     # UC-15: are there ideas from before accounts (owner without an account) that only admins see?
     # The frontend shows the fixed notice in Ideas to the member while this is True.
     legacy_ideas_pending: bool = False
+    # Language chosen in the account; null = not chosen yet (the screen then uses the browser's).
+    language: Optional[Language] = None
 
 
 class LoginResponse(BaseModel):
     user: MeResponse
     notices: List[str] = []
+
+
+class LanguageUpdate(BaseModel):
+    """PUT /auth/me/language: the account's interface language."""
+    model_config = ConfigDict(extra="forbid")
+    language: Language
 
 
 class ProfileUpdate(BaseModel):

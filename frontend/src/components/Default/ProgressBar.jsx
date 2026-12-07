@@ -1,4 +1,7 @@
+import { useTranslation } from "react-i18next";
+
 export default function ProgressBar({ label, current, total, percentage, variant = "compact" }) {
+  const { t } = useTranslation();
   const pct = percentage !== undefined ? percentage : total > 0 ? (current / total) * 100 : 0;
 
   if (variant === "large") {
@@ -9,7 +12,7 @@ export default function ProgressBar({ label, current, total, percentage, variant
         )}
         <p className="text-2xl font-semibold text-ui-text-primary">
           {current}
-          <span className="text-sm font-normal text-ui-text-muted"> / {total} completed</span>
+          <span className="text-sm font-normal text-ui-text-muted"> {t("layout.progress.ofTotal", { total })}</span>
         </p>
         <div className="h-1.5 bg-ui-surface-2 rounded-full overflow-hidden mt-2">
           <div className="h-full bg-accent-600" style={{ width: `${pct}%` }} />

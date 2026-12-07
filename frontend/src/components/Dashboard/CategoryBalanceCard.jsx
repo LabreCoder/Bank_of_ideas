@@ -1,5 +1,6 @@
+import { useTranslation } from "react-i18next";
 import { getCategoryColor } from "../../utils/categoryColors";
-import { STAGES } from "../../utils/stage";
+import { stageLabel } from "../../utils/labels";
 
 // Limit per category so the row doesn't grow endlessly; the rest becomes "+N".
 const MAX_TILES = 40;
@@ -25,7 +26,7 @@ function Tile({ item, color }) {
   };
   return (
     <span
-      title={`${item.name} — ${STAGES[item.stage].label}`}
+      title={`${item.name} — ${stageLabel(item.stage)}`}
       style={{ ...base, ...(styleByStage[item.stage] ?? styleByStage.shaping) }}
       aria-hidden="true"
     >
@@ -35,14 +36,15 @@ function Tile({ item, color }) {
 }
 
 export default function CategoryBalanceCard({ rows, colorMap }) {
+  const { t } = useTranslation();
   return (
     <section className="panel" aria-labelledby="energy-title" data-tour="energy">
       <h3 id="energy-title" className="panel-title">
-        Where your energy goes <small>one square per idea</small>
+        {t("dashboard.energy.title")} <small>{t("dashboard.energy.subtitle")}</small>
       </h3>
 
       {rows.length === 0 ? (
-        <p className="p-4 text-sm text-ui-text-muted">No ideas to show yet.</p>
+        <p className="p-4 text-sm text-ui-text-muted">{t("dashboard.energy.empty")}</p>
       ) : (
         <>
           <ul className="grid gap-3 p-4">
@@ -73,28 +75,28 @@ export default function CategoryBalanceCard({ rows, colorMap }) {
             className="flex flex-wrap gap-x-3 gap-y-1 border-t border-ui-border px-4 py-2 text-xs text-ui-text-muted"
             aria-hidden="true"
           >
-            <span>Dashed: draft</span>
-            <span>Outline: shaping</span>
-            <span>Half-filled: in progress</span>
-            <span>Solid &#10003;: shipped</span>
+            <span>{t("dashboard.energy.legendDraft")}</span>
+            <span>{t("dashboard.energy.legendShaping")}</span>
+            <span>{t("dashboard.energy.legendProgress")}</span>
+            <span>{t("dashboard.energy.legendShipped")}</span>
           </p>
 
           {/* Same information as a table, for screen readers. */}
           {/* Tables ignore width:1px; the sr-only wrapper is what removes it from the layout. */}
           <div className="sr-only">
           <table>
-            <caption>Ideas by category and stage</caption>
+            <caption>{t("dashboard.energy.tableCaption")}</caption>
             <thead>
               <tr>
-                <th scope="col">Category</th>
-                <th scope="col">Ideas (stage)</th>
+                <th scope="col">{t("dashboard.energy.tableCategory")}</th>
+                <th scope="col">{t("dashboard.energy.tableIdeas")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id ?? "none"}>
                   <th scope="row">{row.name}</th>
-                  <td>{row.items.map((item) => `${item.name} (${STAGES[item.stage].label})`).join("; ")}</td>
+                  <td>{row.items.map((item) => `${item.name} (${stageLabel(item.stage)})`).join("; ")}</td>
                 </tr>
               ))}
             </tbody>

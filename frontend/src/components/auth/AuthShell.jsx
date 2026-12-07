@@ -1,15 +1,28 @@
 import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, Input, Label } from "../ui";
+import LanguageSelect from "../LanguageSelect";
+import { changeLanguage } from "../../i18n";
 
 // Frame for the public screens (login, invite, reset): app name, a centered
 // card and no navigation. Same tokens and components as the rest of the app.
 export function AuthShell({ title, subtitle, children, footer }) {
+  const { t } = useTranslation();
   return (
     <div className="flex min-h-screen flex-col bg-ui-page text-ui-text-primary">
       {/* Same theme-colored line as the app's top bar (Topbar). */}
       <header className="topbar-dark border-b-2 border-accent-600 bg-ui-page/95">
-        <div className="mx-auto flex w-full max-w-[1700px] items-center px-4 py-2.5 sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-[1700px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
           <span className="text-[15px] font-semibold text-ui-text-primary">Bank of Ideas</span>
+          {/* Before sign-in the language is saved in this browser only; after sign-in, the
+              account's choice applies (docs/translation/01-analysis-plan-and-execution.md §2). */}
+          <LanguageSelect
+            size="sm"
+            fullWidth={false}
+            aria-label={t("common.language.label")}
+            onChange={changeLanguage}
+            className="max-w-[11rem] min-w-0"
+          />
         </div>
       </header>
       <main id="main" className="flex flex-1 items-start justify-center px-4 py-10 sm:py-16">
@@ -43,6 +56,7 @@ export function AuthMessage({ tone = "error", children }) {
 
 // Password field with "Show password" (SEC-02: pasting is allowed, nothing blocks password managers).
 export function PasswordField({ label, value, onChange, autoComplete = "current-password", autoFocus = false, id }) {
+  const { t } = useTranslation();
   const fallbackId = useId();
   const inputId = id || fallbackId;
   const [visible, setVisible] = useState(false);
@@ -57,7 +71,7 @@ export function PasswordField({ label, value, onChange, autoComplete = "current-
           aria-controls={inputId}
           aria-pressed={visible}
         >
-          {visible ? "Hide password" : "Show password"}
+          {t(visible ? "auth.password.hide" : "auth.password.show")}
         </button>
       </div>
       <Input

@@ -1,12 +1,16 @@
 // Centralized date formatting (D05).
 //
-// Every date shown in the interface goes through here, with the locale coming from
-// APP_LOCALE. The interface language is still a PENDING DECISION (pt-BR,
-// English or a selector): today the interface is in English, so the default is
-// "en-US". To change it, just swap the constant below.
-export const APP_LOCALE = "en-US";
+// Every date shown in the interface goes through here, in the interface locale: "en-US" or
+// "pt-BR", following the language chosen (docs/translation/01-analysis-plan-and-execution.md).
+// appLocale() is read at each call, so a language change shows up on the next render.
+import { appLocale, tx } from "../i18n/runtime.js";
 
-export const NO_DUE_DATE_LABEL = "No due date";
+export { appLocale };
+
+// "No due date" in the interface language.
+export function noDueDateLabel() {
+  return tx("common.dates.noDueDate");
+}
 
 // "YYYY-MM-DD" -> local Date. Never use `new Date("2026-07-10")` directly:
 // that is UTC midnight and can "go back" a day in negative timezones (Brazil, UTC-3).
@@ -20,11 +24,11 @@ export function toLocalDate(value) {
 
 export function formatDate(value, options, fallback = "") {
   const date = toLocalDate(value);
-  return date ? date.toLocaleDateString(APP_LOCALE, options) : fallback;
+  return date ? date.toLocaleDateString(appLocale(), options) : fallback;
 }
 
 // "Aug 31" — short deadlines (cards, table, checklist).
-export function formatShortDate(value, fallback = NO_DUE_DATE_LABEL) {
+export function formatShortDate(value, fallback = noDueDateLabel()) {
   return formatDate(value, { month: "short", day: "2-digit" }, fallback);
 }
 

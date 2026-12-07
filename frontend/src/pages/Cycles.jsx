@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { cycleApi } from "../services/cycle";
 import { useList, useListsStatus } from "../services/queries";
 import { useAuth } from "../context/AuthContext";
@@ -14,17 +15,18 @@ import { applyCycleFilters } from "../utils/cycleFilters";
 import { cycleSubtitle } from "../utils/cycleStatus";
 import { Button } from "../components/ui";
 
-function assignResultMessage({ assigned, still_unassigned: stillUnassigned }) {
-  return `${assigned} ${assigned === 1 ? "cycle" : "cycles"} assigned, ${stillUnassigned} still unassigned.`;
+function assignResultMessage(t, { assigned, still_unassigned: stillUnassigned }) {
+  return t("cycles.page.assignResult", { count: assigned, still: stillUnassigned });
 }
 
 export default function Cycles() {
+  const { t } = useTranslation();
   const { isAdmin } = useAuth();
   // Cached lists (services/queries.js): when coming back to Cycles, they show up
   // immediately and are refreshed in the background. setCycles updates the cache.
   const [cycles, setCycles, cyclesQuery] = useList("cycle");
   const [plannings, , planningsQuery] = useList("planning");
-  const { loading, loadError } = useListsStatus([cyclesQuery, planningsQuery], "Failed to load data.");
+  const { loading, loadError } = useListsStatus([cyclesQuery, planningsQuery], t("cycles.page.loadError"));
   // Error from an action (e.g. "Assign old cycles").
   const [actionError, setError] = useState(null);
   const error = actionError || loadError;
@@ -110,7 +112,7 @@ export default function Cycles() {
       setAssignResult(result);
       await cyclesQuery.refetch({ cancelRefetch: false });
     } catch (err) {
-      setError(err.message || "Failed to assign old cycles.");
+      setError(err.message || t("cycles.page.assignError"));
     } finally {
       setAssigning(false);
       setConfirmingAssign(false);
@@ -119,13 +121,13 @@ export default function Cycles() {
 
   if (cycleId) {
     const current = cycles.find((c) => String(c.id) === cycleId);
-    if (loading) return <p className="text-sm text-ui-text-muted">Loading cycle...</p>;
+    if (loading) return <p className="text-sm text-ui-text-muted">{t("cycles.page.loadingOne")}</p>;
     if (!current) {
       return (
         <div className="rounded-lg border border-dashed border-ui-border bg-ui-surface-2 py-12 text-center">
-          <p className="mb-3 text-sm text-ui-text-muted">{error || "This cycle was not found."}</p>
+          <p className="mb-3 text-sm text-ui-text-muted">{error || t("cycles.page.notFound")}</p>
           <Link to="/cycle" className="text-sm text-ui-accent hover:text-ui-accent-strong">
-            ← Back to cycles
+            {t("cycles.page.backToCycles")}
           </Link>
         </div>
       );
@@ -152,7 +154,7 @@ export default function Cycles() {
           {title}
         </h3>
         <span className="shrink-0 text-xs text-ui-text-muted">
-          {sectionCycles.length} {sectionCycles.length === 1 ? "cycle" : "cycles"}
+          {t("cycles.page.sectionCount", { count: sectionCycles.length })}
         </span>
       </div>
       {note && <p className="mb-2 text-xs text-ui-text-muted">{note}</p>}
@@ -181,10 +183,10 @@ export default function Cycles() {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <header className="min-w-0">
           <h2 className="text-xl font-semibold text-ui-text-primary">
-            Cycles
+            {t("cycles.page.title")}
           </h2>
           <p className="num mt-1 text-sm text-ui-text-secondary" aria-live="polite">
-            {loading ? "Loading cycles..." : cycleSubtitle(cycles)}
+            {loading ? t("cycles.page.loadingList") : cycleSubtitle(cycles)}
           </p>
         </header>
         <div className="flex flex-wrap items-center gap-3">
@@ -196,11 +198,11 @@ export default function Cycles() {
               disabled={assigning}
               className="shrink-0"
             >
-              Assign old cycles
+              {t("cycles.page.assignOld")}
             </Button>
           )}
           <Button onClick={() => setIsCreateOpen(true)} className="shrink-0" data-tour="new-cycle">
-            + New Cycle
+            {t("cycles.page.newButton")}
           </Button>
         </div>
       </div>
@@ -216,9 +218,9 @@ export default function Cycles() {
           role="status"
           className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-status-blue-border bg-status-blue-bg p-3 text-sm text-status-blue-fg"
         >
-          <span className="min-w-0 flex-1 basis-56">{assignResultMessage(assignResult)}</span>
+          <span className="min-w-0 flex-1 basis-56">{assignResultMessage(t, assignResult)}</span>
           <Button variant="secondary" size="xs" onClick={() => setAssignResult(null)}>
-            Dismiss
+            {t("cycles.page.dismiss")}
           </Button>
         </div>
       )}
@@ -226,12 +228,12 @@ export default function Cycles() {
       {/* data-tour: tour targets (docs/tours-and-help/04-plan-and-execution.md §9). */}
       <div data-tour="cycle-list">
       {loading ? (
-        <p className="text-sm text-ui-text-muted">Loading cycles...</p>
+        <p className="text-sm text-ui-text-muted">{t("cycles.page.loadingList")}</p>
       ) : cycles.length === 0 ? (
         <div className="text-center py-12 px-4 bg-ui-surface-2 rounded-lg border border-dashed border-ui-border">
-          <p className="text-sm font-medium text-ui-text-secondary">No cycles yet</p>
+          <p className="text-sm font-medium text-ui-text-secondary">{t("cycles.page.emptyTitle")}</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-ui-text-muted">
-            A cycle groups the plannings you want to ship in the same stretch of time — a sprint, a month, a quarter.
+            {t("cycles.page.emptyText")}
           </p>
         </div>
       ) : (
@@ -248,28 +250,28 @@ export default function Cycles() {
           {visibleCycles.length === 0 ? (
             <div className="text-center py-12 bg-ui-surface-2 rounded-lg border border-dashed border-ui-border">
               <p className="text-sm text-ui-text-muted mb-3">
-                No cycles match your filters.
+                {t("cycles.page.noMatch")}
               </p>
               <Button variant="accent-text" size="inline" onClick={resetFilters}>
-                Clear filters
+                {t("cycles.page.clearFilters")}
               </Button>
             </div>
           ) : (
             <>
               {/* Someone who only has other people's cycles doesn't see an empty "On Course" on top. */}
               {(ownCycles.length > 0 || othersCycles.length === 0) &&
-                renderSection("On Course", activeCycles, "No cycles currently in progress.")}
+                renderSection(t("cycles.page.onCourse"), activeCycles, t("cycles.page.onCourseEmpty"))}
 
               {/* The "Previous" section disappears when there are no finished cycles:
                   there is no point in showing an empty header. */}
-              {finishedCycles.length > 0 && renderSection("Previous", finishedCycles, "")}
+              {finishedCycles.length > 0 && renderSection(t("cycles.page.previous"), finishedCycles, "")}
 
               {othersCycles.length > 0 &&
                 renderSection(
-                  "Cycles with your plannings",
+                  t("cycles.page.others"),
                   othersCycles,
                   "",
-                  "Cycles owned by other people that include your plannings. They are read-only for you; open one to remove your planning from it."
+                  t("cycles.page.othersNote")
                 )}
             </>
           )}
@@ -286,16 +288,16 @@ export default function Cycles() {
 
       <ConfirmDialog
         open={confirmingAssign}
-        title="Assign old cycles?"
+        title={t("cycles.page.assignTitle")}
         message={
           <>
             <p>
-              Each unassigned cycle goes to the person who owns most of the plannings in it.
+              {t("cycles.page.assignText")}
             </p>
-            <p className="mt-2">Cycles with a tie, or with no plannings owned by a user, stay "Unassigned".</p>
+            <p className="mt-2">{t("cycles.page.assignTie")}</p>
           </>
         }
-        confirmLabel="Assign cycles"
+        confirmLabel={t("cycles.page.assignConfirm")}
         tone="primary"
         busy={assigning}
         onConfirm={handleAssign}

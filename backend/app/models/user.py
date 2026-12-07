@@ -43,11 +43,15 @@ class AppUser(Base):
     # last_login_at because a reset by link also starts a session and must not
     # "consume" the notice that an admin generated that link.
     notices_seen_at = Column(DateTime(timezone=True), nullable=True)
+    # 0010_user_language: interface language chosen by the person ("en" or "pt-BR"); null = not
+    # chosen yet (the screen then follows the browser). docs/translation/01-analysis-plan-and-execution.md.
+    language = Column(String(8), nullable=True)
 
     owner = relationship("Owner")
 
     __table_args__ = (
         CheckConstraint("role IN ('admin', 'member')", name="app_user_role_check"),
+        CheckConstraint("language IS NULL OR language IN ('en', 'pt-BR')", name="app_user_language_valid"),
         Index("app_user_email_lower_key", func.lower(email), unique=True),
     )
 

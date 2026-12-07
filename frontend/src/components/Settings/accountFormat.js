@@ -1,13 +1,15 @@
-import { APP_LOCALE, formatLongDate } from "../../utils/dateFormat";
+import { appLocale, formatLongDate } from "../../utils/dateFormat";
+import { tx } from "../../i18n/runtime.js";
+import { roleLabel as roleWord } from "../../utils/labels.js";
 
 // Dates for accounts and the security log (Settings → Profile / Users).
 
-// "Jan 05, 2026, 2:30 PM" — instants (last login, log events).
-export function formatDateTime(value, fallback = "Never") {
+// "Jan 05, 2026, 2:30 PM" — instants (last login, log events). Without a date: "Never".
+export function formatDateTime(value, fallback = tx("common.states.never")) {
   if (!value) return fallback;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return fallback;
-  return date.toLocaleString(APP_LOCALE, {
+  return date.toLocaleString(appLocale(), {
     month: "short",
     day: "2-digit",
     year: "numeric",
@@ -21,11 +23,12 @@ export function formatMemberSince(value) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return formatLongDate(value, "—");
-  return date.toLocaleDateString(APP_LOCALE, { month: "long", day: "2-digit", year: "numeric" });
+  return date.toLocaleDateString(appLocale(), { month: "long", day: "2-digit", year: "numeric" });
 }
 
+// Word for an account role (utils/labels.js). Anything that isn't "admin" reads as "Member", as before.
 export function roleLabel(role) {
-  return role === "admin" ? "Admin" : "Member";
+  return roleWord(role === "admin" ? "admin" : "member");
 }
 
 // Account status colors (same status tokens as the rest of the app).

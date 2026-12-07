@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { planningApi } from "../services/planning";
 import { useList, useListsStatus } from "../services/queries";
 import PlanningCard from "../components/Planning/PlanningCard";
@@ -14,21 +15,24 @@ import { useGoBack } from "../hooks/useGoBack";
 import { matchesIdeaFilters } from "../utils/ideaFilters";
 
 import { TERMINAL_PLANNING_STATUSES } from "../utils/planningStatus";
-import { STAGES, stageFromPlanningStatus } from "../utils/stage";
+import { stageFromPlanningStatus } from "../utils/stage";
+import { stageLabel } from "../utils/labels";
 import { formatMediumDate } from "../utils/dateFormat";
 
-// List filter by stage (derived from the planning status).
+// List filter by stage (derived from the planning status). The words come from
+// stageLabel (src/utils/labels.js); "All" from the planning texts.
 const STAGE_FILTERS = [
-  { value: "All", label: "All" },
-  { value: "shaping", label: STAGES.shaping.label },
-  { value: "progress", label: STAGES.progress.label },
-  { value: "shipped", label: STAGES.shipped.label },
-  { value: "archived", label: STAGES.archived.label },
+  { value: "All" },
+  { value: "shaping" },
+  { value: "progress" },
+  { value: "shipped" },
+  { value: "archived" },
 ];
 
 // D02: list (/planning), creation (/planning/new) and detail (/planning/:id)
 // come from the URL — browser back, F5 and shared links work.
 export default function Planning() {
+  const { t } = useTranslation();
   const { planningId: planningParam } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   // ?cycle=<id>: shows only the plannings linked to that cycle.
@@ -52,7 +56,7 @@ export default function Planning() {
   const [cycles, , cyclesQuery] = useList("cycle");
   const { loading: listsLoading, loadError } = useListsStatus(
     [planningsQuery, ideasQuery, categoriesQuery, ownersQuery],
-    "It was not possible to load the data."
+    t("planning.page.loadError")
   );
   // With ?cycle=, the list depends on the cycles: wait for them to arrive before
   // saying "This cycle could not be loaded" or showing the empty list.
@@ -81,7 +85,7 @@ export default function Planning() {
       .catch((err) => {
         if (cancelled) return;
         if (err.status === 404) setNotFound(true);
-        else setError(err.message || "It was not possible to load the planning.");
+        else setError(err.message || t("planning.page.loadPlanningError"));
       });
     return () => {
       cancelled = true;
@@ -132,14 +136,18 @@ export default function Planning() {
 
   // Live subtitle: total and the next due date among the open plannings.
   const subtitle = useMemo(() => {
-    const total = `${plannings.length} planning${plannings.length === 1 ? "" : "s"}`;
+    const total = t("planning.page.total", { count: plannings.length });
     const upcoming = plannings
       .filter((p) => p.due_date && !TERMINAL_PLANNING_STATUSES.has(p.status))
       .sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
     return upcoming
-      ? `${total} · next due: ${upcoming.idea.name}, ${formatMediumDate(upcoming.due_date)}`
+      ? t("planning.page.totalNextDue", {
+          total,
+          idea: upcoming.idea.name,
+          date: formatMediumDate(upcoming.due_date),
+        })
       : total;
-  }, [plannings]);
+  }, [plannings, t]);
 
   const availableIdeas = useMemo(
     () => ideas.filter((idea) => idea.execution_status === "Free" && idea.is_active),
@@ -177,14 +185,18 @@ export default function Planning() {
   };
 
   if (invalidParam || (detailId && notFound)) {
-    return <NotFoundMessage title="Planning not found" listPath="/planning" listLabel="Planning" />;
+    return (
+      <NotFoundMessage title={t("planning.page.notFound")} listPath="/planning" listLabel={t("planning.page.title")} />
+    );
   }
+
+  const backLabel = hasInternalHistory ? t("common.actions.back") : t("planning.page.title");
 
   if (detailId) {
     if (!detailPlanning) {
       return (
         <div className="py-20 text-center text-ui-text-muted">
-          {error || "Loading planning..."}
+          {error || t("planning.page.loadingOne")}
         </div>
       );
     }
@@ -192,7 +204,7 @@ export default function Planning() {
       <PlanningDetailPanel
         planning={detailPlanning}
         cycles={cycles}
-        backLabel={hasInternalHistory ? "Back" : "Planning"}
+        backLabel={backLabel}
         onClose={goBack}
         onUpdated={handleUpdated}
         onDeleted={handleDeleted}
@@ -205,7 +217,7 @@ export default function Planning() {
       <PlanningFormPanel
         availableIdeas={availableIdeas}
         initialIdeaId={searchParams.get("ideaId") || ""}
-        backLabel={hasInternalHistory ? "Back" : "Planning"}
+        backLabel={backLabel}
         onClose={goBack}
         onSubmit={handleCreate}
       />
@@ -217,16 +229,16 @@ export default function Planning() {
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <header className="min-w-0">
-          <h1 className="text-xl font-semibold text-ui-text-primary">Planning</h1>
+          <h1 className="text-xl font-semibold text-ui-text-primary">{t("planning.page.title")}</h1>
           <p className="num mt-1 text-sm text-ui-text-muted [overflow-wrap:anywhere]" aria-live="polite">
-            {loading ? "Loading plannings..." : subtitle}
+            {loading ? t("planning.page.loadingList") : subtitle}
           </p>
         </header>
         {/* On narrow screens the selector (admin only) and the button drop to the next line. */}
         <div className="flex flex-wrap items-center gap-3">
           <ScopeToggle />
           <Button onClick={() => navigate("/planning/new")} className="shrink-0" data-tour="new-planning">
-            + New Planning
+            {t("planning.page.newButton")}
           </Button>
         </div>
       </div>
@@ -235,12 +247,12 @@ export default function Planning() {
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-ui-border bg-ui-surface-2 py-1 pl-3 pr-1 text-sm text-ui-text-secondary">
             <span className="min-w-0 [overflow-wrap:anywhere]">
-              Cycle: {cycleFilter ? cycleFilter.name : `#${cycleFilterId}`}
+              {t("planning.page.cycleFilter", { name: cycleFilter ? cycleFilter.name : `#${cycleFilterId}` })}
             </span>
             <button
               type="button"
               onClick={clearCycleFilter}
-              aria-label="Remove cycle filter"
+              aria-label={t("planning.page.removeCycleFilter")}
               className="rounded-full px-2 text-ui-text-muted hover:text-ui-text-primary"
             >
               ✕
@@ -249,13 +261,13 @@ export default function Planning() {
           {/* Without the cycle (deleted or failed to load), explains the empty list. */}
           {!loading && !cycleFilter && (
             <span className="text-sm text-ui-text-muted">
-              This cycle could not be loaded, so no plannings are shown. Remove the filter to see all plannings.
+              {t("planning.page.cycleNotLoaded")}
             </span>
           )}
         </div>
       )}
 
-      <div role="group" aria-label="Filter by stage" className="mb-3 flex flex-wrap gap-2" data-tour="planning-stages">
+      <div role="group" aria-label={t("planning.page.stageFilter")}className="mb-3 flex flex-wrap gap-2" data-tour="planning-stages">
         {STAGE_FILTERS.map((f) => {
           const active = activeTab === f.value;
           return (
@@ -270,7 +282,7 @@ export default function Planning() {
                   : "border-ui-border text-ui-text-secondary hover:text-ui-text-primary"
               }`}
             >
-              {f.label}
+              {f.value === "All" ? t("planning.page.stageAll") : stageLabel(f.value)}
               <span className="num text-xs text-ui-text-muted">{stageCounts[f.value]}</span>
             </button>
           );
@@ -296,20 +308,20 @@ export default function Planning() {
       <div data-tour="planning-list">
       {loading ? (
         <Card className="h-96 flex items-center justify-center text-ui-text-muted">
-          Loading plannings...
+          {t("planning.page.loadingList")}
         </Card>
       ) : filteredPlannings.length === 0 && plannings.length === 0 && !hasFilters ? (
         // M4 — empty state that teaches (docs/tours-and-help/02-specification.md §2.4).
         <Card className="h-96 flex flex-col items-center justify-center text-center text-ui-text-muted">
-          <p className="font-medium text-ui-text-secondary">No plannings yet</p>
-          <p className="mt-1 max-w-md text-sm">A planning turns an idea into dated steps.</p>
+          <p className="font-medium text-ui-text-secondary">{t("planning.page.emptyTitle")}</p>
+          <p className="mt-1 max-w-md text-sm">{t("planning.page.emptyText")}</p>
           <ButtonLink to="/planning/new" className="mt-4">
-            + New Planning
+            {t("planning.page.newButton")}
           </ButtonLink>
         </Card>
       ) : filteredPlannings.length === 0 ? (
         <Card className="h-96 flex items-center justify-center text-ui-text-muted">
-          No planning found with the current filters.
+          {t("planning.page.noMatch")}
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

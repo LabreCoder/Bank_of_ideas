@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { pad2 } from "../../utils/dashboardMetrics";
 
 function Kpi({ label, value, note, caption }) {
@@ -14,32 +15,33 @@ function Kpi({ label, value, note, caption }) {
 }
 
 export default function KpiStrip({ kpis }) {
+  const { t } = useTranslation();
   return (
     <section
-      aria-label="Key numbers"
+      aria-label={t("dashboard.kpis.label")}
       className="panel grid grid-cols-2 lg:grid-cols-4 [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-ui-border [&>*:nth-child(even)]:border-l [&>*:nth-child(even)]:border-ui-border lg:[&>*]:border-t-0 lg:[&>*:not(:first-child)]:border-l"
     >
       <Kpi
-        label="Ideas in your bank"
+        label={t("dashboard.kpis.bank")}
         value={pad2(kpis.bankCount)}
-        caption={`Across ${kpis.categoriesCount} ${kpis.categoriesCount === 1 ? "category" : "categories"}`}
+        caption={t("dashboard.kpis.across", { count: kpis.categoriesCount })}
       />
       <Kpi
-        label="Ideas in progress"
+        label={t("dashboard.kpis.inProgress")}
         value={pad2(kpis.executionCount)}
-        note={`${kpis.executionPct}% of bank`}
-        caption="Actively moving toward a launch"
+        note={t("dashboard.kpis.pctOfBank", { pct: kpis.executionPct })}
+        caption={t("dashboard.kpis.inProgressCaption")}
       />
       <Kpi
-        label="Checklist completion"
+        label={t("dashboard.kpis.checklist")}
         value={`${kpis.checklistPct}%`}
-        caption={`${kpis.doneItems} of ${kpis.totalItems} tasks done`}
+        caption={t("dashboard.kpis.tasksDone", { done: kpis.doneItems, total: kpis.totalItems })}
       />
       <Kpi
-        label="Upcoming deadlines"
+        label={t("dashboard.kpis.upcoming")}
         value={pad2(kpis.upcomingCount)}
-        note="Next 7 days"
-        caption="Open plannings due soon"
+        note={t("dashboard.kpis.next7")}
+        caption={t("dashboard.kpis.upcomingCaption")}
       />
     </section>
   );

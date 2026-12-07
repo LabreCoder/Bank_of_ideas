@@ -19,6 +19,13 @@ let mutationListener = null;
 // Event fired on window after each successful write (detail: { method, path, data }).
 export const APP_WRITE_EVENT = "boi:write";
 let listScope = "all";
+// Interface language, sent as Accept-Language so the API answers its messages in it
+// (docs/translation/01-analysis-plan-and-execution.md, decision L-3). Set by src/i18n/index.js.
+let apiLanguage = "en";
+
+export function setApiLanguage(language) {
+  apiLanguage = language || "en";
+}
 
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
@@ -74,7 +81,12 @@ async function request(path, options = {}) {
   const res = await fetch(`${BASE_URL}${withScope(path, method, scope)}`, {
     ...fetchOptions,
     credentials: "same-origin",
-    headers: { "Content-Type": "application/json", ...CSRF_HEADERS, ...fetchOptions.headers },
+    headers: {
+      "Content-Type": "application/json",
+      "Accept-Language": apiLanguage,
+      ...CSRF_HEADERS,
+      ...fetchOptions.headers,
+    },
   });
 
   if (!res.ok) {

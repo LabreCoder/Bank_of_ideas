@@ -13,11 +13,13 @@ from sqlalchemy import delete, func, or_, text, update
 from sqlalchemy.orm import Session
 
 import auth_config as cfg
+from i18n import format_date, tr
 from models.owner import Owner
 from models.user import AppUser, AuthEvent, AuthToken, LoginAttempt, UserSession
 from services import security
 
 # Interface messages (English, defined once — docs/accounts-and-login/01-use-case-specification.md).
+# They are the msgids of the translation: tr() where raised (the CLI prints them in English).
 MSG_BAD_CREDENTIALS = "Incorrect email or password."
 MSG_LOCKED = "Too many failed attempts. Try again later, or ask an admin to unlock your account."
 MSG_IP_LIMIT = "Too many attempts from this network. Try again in a few minutes."
@@ -115,7 +117,7 @@ def verify_current_password(db: Session, user: AppUser, password: Optional[str],
     lock_email(db, user.email)
     if is_locked(db, user.email):
         db.rollback()
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=MSG_LOCKED)
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=tr(MSG_LOCKED))
     if not security.verify_password(user.password_hash, password or ""):
         record_attempt(db, success=False, meta=meta, email=user.email)
         record_event(db, "login_failure", meta, actor_user_id=user.id, target_user_id=user.id,
@@ -124,7 +126,7 @@ def verify_current_password(db: Session, user: AppUser, password: Optional[str],
         if is_locked(db, user.email):
             record_event(db, "lockout", meta, target_user_id=user.id)
         db.commit()
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=MSG_CURRENT_PASSWORD)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=tr(MSG_CURRENT_PASSWORD))
 
 
 def clear_failures(db: Session, email: str) -> None:
@@ -147,7 +149,7 @@ def check_ip_limit(db: Session, meta: RequestMeta) -> None:
         .scalar()
     )
     if failures >= cfg.IP_FAILURES:
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=MSG_IP_LIMIT)
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=tr(MSG_IP_LIMIT))
 
 
 def _ip_failure(db: Session, meta: RequestMeta) -> None:
@@ -328,10 +330,10 @@ def find_user_by_email(db: Session, email: str) -> Optional[AppUser]:
 
 def require_valid_password(password: str, confirm: Optional[str], email: str, name: Optional[str]) -> None:
     if confirm is not None and password != confirm:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=MSG_PASSWORDS_DONT_MATCH)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=tr(MSG_PASSWORDS_DONT_MATCH))
     problems = security.password_problems(password, email=email, name=name)
     if problems:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=problems[0])
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=tr(problems[0]))
 
 
 def owner_name(db: Session, user: AppUser) -> Optional[str]:
@@ -365,12 +367,12 @@ def pending_notices(db: Session, user: AppUser) -> List[str]:
     )
     notices = []
     for ev in events:
-        when = f"{ev.at:%b} {ev.at.day}, {ev.at.year}"
+        when = format_date(ev.at)  # "Dec 7, 2026" / "7 de dez. de 2026"
         details = ev.details or {}
         if ev.event == "password_reset_completed" and details.get("by_someone_else"):
-            notices.append(f"Your password was reset by an admin on {when}.")
+            notices.append(tr("Your password was reset by an admin on {date}.", date=when))
         elif ev.event == "email_changed" and ev.actor_user_id != user.id:
-            notices.append(f"Your email was changed by an admin on {when}.")
+            notices.append(tr("Your email was changed by an admin on {date}.", date=when))
     return notices
 
 
@@ -429,7 +431,7 @@ def login(db: Session, email: str, password: str, persistent: bool, meta: Reques
     if is_locked(db, email_n):
         record_attempt(db, success=False, meta=meta, email=email_n)
         db.commit()
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=MSG_LOCKED)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=tr(MSG_LOCKED))
 
     user = find_user_by_email(db, email_n)
     if user is None:
@@ -445,7 +447,7 @@ def login(db: Session, email: str, password: str, persistent: bool, meta: Reques
         if is_locked(db, email_n):
             record_event(db, "lockout", meta, target_user_id=user.id if user else None)
         db.commit()
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=MSG_BAD_CREDENTIALS)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=tr(MSG_BAD_CREDENTIALS))
 
     if security.needs_rehash(user.password_hash):
         user.password_hash = security.hash_password(password)
@@ -482,7 +484,7 @@ def check_token(db: Session, raw: str, purpose: str, meta: RequestMeta) -> AppUs
         _ip_failure(db, meta)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=MSG_INVITE_INVALID if purpose == "invite" else MSG_RESET_INVALID,
+            detail=tr(MSG_INVITE_INVALID) if purpose == "invite" else tr(MSG_RESET_INVALID),
         )
     return found[1]
 
@@ -501,7 +503,7 @@ def accept_invite(
     found = find_valid_token(db, raw, "invite")
     if found is None:
         _ip_failure(db, meta)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=MSG_INVITE_INVALID)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=tr(MSG_INVITE_INVALID))
     user = found[1]
     owner = db.get(Owner, user.owner_id)
     new_name = (name or "").strip() or (owner.name if owner else None)
@@ -511,7 +513,7 @@ def accept_invite(
     if token is None:
         db.rollback()
         _ip_failure(db, meta)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=MSG_INVITE_INVALID)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=tr(MSG_INVITE_INVALID))
 
     revoke_session(db, current_raw_session)
     if owner is not None and new_name:
@@ -542,7 +544,7 @@ def reset_password(
     found = find_valid_token(db, raw, "reset")
     if found is None:
         _ip_failure(db, meta)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=MSG_RESET_INVALID)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=tr(MSG_RESET_INVALID))
     user = found[1]
     require_valid_password(password, confirm, user.email, owner_name(db, user))
 
@@ -550,7 +552,7 @@ def reset_password(
     if token is None:
         db.rollback()
         _ip_failure(db, meta)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=MSG_RESET_INVALID)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=tr(MSG_RESET_INVALID))
 
     revoke_session(db, current_raw_session)
     revoke_all_sessions(db, user.id)
@@ -587,7 +589,7 @@ def change_password(
     """UC-09. A wrong current password counts toward the lockout; success drops the OTHER sessions."""
     verify_current_password(db, user, current, meta, where="change_password")
     if new == current:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=MSG_SAME_PASSWORD)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=tr(MSG_SAME_PASSWORD))
     require_valid_password(new, confirm, user.email, owner_name(db, user))
 
     now = utcnow()

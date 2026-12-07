@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Button, ButtonLink, InactiveTag, Input, Label, Select, StageChip, StageMeter, Textarea } from "../ui";
 import { ideasApi } from "../../services/ideas";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
@@ -11,45 +12,46 @@ import ConfirmDialog from "../Default/ConfirmDialog";
 export const IDEA_DESCRIPTION_MAX = 200; // VARCHAR(200) in the database
 export const IDEA_NAME_MAX = 200; // VARCHAR(200) in the database (Alembic migration 0002)
 
-// Locks explained on screen (UC-15, UC-21): a member doesn't maintain owners or categories.
-export const OWNER_LOCK_HINT = "Don't see the person? Owners are managed by admins. Ask an admin to add or rename a person.";
-export const CATEGORY_LOCK_HINT = "Categories are shared by everyone. Only admins can add or change them.";
-
 // Compares field values regardless of type: the <select> returns "3" and the API, 3.
 function sameValue(a, b) {
   return String(a ?? "") === String(b ?? "");
 }
 
 const SAVE_STATE_LABELS = {
-  saving: { text: "Saving…", className: "text-ui-text-muted" },
-  saved: { text: "Saved", className: "text-status-emerald-fg" },
-  error: { text: "Not saved", className: "text-status-red-fg" },
+  saving: { key: "ideas.detail.saving", className: "text-ui-text-muted" },
+  saved: { key: "common.states.saved", className: "text-status-emerald-fg" },
+  error: { key: "common.states.notSaved", className: "text-status-red-fg" },
 };
 
 // Idea timeline (as in the prototype): created → planning → production → deadline/delivery.
 function Timeline({ idea, planning, stage }) {
+  const { t } = useTranslation();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const steps = [
-    { label: "Idea created", date: idea.created_at },
-    { label: "Planning created", date: planning?.created_at },
-    { label: "Production started", date: planning?.start_date },
-    { label: stage === "shipped" ? "Shipped" : "Due", date: planning?.due_date },
+    { id: "created", label: t("ideas.timeline.ideaCreated"), date: idea.created_at },
+    { id: "planned", label: t("ideas.timeline.planningCreated"), date: planning?.created_at },
+    { id: "started", label: t("ideas.timeline.productionStarted"), date: planning?.start_date },
+    {
+      id: stage === "shipped" ? "shipped" : "due",
+      label: stage === "shipped" ? t("ideas.timeline.shipped") : t("ideas.timeline.due"),
+      date: planning?.due_date,
+    },
   ];
   return (
     <ol className="space-y-2.5">
       {steps.map((s) => {
         const d = s.date ? toLocalDate(s.date) : null;
-        const future = !d || d > today || (s.label === "Due" && stage !== "shipped");
+        const future = !d || d > today || (s.id === "due" && stage !== "shipped");
         return (
-          <li key={s.label} className="flex items-center gap-3 text-sm">
+          <li key={s.id} className="flex items-center gap-3 text-sm">
             <span
               aria-hidden="true"
               className={`h-2.5 w-2.5 shrink-0 rounded-full border-2 ${future ? "border-ui-text-muted" : "border-ui-accent bg-ui-accent"}`}
             />
             <span className="min-w-0 flex-1 text-ui-text-secondary">
               {s.label}
-              {!d && <span className="ml-1 text-xs text-ui-text-muted">· not set yet</span>}
+              {!d && <span className="ml-1 text-xs text-ui-text-muted">{t("ideas.timeline.notSet")}</span>}
             </span>
             <span className="num text-xs text-ui-text-muted">{d ? formatShortDate(s.date) : "—"}</span>
           </li>
@@ -78,6 +80,7 @@ export default function IdeaDetail({
   stage = "draft",
   showInactive = false,
 }) {
+  const { t } = useTranslation();
   const fieldId = useId();
   const { user, isAdmin } = useAuth();
   // Chosen owner that removes the idea from my view: waits for confirmation (UC-15).
@@ -157,8 +160,8 @@ export default function IdeaDetail({
       if (err.status !== 401) revert?.();
       setError(
         err.status === 401
-          ? "Not saved: your session expired. Sign in again, then leave the field to save."
-          : err.message || "It was not possible to update the idea."
+          ? t("ideas.detail.sessionExpired")
+          : err.message || t("ideas.detail.updateError")
       );
       return null;
     }
@@ -168,7 +171,7 @@ export default function IdeaDetail({
     const trimmed = name.trim();
     if (!trimmed) {
       setName(idea.name);
-      setError("The name can't be empty — the previous name was restored.");
+      setError(t("ideas.detail.nameEmpty"));
       return;
     }
     if (trimmed !== name) setName(trimmed);
@@ -241,9 +244,9 @@ export default function IdeaDetail({
     const updated = await onToggleActive(idea);
     if (!updated) return;
     if (wasActive && !showInactive) {
-      setNotice('Deactivated. It is now hidden from Ideas and the Dashboard — turn on "Show inactive" to find it again.');
+      setNotice(t("ideas.detail.deactivatedHidden"));
     } else {
-      setNotice(wasActive ? "Deactivated." : "Activated.");
+      setNotice(wasActive ? t("ideas.detail.deactivated") : t("ideas.detail.activated"));
     }
   };
 
@@ -267,10 +270,10 @@ export default function IdeaDetail({
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id={`${fieldId}-title`} className="min-w-0 text-lg font-semibold leading-snug text-ui-text-primary [overflow-wrap:anywhere]">
-            {editing ? "Edit idea" : idea.name}
+            {editing ? t("ideas.detail.editTitle") : idea.name}
           </h2>
           <Button ref={closeRef} variant="secondary" size="sm" onClick={onClose} className="shrink-0">
-            Close
+            {t("common.actions.close")}
           </Button>
         </div>
 
@@ -294,7 +297,7 @@ export default function IdeaDetail({
         {editing ? (
           <div className="flex flex-col gap-3.5">
             <div>
-              <Label htmlFor={`${fieldId}-name`}>Name</Label>
+              <Label htmlFor={`${fieldId}-name`}>{t("ideas.fields.name")}</Label>
               <Input
                 id={`${fieldId}-name`}
                 type="text"
@@ -308,7 +311,7 @@ export default function IdeaDetail({
             </div>
             <div>
               <div className="mb-1 flex items-baseline justify-between">
-                <Label flush htmlFor={`${fieldId}-description`}>Description</Label>
+                <Label flush htmlFor={`${fieldId}-description`}>{t("ideas.fields.description")}</Label>
                 <span className={`num text-xs ${description.length >= IDEA_DESCRIPTION_MAX ? "text-status-amber-fg" : "text-ui-text-muted"}`}>
                   {description.length}/{IDEA_DESCRIPTION_MAX}
                 </span>
@@ -325,26 +328,26 @@ export default function IdeaDetail({
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <Label htmlFor={`${fieldId}-category`}>Category</Label>
+                <Label htmlFor={`${fieldId}-category`}>{t("ideas.fields.category")}</Label>
                 <Select
                   id={`${fieldId}-category`}
                   value={categoryId}
                   onChange={(e) => handleCategoryChange(e.target.value)}
                   aria-describedby={isAdmin ? undefined : `${fieldId}-category-hint`}
                 >
-                  <option value="">No category</option>
+                  <option value="">{t("ideas.fields.noCategory")}</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </Select>
                 {!isAdmin && (
                   <p id={`${fieldId}-category-hint`} className="mt-1 text-xs text-ui-text-muted">
-                    {CATEGORY_LOCK_HINT}
+                    {t("ideas.fields.categoryLockHint")}
                   </p>
                 )}
               </div>
               <div>
-                <Label htmlFor={`${fieldId}-owner`}>Owner</Label>
+                <Label htmlFor={`${fieldId}-owner`}>{t("ideas.fields.owner")}</Label>
                 <Select
                   id={`${fieldId}-owner`}
                   value={ownerId}
@@ -353,49 +356,49 @@ export default function IdeaDetail({
                 >
                   {ownerOptions.map((o) => (
                     <option key={o.id} value={o.id}>
-                      {o.account_active === false ? `${o.name} (deactivated)` : o.name}
+                      {o.account_active === false ? t("ideas.detail.deactivatedOwner", { name: o.name }) : o.name}
                     </option>
                   ))}
                 </Select>
                 {!isAdmin && (
                   <p id={`${fieldId}-owner-hint`} className="mt-1 text-xs text-ui-text-muted">
-                    {OWNER_LOCK_HINT}
+                    {t("ideas.fields.ownerLockHint")}
                   </p>
                 )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" onClick={() => setEditing(false)}>Done</Button>
-              <Button variant="secondary" size="sm" onClick={undoChanges}>Undo changes</Button>
+              <Button size="sm" onClick={() => setEditing(false)}>{t("common.actions.done")}</Button>
+              <Button variant="secondary" size="sm" onClick={undoChanges}>{t("ideas.detail.undo")}</Button>
               {/* aria-live: screen readers announce "Saving…/Saved" */}
               <span role="status" aria-live="polite" className={`text-xs ${SAVE_STATE_LABELS[saveState]?.className ?? "text-ui-text-muted"}`}>
-                {SAVE_STATE_LABELS[saveState]?.text ?? "Changes save automatically"}
+                {SAVE_STATE_LABELS[saveState] ? t(SAVE_STATE_LABELS[saveState].key) : t("ideas.detail.autoSave")}
               </span>
             </div>
           </div>
         ) : (
           <div className="flex flex-col gap-3">
             <p className={`text-sm ${idea.description ? "text-ui-text-secondary" : "italic text-ui-text-muted"} [overflow-wrap:anywhere]`}>
-              {idea.description || "No description yet."}
+              {idea.description || t("ideas.detail.noDescription")}
             </p>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ui-text-muted">
-              <span>{idea.category ? idea.category.name : "No category"}</span>
-              <span>Owner: {idea.owner.name}</span>
+              <span>{idea.category ? idea.category.name : t("ideas.fields.noCategory")}</span>
+              <span>{t("ideas.fields.ownerIs", { name: idea.owner.name })}</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" size="sm" onClick={startEdit}>Edit</Button>
+              <Button variant="secondary" size="sm" onClick={startEdit}>{t("common.actions.edit")}</Button>
               <Button variant="secondary" size="sm" onClick={handleToggle}>
-                {idea.is_active ? "Deactivate" : "Activate"}
+                {idea.is_active ? t("ideas.detail.deactivate") : t("ideas.detail.activate")}
               </Button>
               {planning ? (
-                <ButtonLink variant="secondary" size="sm" to={`/planning/${planning.id}`}>Open planning →</ButtonLink>
+                <ButtonLink variant="secondary" size="sm" to={`/planning/${planning.id}`}>{t("ideas.detail.openPlanning")}</ButtonLink>
               ) : !planningsLoaded ? null : idea.is_active ? (
-                <ButtonLink variant="secondary" size="sm" to={`/planning/new?ideaId=${idea.id}`}>+ Create planning</ButtonLink>
+                <ButtonLink variant="secondary" size="sm" to={`/planning/new?ideaId=${idea.id}`}>{t("ideas.detail.createPlanning")}</ButtonLink>
               ) : null}
             </div>
             <p className="text-xs text-ui-text-muted">
-              Ideas can't be deleted. Deactivate hides them from lists and the Dashboard.
-              {!planning && !idea.is_active && planningsLoaded && " Activate the idea to create a planning for it."}
+              {t("ideas.detail.cantDelete")}
+              {!planning && !idea.is_active && planningsLoaded && ` ${t("ideas.detail.activateToPlan")}`}
             </p>
           </div>
         )}
@@ -403,26 +406,26 @@ export default function IdeaDetail({
         {planning && (
           <section aria-labelledby={`${fieldId}-checklist`}>
             <h3 id={`${fieldId}-checklist`} className="mb-1.5 text-[15px] font-semibold text-ui-text-primary">
-              Checklist <span className="num text-sm font-normal text-ui-text-muted">{done}/{items.length}</span>
+              {t("ideas.detail.checklist")} <span className="num text-sm font-normal text-ui-text-muted">{done}/{items.length}</span>
             </h3>
-            {next && <p className="mb-1.5 text-[13px] text-ui-text-secondary">Next: {next.description}</p>}
+            {next && <p className="mb-1.5 text-[13px] text-ui-text-secondary">{t("ideas.detail.next", { text: next.description })}</p>}
             <Link to={`/planning/${planning.id}`} className="text-[13px] font-medium text-ui-accent hover:underline">
-              Edit checklist in Planning →
+              {t("ideas.detail.editChecklist")}
             </Link>
           </section>
         )}
 
         <section aria-labelledby={`${fieldId}-timeline`}>
-          <h3 id={`${fieldId}-timeline`} className="mb-2.5 text-[15px] font-semibold text-ui-text-primary">Timeline</h3>
+          <h3 id={`${fieldId}-timeline`} className="mb-2.5 text-[15px] font-semibold text-ui-text-primary">{t("ideas.detail.timeline")}</h3>
           <Timeline idea={idea} planning={planning} stage={stage} />
         </section>
 
         {/* Inside the drawer: clicks and Esc in the dialog don't close the drawer. */}
         <ConfirmDialog
           open={pendingOwnerId !== null}
-          title="Change owner?"
-          message="You won't be able to see this idea after this change. Continue?"
-          confirmLabel="Continue"
+          title={t("ideas.detail.changeOwnerTitle")}
+          message={t("ideas.detail.changeOwnerMessage")}
+          confirmLabel={t("ideas.detail.continue")}
           busy={changingOwner}
           onConfirm={confirmOwnerChange}
           onCancel={() => setPendingOwnerId(null)}

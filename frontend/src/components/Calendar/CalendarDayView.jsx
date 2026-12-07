@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { formatLongDate, formatWeekday } from "../../utils/dateFormat";
 import { localDateToKey } from "../../utils/calendar";
 import { getChecklistProgress, getDayPlanningEntriesByDate } from "./calendarViewUtils";
@@ -5,6 +6,7 @@ import { planningStage } from "./PlanningChip";
 import { Button, StageChip, stageCardClass } from "../ui";
 
 export default function CalendarDayView({ dayDate, plannings, onOpenPlanning }) {
+  const { t } = useTranslation();
   const dateKey = localDateToKey(dayDate);
   const dayPlannings = getDayPlanningEntriesByDate(plannings, dayDate);
 
@@ -17,10 +19,10 @@ export default function CalendarDayView({ dayDate, plannings, onOpenPlanning }) 
 
       {dayPlannings.length === 0 ? (
         <div className="rounded-md border border-dashed border-ui-border p-4 text-[13px] text-ui-text-muted">
-          No planning has checklist items due on this day.
+          {t("dashboard.calendar.noPlanningItems")}
         </div>
       ) : (
-        <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2" aria-label={`Plannings due on ${dateKey}`}>
+        <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2" aria-label={t("dashboard.calendar.dayList", { date: dateKey })}>
           {dayPlannings.map((planning) => {
             const progress = getChecklistProgress(planning.checklist_items || []);
             const stage = planningStage(planning);
@@ -29,14 +31,14 @@ export default function CalendarDayView({ dayDate, plannings, onOpenPlanning }) 
               <li key={planning.id} className={`${stageCardClass(stage, { interactive: false })} p-3`} data-stage={stage}>
                 <div className="mb-2 flex items-start justify-between gap-3">
                   <span className="min-w-0 truncate text-sm font-medium text-ui-text-primary">
-                    {planning.idea?.name || "Untitled"}
+                    {planning.idea?.name || t("dashboard.calendar.untitled")}
                   </span>
                   <StageChip stage={stage} status={planning.status} className="shrink-0" />
                 </div>
 
                 <div className="mb-2">
                   <div className="mb-1 flex items-center justify-between text-xs text-ui-text-secondary">
-                    <span>Checklist progress</span>
+                    <span>{t("dashboard.calendar.checklistProgress")}</span>
                     <span className="num font-semibold">
                       {progress.done}/{progress.total}
                     </span>
@@ -44,7 +46,7 @@ export default function CalendarDayView({ dayDate, plannings, onOpenPlanning }) 
                   <div
                     className="h-1.5 overflow-hidden rounded-full bg-ui-border"
                     role="progressbar"
-                    aria-label="Checklist progress"
+                    aria-label={t("dashboard.calendar.checklistProgress")}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={progress.percent}
@@ -53,7 +55,7 @@ export default function CalendarDayView({ dayDate, plannings, onOpenPlanning }) 
                   </div>
                 </div>
 
-                <p className="mb-1 text-[11px] font-semibold text-ui-text-muted">Items due on this day</p>
+                <p className="mb-1 text-[11px] font-semibold text-ui-text-muted">{t("dashboard.calendar.itemsDue")}</p>
                 {planning.dayChecklistItems.length > 0 ? (
                   <ul className="mb-3 space-y-1">
                     {planning.dayChecklistItems.map((item) => (
@@ -66,11 +68,11 @@ export default function CalendarDayView({ dayDate, plannings, onOpenPlanning }) 
                     ))}
                   </ul>
                 ) : (
-                  <p className="mb-3 text-xs text-ui-text-muted">No checklist items due on this day.</p>
+                  <p className="mb-3 text-xs text-ui-text-muted">{t("dashboard.calendar.noItemsDue")}</p>
                 )}
 
                 <Button variant="ghost" size="xs" className="border border-ui-border" onClick={() => onOpenPlanning?.(planning.id)}>
-                  Open in Planning
+                  {t("dashboard.calendar.openInPlanning")}
                 </Button>
               </li>
             );

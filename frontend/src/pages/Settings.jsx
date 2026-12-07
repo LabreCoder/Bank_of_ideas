@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
 import ProfilePanel from "../components/Settings/ProfilePanel";
 import CategoriesPanel from "../components/Settings/CategoriesPanel";
@@ -14,6 +15,7 @@ const TABS = SETTINGS_TABS;
 const DEFAULT_TAB = DEFAULT_SETTINGS_TAB;
 
 export default function Settings() {
+  const { t } = useTranslation();
   const { isAdmin } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -28,15 +30,13 @@ export default function Settings() {
   return (
     <div className="animate-fade-in">
       <div className="mb-6">
-        <h2 className="text-xl font-semibold text-ui-text-primary">Settings</h2>
+        <h2 className="text-xl font-semibold text-ui-text-primary">{t("settings.page.title")}</h2>
         <p className="mt-1 text-sm text-ui-text-secondary">
-          {isAdmin
-            ? "Your profile, users, categories, owners, how the app looks and sounds, and the tours."
-            : "Your profile, categories, how the app looks and sounds, and the tours."}
+          {isAdmin ? t("settings.page.subtitleAdmin") : t("settings.page.subtitleMember")}
         </p>
       </div>
 
-      <div role="tablist" aria-label="Settings sections" className="tablist-scroll flex gap-2 mb-4" data-tour="settings-tabs">
+      <div role="tablist" aria-label={t("settings.page.tabsLabel")} className="tablist-scroll flex gap-2 mb-4" data-tour="settings-tabs">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -50,7 +50,7 @@ export default function Settings() {
                 : "border-transparent text-ui-text-muted hover:text-ui-text-primary"
             }`}
           >
-            {tab.label}
+            {t(tab.labelKey)}
           </button>
         ))}
       </div>

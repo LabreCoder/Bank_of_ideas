@@ -1,6 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
+// Translations first: the language must be set before anything renders.
+import "./i18n";
 import { router } from "./App.jsx";
 import "@fontsource-variable/inter";
 import "./index.css";

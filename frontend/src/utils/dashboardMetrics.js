@@ -6,8 +6,10 @@
 // any calculation — so funnel, categories, KPIs (including checklist %),
 // next days, calendar and projects table all use the same set.
 import { addDays, dateKeyToLocalDate, localDateToKey, startOfDay } from "./calendar.js";
-import { formatShortDate } from "./dateFormat.js";
+import { appLocale, formatShortDate } from "./dateFormat.js";
+import { stageLabel } from "./labels.js";
 import { stageFromPlanningStatus } from "./stage.js";
+import { tx } from "../i18n/runtime.js";
 
 export const CYCLE_FILTER_ALL = "all";
 export const CYCLE_FILTER_NONE = "none";
@@ -17,13 +19,21 @@ const TERMINAL_STATUSES = new Set(["Completed", "Cancelled"]);
 export const UPCOMING_DAYS = 7;
 
 // Stages of the maturity scale (Stage 2), in funnel order.
-// The keys are the same as in utils/stage.js.
-export const FUNNEL_STAGES = [
-  { key: "draft", label: "Draft", hint: "Waiting for a plan" },
-  { key: "shaping", label: "Shaping", hint: "Planned, not started" },
-  { key: "progress", label: "In progress", hint: "Being produced" },
-  { key: "shipped", label: "Shipped", hint: "Out in the world" },
-];
+// The keys are the same as in utils/stage.js. Label and hint are read in the interface
+// language at each use (getters), so a language change never leaves them in the old one.
+function funnelStage(key) {
+  return {
+    key,
+    get label() {
+      return stageLabel(key);
+    },
+    get hint() {
+      return tx(`dashboard.funnel.hints.${key}`);
+    },
+  };
+}
+
+export const FUNNEL_STAGES = ["draft", "shaping", "progress", "shipped"].map(funnelStage);
 
 export function pad2(value) {
   return String(value).padStart(2, "0");
@@ -164,7 +174,7 @@ export function buildCategoryBalance(ideas, categories) {
   }));
 
   const uncategorized = activeIdeas.filter((idea) => !idea.category).length;
-  if (uncategorized > 0) rows.push({ id: null, name: "No category", count: uncategorized });
+  if (uncategorized > 0) rows.push({ id: null, name: tx("dashboard.energy.noCategory"), count: uncategorized });
 
   return rows
     .filter((row) => row.count > 0)
@@ -277,7 +287,10 @@ export function buildSubtitle(activeCount, plannings, today = new Date()) {
   const dueThisWeek = plannings.filter(
     (p) => isOpenPlanning(p) && p.due_date && p.due_date >= startKey && p.due_date <= endKey
   ).length;
-  const day = todayStart.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
-  const ideas = `${activeCount} active ${activeCount === 1 ? "idea" : "ideas"}`;
-  return [day, ideas, `${dueThisWeek} due this week`].join(" \u00b7 ");
+  const locale = appLocale();
+  const date = todayStart.toLocaleDateString(locale, { weekday: "long", month: "short", day: "numeric" });
+  // The line starts with the date: capital first letter (Portuguese weekdays are lowercase).
+  const day = date.charAt(0).toLocaleUpperCase(locale) + date.slice(1);
+  const ideas = tx("dashboard.subtitle.activeIdeas", { count: activeCount });
+  return [day, ideas, tx("dashboard.subtitle.dueThisWeek", { due: dueThisWeek })].join(" \u00b7 ");
 }

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { formatMediumDate } from "../../utils/dateFormat";
 import { stageFromPlanningStatus } from "../../utils/stage";
 import { InactiveTag, StageChip, StageMeter, stageCardClass } from "../ui";
@@ -7,6 +8,7 @@ import { checklistProgress, isPlanningLate, nextUndoneItem } from "./planningHel
 // List card: border/fill show the maturity stage.
 // `data-tour` (optional): target of the tours (the list passes it only on the first card).
 export default function PlanningCard({ planning, "data-tour": dataTour }) {
+  const { t } = useTranslation();
   const items = planning.checklist_items || [];
   const stage = stageFromPlanningStatus(planning.status);
   const inactive = planning.idea?.is_active === false;
@@ -34,29 +36,29 @@ export default function PlanningCard({ planning, "data-tour": dataTour }) {
 
       <dl className="grid grid-cols-2 gap-2 text-xs">
         <div>
-          <dt className="text-ui-text-muted">Start</dt>
+          <dt className="text-ui-text-muted">{t("planning.fields.start")}</dt>
           <dd className="num text-ui-text-secondary">
-            {planning.start_date ? formatMediumDate(planning.start_date) : "Not set"}
+            {planning.start_date ? formatMediumDate(planning.start_date) : t("planning.card.notSet")}
           </dd>
         </div>
         <div>
-          <dt className="text-ui-text-muted">Due</dt>
+          <dt className="text-ui-text-muted">{t("planning.fields.due")}</dt>
           <dd className={`num ${late ? "font-medium text-status-red-fg" : "text-ui-text-secondary"}`}>
-            {planning.due_date ? formatMediumDate(planning.due_date) : "Not set"}
-            {late && " (late)"}
+            {planning.due_date ? formatMediumDate(planning.due_date) : t("planning.card.notSet")}
+            {late && ` ${t("planning.card.late")}`}
           </dd>
         </div>
       </dl>
 
       <div>
         <div className="mb-1 flex justify-between text-xs text-ui-text-muted">
-          <span>Checklist</span>
-          <span className="num">{total > 0 ? `${done}/${total}` : "No items"}</span>
+          <span>{t("planning.card.checklist")}</span>
+          <span className="num">{total > 0 ? `${done}/${total}` : t("planning.card.noItems")}</span>
         </div>
         <div
           className="h-1.5 overflow-hidden rounded-full bg-ui-surface-2"
           role="progressbar"
-          aria-label="Checklist progress"
+          aria-label={t("planning.card.progress")}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pct}
@@ -65,14 +67,14 @@ export default function PlanningCard({ planning, "data-tour": dataTour }) {
         </div>
         {next && (
           <p className="mt-2 text-xs text-ui-text-secondary [overflow-wrap:anywhere]">
-            <span className="text-ui-text-muted">Next:</span> {next.description}
+            <span className="text-ui-text-muted">{t("planning.card.next")}</span> {next.description}
           </p>
         )}
       </div>
 
       <div className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-ui-border pt-3 text-xs text-ui-text-muted">
-        <span>{planning.idea.category?.name || "No category"}</span>
-        <span>{planning.idea.owner?.name || "No owner"}</span>
+        <span>{planning.idea.category?.name || t("planning.noCategory")}</span>
+        <span>{planning.idea.owner?.name || t("planning.noOwner")}</span>
       </div>
     </Link>
   );

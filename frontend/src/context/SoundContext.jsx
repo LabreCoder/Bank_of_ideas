@@ -1,10 +1,15 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { tx } from "../i18n/runtime";
 
-export const AMBIENT_SOUNDS = [
-  { id: "none", label: "None" },
-  { id: "piano", label: "Piano" },
-  { id: "soft", label: "Soft" },
-];
+// `label` is read when rendered, so it follows the interface language (i18n/<lang>/layout.js).
+const track = (id) => ({
+  id,
+  get label() {
+    return tx(`layout.sound.tracks.${id}`);
+  },
+});
+
+export const AMBIENT_SOUNDS = [track("none"), track("piano"), track("soft")];
 
 const STORAGE_KEY = "content-planner-ambient-sound";
 const DEFAULT_SOUND = "none";

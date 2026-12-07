@@ -10,9 +10,11 @@ from sqlalchemy.orm import Session
 
 import auth_config as cfg
 from database.connection import get_db
+from i18n import tr
 from models.user import AppUser, UserSession
 from services import auth_service as auth
 
+# English msgids, translated by tr() where raised (i18n).
 MSG_ADMIN_ONLY = "Only admins can do this."
 MSG_BAD_ORIGIN = "Request blocked: unexpected origin."
 
@@ -66,13 +68,13 @@ def csrf_protect(request: Request) -> None:
         ok_origin = False
     ok_header = request.headers.get(cfg.CSRF_HEADER) == cfg.CSRF_HEADER_VALUE
     if not (ok_origin and ok_header):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=MSG_BAD_ORIGIN)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=tr(MSG_BAD_ORIGIN))
 
 
 def current_session(request: Request, db: Session = Depends(get_db)) -> Tuple[UserSession, AppUser]:
     found = auth.resolve_session(db, session_cookie(request))
     if found is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=auth.MSG_NOT_SIGNED_IN)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=tr(auth.MSG_NOT_SIGNED_IN))
     return found
 
 
@@ -83,5 +85,5 @@ def current_user(found: Tuple[UserSession, AppUser] = Depends(current_session)) 
 def require_admin(user: AppUser = Depends(current_user)) -> AppUser:
     # The role is read from the database on every request: a role change takes effect immediately.
     if user.role != "admin":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=MSG_ADMIN_ONLY)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=tr(MSG_ADMIN_ONLY))
     return user

@@ -1,19 +1,18 @@
 import { Link } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
 import { StageChip } from "../ui";
 import HelpTip from "../onboarding/HelpTip";
 
 export default function StageFunnelCard({ funnel }) {
+  const { t } = useTranslation();
   return (
     <section className="panel" aria-labelledby="funnel-title" data-tour="stage-funnel">
       <h3 id="funnel-title" className="panel-title">
-        From draft to shipped
-        <HelpTip label="About the stages">
-          Draft: no plan yet. Shaping: planned, not started. In progress: being produced. Shipped: done. The stage
-          follows the planning&apos;s status — you never set it by hand.
-        </HelpTip>
-        <small>where each idea stands</small>
+        {t("dashboard.funnel.title")}
+        <HelpTip label={t("dashboard.funnel.helpLabel")}>{t("dashboard.funnel.help")}</HelpTip>
+        <small>{t("dashboard.funnel.subtitle")}</small>
         <Link to="/ideas" className="ml-auto text-xs font-normal text-ui-accent hover:underline">
-          Explore ideas &rarr;
+          {t("dashboard.funnel.explore")}
         </Link>
       </h3>
 
@@ -30,7 +29,11 @@ export default function StageFunnelCard({ funnel }) {
         ))}
       </ol>
       <p className="border-t border-ui-border px-4 py-2 text-xs text-ui-text-muted">
-        Current stage of each active idea &middot; <span className="num">{funnel.total}</span> total
+        <Trans
+          i18nKey="dashboard.funnel.footer"
+          values={{ total: funnel.total }}
+          components={{ num: <span className="num" /> }}
+        />
       </p>
     </section>
   );

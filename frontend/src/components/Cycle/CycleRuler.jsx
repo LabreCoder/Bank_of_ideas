@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { StageGlyph } from "../ui";
 import { stageFromPlanningStatus } from "../../utils/stage";
 import { formatShortDate, toLocalDate } from "../../utils/dateFormat";
@@ -7,11 +8,12 @@ import { startOfToday } from "../../utils/cycleStatus";
 // Cycle ruler: start → end, stretch already covered up to today, "Today" mark
 // and a pin per bound planning on its deadline date (red if it falls outside the cycle).
 export default function CycleRuler({ cycle }) {
+  const { t } = useTranslation();
   const start = toLocalDate(cycle.start_date);
   const end = toLocalDate(cycle.due_date);
 
   if (!start || !end) {
-    return <p className="text-sm text-ui-text-muted">Set an end date to see the cycle ruler.</p>;
+    return <p className="text-sm text-ui-text-muted">{t("cycles.ruler.needsEnd")}</p>;
   }
 
   const today = startOfToday();
@@ -26,7 +28,7 @@ export default function CycleRuler({ cycle }) {
       const due = toLocalDate(p.due_date);
       const out = due < start || due > end;
       const stage = stageFromPlanningStatus(p.status);
-      const name = p.idea?.name || `Planning #${p.id}`;
+      const name = p.idea?.name || t("cycles.planningFallback", { id: p.id });
       return { p, due, out, stage, name };
     });
 
@@ -39,7 +41,7 @@ export default function CycleRuler({ cycle }) {
             className="absolute -top-6 -translate-x-1/2 text-[11px] font-semibold text-ui-accent"
             style={{ left: `${pos(today)}%` }}
           >
-            Today
+            {t("cycles.ruler.today")}
             <span className="mx-auto mt-0.5 block h-3 w-0.5 bg-accent-600" aria-hidden="true" />
           </span>
         )}
@@ -47,8 +49,8 @@ export default function CycleRuler({ cycle }) {
           <Link
             key={p.id}
             to={`/planning/${p.id}`}
-            title={`${name} — due ${formatShortDate(p.due_date)}${out ? " (outside the cycle)" : ""}`}
-            aria-label={`${name}, due ${formatShortDate(p.due_date)}${out ? ", outside the cycle" : ""}`}
+            title={t(out ? "cycles.ruler.pinTitleOutside" : "cycles.ruler.pinTitle", { name, date: formatShortDate(p.due_date) })}
+            aria-label={t(out ? "cycles.ruler.pinLabelOutside" : "cycles.ruler.pinLabel", { name, date: formatShortDate(p.due_date) })}
             className={`absolute top-1/2 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 bg-ui-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 ${
               out ? "border-status-red-fg text-status-red-fg" : "border-ui-border text-ui-text-secondary"
             }`}

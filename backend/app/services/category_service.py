@@ -3,6 +3,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from i18n import tr
 from models.category import Category
 from schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse
 
@@ -16,7 +17,7 @@ def get_category(db: Session, category_id: int) -> CategoryResponse:
     category = db.query(Category).filter(Category.id == category_id).first()
     if category is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail=tr("Category not found")
         )
     return CategoryResponse.model_validate(category)
 
@@ -30,7 +31,7 @@ def create_category(db: Session, payload: CategoryCreate) -> CategoryResponse:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Could not create category",
+            detail=tr("Could not create category"),
         ) from e
     db.refresh(category)
     return CategoryResponse.model_validate(category)
@@ -42,7 +43,7 @@ def update_category(
     category = db.query(Category).filter(Category.id == category_id).first()
     if category is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail=tr("Category not found")
         )
 
     # exclude_unset=True: only fields the client actually sent get overwritten,
@@ -57,7 +58,7 @@ def update_category(
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Could not update category",
+            detail=tr("Could not update category"),
         ) from e
     db.refresh(category)
     return CategoryResponse.model_validate(category)
@@ -67,7 +68,7 @@ def delete_category(db: Session, category_id: int) -> None:
     category = db.query(Category).filter(Category.id == category_id).first()
     if category is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail=tr("Category not found")
         )
     try:
         db.delete(category)
@@ -77,5 +78,5 @@ def delete_category(db: Session, category_id: int) -> None:
         # Happens if some idea still points at this category via FK.
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Cannot delete category: it is still linked to one or more ideas",
+            detail=tr("Cannot delete category: it is still linked to one or more ideas"),
         ) from e

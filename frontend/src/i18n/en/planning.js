@@ -1,0 +1,121 @@
+// planning texts (en). Filled in by the translation work: see docs/translation/01-analysis-plan-and-execution.md.
+// The planning status words come from status.js (src/utils/labels.js), not from here.
+export default {
+  // Words shared by the planning screens (list card, new planning, planning detail).
+  fields: {
+    idea: "Idea",
+    details: "Details",
+    start: "Start",
+    due: "Due",
+    status: "Status",
+  },
+  noCategory: "No category",
+  noOwner: "No owner",
+  breadcrumb: "Breadcrumb",
+  removeItemLabel: "Remove {{name}}",
+  // planningHelpers.js
+  late_one: "{{count}} day late",
+  late_other: "{{count}} days late",
+
+  // pages/Planning.jsx
+  page: {
+    title: "Planning",
+    loadError: "It was not possible to load the data.",
+    loadPlanningError: "It was not possible to load the planning.",
+    notFound: "Planning not found",
+    loadingOne: "Loading planning...",
+    loadingList: "Loading plannings...",
+    total_zero: "0 plannings",
+    total_one: "{{count}} planning",
+    total_other: "{{count}} plannings",
+    totalNextDue: "{{total}} · next due: {{idea}}, {{date}}",
+    newButton: "+ New Planning",
+    cycleFilter: "Cycle: {{name}}",
+    removeCycleFilter: "Remove cycle filter",
+    cycleNotLoaded: "This cycle could not be loaded, so no plannings are shown. Remove the filter to see all plannings.",
+    stageFilter: "Filter by stage",
+    stageAll: "All",
+    emptyTitle: "No plannings yet",
+    emptyText: "A planning turns an idea into dated steps.",
+    noMatch: "No planning found with the current filters.",
+  },
+
+  // components/Planning/PlanningCard.jsx
+  card: {
+    notSet: "Not set",
+    late: "(late)",
+    checklist: "Checklist",
+    noItems: "No items",
+    progress: "Checklist progress",
+    next: "Next:",
+  },
+
+  // components/Planning/PlanningFormPanel.jsx
+  form: {
+    title: "New planning",
+    intro: "Choose an idea and define the next steps.",
+    sectionPlanning: "Planning",
+    selectIdea: "Select...",
+    noFreeIdeas: "No free ideas to plan — all already have a planning.",
+    sectionSchedule: "Schedule",
+    sectionChecklist: "Initial checklist",
+    optional: "optional",
+    itemPlaceholder: "Item description...",
+    newItemLabel: "New checklist item",
+    itemDueLabel: "Checklist item due date (optional)",
+    emptyTitle: "No items added",
+    emptyText: "Add a first step, or create the plan without a checklist.",
+    removeItem: "remove",
+    footerHint: "Start with an idea. The rest can take shape later.",
+    submit: "+ Create planning",
+    ideaRequired: "Select an idea to create a planning.",
+    createError: "It was not possible to create the planning.",
+    leaveMessage: "The planning you started (and its checklist) will be lost.",
+  },
+
+  // components/Planning/PlanningDetailPanel.jsx
+  detail: {
+    updateError: "It was not possible to update the plan.",
+    addItemError: "It was not possible to add the item.",
+    updateItemError: "It was not possible to update the item.",
+    removeItemError: "It was not possible to remove the item.",
+    deleteError: "It was not possible to remove the plan.",
+    viewIdea: "View idea",
+    checklistTitle: "Checklist",
+    checklistDone: "{{done}}/{{total}} done",
+    noItemsYet: "No items yet",
+    nextStep: "Next step",
+    dueOn: "Due {{date}}",
+    dueOnLate: "Due {{date}} · {{late}}",
+    markDone: "Mark done",
+    allDone: "All steps are done.",
+    nothingYet: "Nothing to do yet. Add the first step below.",
+    itemDescription: "Item description",
+    itemDueDate: "Item due date",
+    markItemDone: "Mark \"{{name}}\" as done",
+    editItem: "Edit {{name}}",
+    newItem: "New item",
+    newItemPlaceholder: "New item...",
+    dueOptional: "Due (optional)",
+    instantSave: "Checklist changes save instantly.",
+    planTitle: "Plan",
+    unsaved: "Unsaved changes",
+    savedSuccess: "Changes saved successfully!",
+    cyclesTitle: "Cycles",
+    notInCycle: "Not in a cycle.",
+    goToCycles: "Go to Cycles",
+    oneIdeaNote:
+      "Each planning belongs to one idea and can't be moved to another. To plan a different idea, create a new planning from it.",
+    confirmDeleteLabel: "Confirm planning deletion",
+    // <name/> is the idea name (what people typed), shown in bold.
+    deleteConfirm:
+      "Delete the planning for <name/>? Its checklist goes with it. It also leaves any cycle it belongs to. The idea stays and returns to Draft. This cannot be undone.",
+    deleting: "Deleting...",
+    deletePlanning: "Delete planning",
+    removeItemTitle: "Remove checklist item?",
+    // <name/> is the item description, shown in bold.
+    removeItemMessage: "<name/> will be removed from the checklist. This cannot be undone.",
+    removeItemConfirm: "Remove item",
+    leaveMessage: "Your changes to status, dates or details (and any item typed but not added) will be lost.",
+  },
+};

@@ -1,12 +1,22 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { useOnboarding } from "../../context/OnboardingContext";
 import { TOURS } from "../onboarding/tours";
 import { TOUR_STATUS, tourForPath } from "../../utils/tours";
+import { roleLabel } from "../../utils/labels";
 
 const MENU_ITEM =
   "block w-full rounded-md px-3 py-2 text-left text-sm text-ui-text-secondary hover:bg-ui-surface-2 hover:text-ui-text-primary";
+
+// The TOUR_STATUS values stay in English as data (compared below); these are their words on screen.
+const TOUR_STATUS_KEYS = {
+  [TOUR_STATUS.notStarted]: "onboarding.tourStatus.notStarted",
+  [TOUR_STATUS.inProgress]: "onboarding.tourStatus.inProgress",
+  [TOUR_STATUS.done]: "onboarding.tourStatus.done",
+  [TOUR_STATUS.updated]: "onboarding.tourStatus.updated",
+};
 
 function initials(name, email) {
   const source = (name || email || "?").trim();
@@ -19,6 +29,7 @@ function initials(name, email) {
 // It stays in the top bar at every screen size; on mobile the bottom bar
 // still holds only the 5 modules.
 export default function UserMenu() {
+  const { t } = useTranslation();
   const { user, isAdmin, signOut } = useAuth();
   const onboarding = useOnboarding();
   const navigate = useNavigate();
@@ -78,7 +89,7 @@ export default function UserMenu() {
       await signOut();
     } catch {
       // The session is still valid on the server: don't pretend it signed out.
-      setSignOutError("Couldn't sign out. Check your connection and try again.");
+      setSignOutError(t("layout.userMenu.signOutError"));
       return;
     }
     setOpen(false);
@@ -95,7 +106,7 @@ export default function UserMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={`Account menu for ${user.name || user.email}${hasUpdates ? " (a tour you took was updated)" : ""}`}
+        aria-label={t(hasUpdates ? "layout.userMenu.buttonUpdated" : "layout.userMenu.button", { name: user.name || user.email })}
         className="relative flex h-7 w-7 items-center justify-center rounded-full border sm:h-8 sm:w-8 border-ui-border bg-ui-surface-2 text-xs font-semibold text-ui-text-primary transition-colors hover:border-accent-600"
       >
         {initials(user.name, user.email)}
@@ -111,14 +122,14 @@ export default function UserMenu() {
           <div className="border-b border-ui-border px-3 py-2">
             <p className="truncate text-sm font-medium text-ui-text-primary">{user.name}</p>
             <p className="truncate text-xs text-ui-text-muted">{user.email}</p>
-            <p className="mt-0.5 text-xs text-ui-text-muted">{isAdmin ? "Admin" : "Member"}</p>
+            <p className="mt-0.5 text-xs text-ui-text-muted">{roleLabel(isAdmin ? "admin" : "member")}</p>
           </div>
           <Link
             to="/settings?tab=profile"
             onClick={() => setOpen(false)}
             className="block rounded-md px-3 py-2 text-sm text-ui-text-secondary hover:bg-ui-surface-2 hover:text-ui-text-primary"
           >
-            Profile
+            {t("layout.userMenu.profile")}
           </Link>
           {isAdmin && (
             <Link
@@ -126,7 +137,7 @@ export default function UserMenu() {
               onClick={() => setOpen(false)}
               className="block rounded-md px-3 py-2 text-sm text-ui-text-secondary hover:bg-ui-surface-2 hover:text-ui-text-primary"
             >
-              Users
+              {t("layout.userMenu.users")}
             </Link>
           )}
           {/* Tours (docs/tours-and-help/05-upgrade-analysis-plan-and-execution.md Part 2, U-6): every tour
@@ -137,15 +148,15 @@ export default function UserMenu() {
             <div className="border-t border-ui-border pt-1 mt-1">
               {pausedTour && (
                 <button type="button" onClick={() => { closeMenu(); onboarding.resume(); }} className={MENU_ITEM}>
-                  Resume tour
+                  {t("layout.userMenu.resumeTour")}
                   <span className="ml-1 text-xs text-ui-text-muted">
-                    ({pausedTour.title} · step {pausedPosition} of {pausedSteps.length})
+                    {t("layout.userMenu.resumeTourDetail", { tour: pausedTour.title, step: pausedPosition, total: pausedSteps.length })}
                   </span>
                 </button>
               )}
               {pageTour && (
                 <button type="button" onClick={() => startTour(pageTour.id)} className={MENU_ITEM}>
-                  Tour of this page
+                  {t("layout.userMenu.pageTour")}
                   <span className="ml-1 text-xs text-ui-text-muted">({pageTour.title})</span>
                 </button>
               )}
@@ -157,10 +168,10 @@ export default function UserMenu() {
                 className={`${MENU_ITEM} flex items-center justify-between gap-2`}
               >
                 <span className="flex items-center gap-2">
-                  All tours
+                  {t("layout.userMenu.allTours")}
                   {hasUpdates && (
                     <span className="rounded-full bg-accent-600 px-1.5 text-[10px] font-semibold leading-4 text-white">
-                      Updated
+                      {t("onboarding.tourStatus.updated")}
                     </span>
                   )}
                 </span>
@@ -170,18 +181,18 @@ export default function UserMenu() {
               </button>
               {toursOpen && (
                 <ul id={toursListId} className="mb-1 ml-3 border-l border-ui-border pl-1">
-                  {TOURS.filter((t) => onboarding.stepsOf(t).length > 0).map((t) => {
-                    const status = onboarding.statusOf(t);
+                  {TOURS.filter((tour) => onboarding.stepsOf(tour).length > 0).map((tour) => {
+                    const status = onboarding.statusOf(tour);
                     return (
-                      <li key={t.id}>
-                        <button type="button" onClick={() => startTour(t.id)} className={`${MENU_ITEM} flex items-center justify-between gap-2`}>
-                          <span className="min-w-0 truncate">{t.title}</span>
+                      <li key={tour.id}>
+                        <button type="button" onClick={() => startTour(tour.id)} className={`${MENU_ITEM} flex items-center justify-between gap-2`}>
+                          <span className="min-w-0 truncate">{tour.title}</span>
                           <span
                             className={`shrink-0 text-xs ${
                               status === TOUR_STATUS.updated ? "font-semibold text-accent-600" : "text-ui-text-muted"
                             }`}
                           >
-                            {status}
+                            {TOUR_STATUS_KEYS[status] ? t(TOUR_STATUS_KEYS[status]) : status}
                           </span>
                         </button>
                       </li>
@@ -189,7 +200,7 @@ export default function UserMenu() {
                   })}
                   <li>
                     <Link to="/settings?tab=tours" onClick={closeMenu} className={`${MENU_ITEM} text-xs`}>
-                      Manage tours in Settings
+                      {t("layout.userMenu.manageTours")}
                     </Link>
                   </li>
                 </ul>
@@ -201,7 +212,7 @@ export default function UserMenu() {
             onClick={handleSignOut}
             className="block w-full rounded-md px-3 py-2 text-left text-sm text-ui-text-secondary hover:bg-ui-surface-2 hover:text-ui-text-primary"
           >
-            Sign out
+            {t("layout.userMenu.signOut")}
           </button>
           {signOutError && (
             <p role="alert" className="px-3 pb-2 pt-1 text-xs text-status-red-fg">
