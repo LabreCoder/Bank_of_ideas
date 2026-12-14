@@ -134,8 +134,8 @@ export default {
     "L-04": {
       title: "Start a planning",
       page: "Planning",
-      text: "**+ New Planning** starts one. You can also start from an idea, with **+ Create planning**.",
-      doText: "**Your turn:** click **+ New Planning**.",
+      text: "**+ New planning** starts one. You can also start from an idea, with **+ Create planning**.",
+      doText: "**Your turn:** click **+ New planning**.",
     },
     "L-05": {
       title: "Pick the idea",
@@ -178,8 +178,8 @@ export default {
     "C-04": {
       title: "Create a cycle",
       page: "Cycles",
-      text: "**+ New Cycle** asks for a name, a start date and an end date.",
-      doText: "**Your turn:** click **+ New Cycle**, fill in the name and dates, and create it.",
+      text: "**+ New cycle** asks for a name, a start date and an end date.",
+      doText: "**Your turn:** click **+ New cycle**, fill in the name and dates, and create it.",
     },
     "C-05": {
       title: "Inside a cycle",
@@ -226,7 +226,7 @@ export default {
       text: "How busy the coming weeks are. A quiet week gets a suggestion to start something new.",
     },
     "D-07": {
-      title: "Projects that need you",
+      title: "Plannings that need you",
       page: "Dashboard",
       text: "Open plannings, closest deadlines first, with the next step of each. Further down, **Full calendar** shows the month, week or day.",
     },

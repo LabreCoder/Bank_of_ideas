@@ -80,7 +80,7 @@ const PAGES = [
   { name: "planning-new", url: "/planning/new" },
   { name: "planning-1", url: "/planning/1" },
   { name: "cycle", url: "/cycle" },
-  { name: "cycle-new", url: "/cycle", after: click(/New Cycle|Novo ciclo/) },
+  { name: "cycle-new", url: "/cycle", after: click(/New cycle|Novo ciclo/i) },
   { name: "cycle-detail", url: "/cycle/1" },
   { name: "settings-categories", url: "/settings?tab=categories" },
   { name: "settings-owners", url: "/settings?tab=owners" },

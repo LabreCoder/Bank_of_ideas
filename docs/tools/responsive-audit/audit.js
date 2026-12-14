@@ -209,7 +209,7 @@ function measure() {
             results.push({ page: "dashboard-day-modal", cfg: tag, ...mm, shot: path.join(OUT, `extra__day-modal__375.png`) });
           }
           if (pg.name === "cycle") {
-            await page.getByRole("button", { name: /New Cycle|Novo ciclo/ }).click();
+            await page.getByRole("button", { name: /New cycle|Novo ciclo/i }).click();
             await page.waitForTimeout(400);
             const mm = await page.evaluate(measure);
             await page.screenshot({ path: path.join(OUT, `extra__new-cycle-modal__375.png`) });

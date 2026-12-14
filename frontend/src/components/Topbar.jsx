@@ -26,7 +26,8 @@ export default function Topbar() {
         {/* min-w-0 + truncate: at 320px with "Extra large" text the name shrinks instead of pushing the top bar
             (in the grid, max-w-full does the same: the name shrinks before overrunning the tabs). */}
         <Link to="/dashboard" className="mr-auto min-w-0 md:mr-0 md:max-w-full md:justify-self-start">
-          <h1 className="truncate text-[15px] font-semibold text-ui-text-primary">Bank of Ideas</h1>
+          {/* UX review (UX-21): the app name is not a heading; each page has its own <h1>. */}
+          <span className="block truncate text-[15px] font-semibold text-ui-text-primary">Bank of Ideas</span>
         </Link>
 
         {/* gap-0.5 only at md: at 768px with "Extra large" text the top bar overflowed the screen by 4px. */}

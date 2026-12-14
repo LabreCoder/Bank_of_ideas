@@ -12,6 +12,7 @@ import ScopeToggle from "../components/auth/ScopeToggle";
 import { Button, ButtonLink, Card } from "../components/ui";
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
 import { useGoBack } from "../hooks/useGoBack";
+import { usePageTitle } from "../hooks/usePageTitle";
 import { matchesIdeaFilters } from "../utils/ideaFilters";
 
 import { TERMINAL_PLANNING_STATUSES } from "../utils/planningStatus";
@@ -39,7 +40,7 @@ export default function Planning() {
   const cycleParam = searchParams.get("cycle");
   const cycleFilterId = cycleParam && Number.isInteger(Number(cycleParam)) ? Number(cycleParam) : null;
   const navigate = useNavigate();
-  const { goBack, hasInternalHistory } = useGoBack("/planning");
+  const { goBack } = useGoBack("/planning");
 
   const isCreate = planningParam === "new";
   const detailId = planningParam && !isCreate ? Number(planningParam) : null;
@@ -74,6 +75,7 @@ export default function Planning() {
   const listedPlanning = detailId ? plannings.find((p) => p.id === detailId) : null;
   const detailPlanning =
     listedPlanning ?? (fetchedPlanning?.id === detailId ? fetchedPlanning : null);
+  usePageTitle(isCreate ? t("planning.form.title") : detailPlanning?.idea?.name || t("planning.page.title"));
 
   useEffect(() => {
     setNotFound(false);
@@ -133,6 +135,12 @@ export default function Planning() {
 
   // Empty state that teaches only when there are no plannings and no filters (tab, idea or ?cycle=).
   const hasFilters = activeCount > 0 || activeTab !== "All" || Boolean(cycleFilterId);
+  // UX review (UX-07): "Clear filters" (bar and empty state) also resets the stage tab, and a
+  // tab other than "All" counts as a filter. The cycle filter keeps its own ✕.
+  const clearAllFilters = () => {
+    resetFilters();
+    setActiveTab("All");
+  };
 
   // Live subtitle: total and the next due date among the open plannings.
   const subtitle = useMemo(() => {
@@ -190,7 +198,8 @@ export default function Planning() {
     );
   }
 
-  const backLabel = hasInternalHistory ? t("common.actions.back") : t("planning.page.title");
+  // UX review (UX-54): the back link always names where it goes (it still uses the history).
+  const backLabel = t("planning.page.title");
 
   if (detailId) {
     if (!detailPlanning) {
@@ -294,8 +303,8 @@ export default function Planning() {
         owners={owners}
         filters={filters}
         onChange={updateFilter}
-        onClear={resetFilters}
-        activeCount={activeCount}
+        onClear={clearAllFilters}
+        activeCount={activeCount + (activeTab !== "All" ? 1 : 0)}
       />
 
       {error && (
@@ -320,8 +329,13 @@ export default function Planning() {
           </ButtonLink>
         </Card>
       ) : filteredPlannings.length === 0 ? (
-        <Card className="h-96 flex items-center justify-center text-ui-text-muted">
-          {t("planning.page.noMatch")}
+        <Card className="h-96 flex flex-col items-center justify-center text-ui-text-muted">
+          <p className="mb-3">{t("planning.page.noMatch")}</p>
+          {(activeCount > 0 || activeTab !== "All") && (
+            <Button variant="accent-text" size="inline" onClick={clearAllFilters}>
+              {t("ideas.filters.clear")}
+            </Button>
+          )}
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

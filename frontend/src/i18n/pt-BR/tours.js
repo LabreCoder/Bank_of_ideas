@@ -222,7 +222,7 @@ export default {
       text: "O quanto as próximas semanas estão cheias. Uma semana tranquila ganha uma sugestão para começar algo novo.",
     },
     "D-07": {
-      title: "Projetos que precisam de você",
+      title: "Planejamentos que precisam de você",
       page: "Dashboard",
       text: "Planejamentos abertos, prazos mais próximos primeiro, com o próximo passo de cada um. Mais abaixo, **Calendário completo** mostra o mês, a semana ou o dia.",
     },

@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { formatShortDate } from "../../utils/dateFormat";
 import { buttonClass } from "../ui";
 
-// Suggestions are only shortcuts: they lead to idea creation (/ideas/new).
+// Suggestions are shortcuts to idea creation, with the suggestion as the starting name
+// (UX review UX-11: before, all three opened the same blank form).
 const SUGGESTIONS = ["recap", "newsletter", "behindScenes"];
 
 // Welcoming empty state for the first upcoming week with nothing planned.
@@ -19,7 +20,10 @@ export default function EmptyWeekCard({ week }) {
         <p className="text-sm text-ui-text-secondary">{t("dashboard.emptyWeek.intro")}</p>
         <div className="flex flex-wrap gap-2">
           {SUGGESTIONS.map((id) => (
-            <Link key={id} to="/ideas/new" className={buttonClass({ variant: "secondary", size: "sm" })}>
+            <Link
+              key={id}
+              to={`/ideas/new?name=${encodeURIComponent(t(`dashboard.emptyWeek.suggestions.${id}`))}`}
+              className={buttonClass({ variant: "secondary", size: "sm" })}>
               + {t(`dashboard.emptyWeek.suggestions.${id}`)}
             </Link>
           ))}

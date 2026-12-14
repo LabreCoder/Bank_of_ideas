@@ -2,8 +2,8 @@
 // Also used by src/utils/dashboardMetrics.js through tx(). See docs/translation/01-analysis-plan-and-execution.md.
 export default {
   page: {
-    loading: "Loading dashboard...",
-    loadError: "It was not possible to load the dashboard data.",
+    loading: "Loading dashboard…",
+    loadError: "Couldn't load the dashboard data.",
     fullCalendar: "Full calendar",
     fullCalendarHint: "month, week and day views",
   },
@@ -76,11 +76,13 @@ export default {
     },
   },
   projects: {
-    title: "Projects that need you",
+    title: "Plannings that need you",
     subtitle: "closest deadlines first",
-    allPlans: "All {{total}} active plans →",
+    // UX-52 / UX-25: a real plural, and "planning" like the tab.
+    allPlans_one: "{{count}} active planning →",
+    allPlans_other: "All {{count}} active plannings →",
     empty: "No open plannings.",
-    colProject: "Project / next step",
+    colProject: "Planning / next step",
     colChecklist: "Checklist",
     colDue: "Due",
     colStage: "Stage",
@@ -128,7 +130,8 @@ export default {
     today: "Today",
     legend: "Legend",
     hints: {
-      month: "Glyphs and counts show plannings with items due that day",
+      // UX-05: the month view counts each planning on its due date (dueMap), not its checklist items.
+      month: "Glyphs and counts show plannings due that day",
       week: "Each day lists plannings and their checklist items due",
       day: "Plannings with checklist items due on this day",
     },

@@ -3,7 +3,7 @@ import { useState, useId } from "react";
 import { useTranslation } from "react-i18next";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
-import { PLANNING_STATUS_OPTIONS } from "../../utils/planningStatus";
+import { OPENING_PLANNING_STATUS_OPTIONS } from "../../utils/planningStatus";
 import { planningStatusLabel } from "../../utils/labels";
 import { Badge, Button, Input, Label, Select, Textarea } from "../ui";
 
@@ -179,7 +179,7 @@ export default function PlanningFormPanel({
                     value={form.status}
                     onChange={(e) => updateForm("status", e.target.value)}
                   >
-                    {PLANNING_STATUS_OPTIONS.map((s) => (
+                    {OPENING_PLANNING_STATUS_OPTIONS.map((s) => (
                       <option key={s} value={s}>
                         {planningStatusLabel(s)}
                       </option>

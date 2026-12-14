@@ -13,6 +13,7 @@ import NextDaysCard from "../components/Dashboard/NextDaysCard";
 import IntensityCard from "../components/Dashboard/IntensityCard";
 import EmptyWeekCard from "../components/Dashboard/EmptyWeekCard";
 import CollapsibleSection from "../components/Dashboard/CollapsibleSection";
+import { usePageTitle } from "../hooks/usePageTitle";
 import { buildCategoryColorMap } from "../utils/categoryColors";
 import {
   CYCLE_FILTER_ALL,
@@ -38,6 +39,7 @@ function getInitialCalendarView() {
 
 export default function Dashboard() {
   const { t, i18n } = useTranslation();
+  usePageTitle(t("dashboard.header.title"));
   // Texts built in src/utils (dashboardMetrics) follow the language: recomputed when it changes.
   const language = i18n.language;
   const navigate = useNavigate();
@@ -99,10 +101,15 @@ export default function Dashboard() {
     return map;
   }, [scoped.plannings]);
 
-  const handleDayClick = (key, dayPlannings) => {
-    if (calendarView === "day") return;
-    setSelectedDay({ key, plannings: dayPlannings });
+  // UX review (UX-05): the cards ("Next deliveries", "Delivery intensity") count planning
+  // due dates, so they always open the day in "month" mode, whatever view the full
+  // calendar was left in. Only the full calendar opens the day in its own view (and in
+  // Day view the day is already on screen, so its click does nothing).
+  const handleDayClick = (key, dayPlannings, view = "month") => {
+    if (view === "day") return;
+    setSelectedDay({ key, plannings: dayPlannings, view });
   };
+  const handleCalendarDayClick = (key, dayPlannings) => handleDayClick(key, dayPlannings, calendarView);
 
   // D02: detail and creation have their own URL; the "back" of those screens uses
   // the history and returns here.
@@ -163,7 +170,7 @@ export default function Dashboard() {
               plannings={scoped.plannings}
               dueMap={dueMap}
               onAnchorDateChange={setAnchorDate}
-              onDayClick={handleDayClick}
+              onDayClick={handleCalendarDayClick}
               onOpenPlanning={handleOpenPlanning}
             />
           </CollapsibleSection>
@@ -174,7 +181,7 @@ export default function Dashboard() {
         <DayIdeasModal
           dateKey={selectedDay.key}
           plannings={selectedDay.plannings}
-          view={calendarView}
+          view={selectedDay.view}
           onOpenPlanning={handleOpenPlanning}
           onClose={() => setSelectedDay(null)}
         />

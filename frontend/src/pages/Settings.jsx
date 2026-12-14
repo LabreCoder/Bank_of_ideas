@@ -9,6 +9,7 @@ import UsersPanel from "../components/Settings/UsersPanel";
 import SoundPanel from "../components/Settings/SoundPanel";
 import ToursPanel from "../components/Settings/ToursPanel";
 import { DEFAULT_SETTINGS_TAB, SETTINGS_TABS } from "../router/settingsTabs";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 // Settings tabs: router/settingsTabs.js (shared with the guided tours).
 const TABS = SETTINGS_TABS;
@@ -16,6 +17,7 @@ const DEFAULT_TAB = DEFAULT_SETTINGS_TAB;
 
 export default function Settings() {
   const { t } = useTranslation();
+  usePageTitle(t("settings.page.title"));
   const { isAdmin } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -30,7 +32,7 @@ export default function Settings() {
   return (
     <div className="animate-fade-in">
       <div className="mb-6">
-        <h2 className="text-xl font-semibold text-ui-text-primary">{t("settings.page.title")}</h2>
+        <h1 className="text-xl font-semibold text-ui-text-primary">{t("settings.page.title")}</h1>
         <p className="mt-1 text-sm text-ui-text-secondary">
           {isAdmin ? t("settings.page.subtitleAdmin") : t("settings.page.subtitleMember")}
         </p>

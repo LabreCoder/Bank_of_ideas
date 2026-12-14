@@ -32,6 +32,8 @@ docs/
 │   └── 05-upgrade-analysis-plan-and-execution.md
 ├── translation/                      ← change: English / Portuguese interface (branch arch/i18n)
 │   └── 01-analysis-plan-and-execution.md
+├── ux-review/                        ← change: UX review (heuristics, duplicates, first click, competitors) and fix plan (branch ux/review)
+│   └── 01-analysis-plan-and-execution.md
 ├── performance/                      ← performance analyses, one per date
 │   └── 2026-12-06-page-switch-slowness-analysis.md
 ├── reviews/                          ← whole-project reviews (database, backend, frontend), one per date
@@ -64,6 +66,7 @@ docs/
 | Understand the whole login in 10 minutes | `docs/accounts-and-login/03-phased-plan-and-decisions.md` (decisions in §2; phases in §4) |
 | Understand the guided tours as they are today | `docs/tours-and-help/05-upgrade-analysis-plan-and-execution.md` (Part 2: decisions and design; Part 3: what was built) |
 | Understand the English / Portuguese translation, or add a text in both languages | `docs/translation/01-analysis-plan-and-execution.md` (Part 2: decisions L-1 to L-6, design and glossary; Part 3: what was built and how it was verified) |
+| See the UX problems of each screen (heuristics, duplicate buttons, first click, competitors) and the plan to fix them | `docs/ux-review/01-analysis-plan-and-execution.md` (Part 1 §2: the top ten; Part 2: decisions D-1 to D-7 and phases) |
 | Run the responsive audit | `docs/01-handoff.md` §4.1 or the agent `.claude/agents/responsive-auditor.md` |
 
 ## 3. Accounts, login and roles — `docs/accounts-and-login/` (branch `arch/v3`, phases 1A, 1B and 1C done)
@@ -111,7 +114,7 @@ Whole-project reviews. Reviews of a specification live in the change's folder (`
 ## 8. Tools and agents
 | Where | What it is |
 |---|---|
-| `docs/tools/responsive-audit/` | Responsive audit (Playwright in Docker): `audit.js` (pages × widths × modes), `extras.js` (menus, modals, popovers), `fixtures.js` (mocked API), `summarize.js` (summary of the culprits). `shots/`, `node_modules/`, `results.json`, `extras.json` and `package-lock.json` are generated and ignored by git. How to run: `docs/01-handoff.md` §4.1.<br>`tour-walk.js` (same folder, same command with `node tour-walk.js`): walks every guided tour as admin and member at 1280/375 px and checks screen, target and sideways scroll on each step, plus "Learn by doing"; output in `tour-walk.json` (ignored by git). |
+| `docs/tools/responsive-audit/` | Responsive audit (Playwright in Docker): `audit.js` (pages × widths × modes), `extras.js` (menus, modals, popovers), `fixtures.js` (mocked API), `summarize.js` (summary of the culprits). `shots/`, `node_modules/`, `results.json`, `extras.json` and `package-lock.json` are generated and ignored by git. How to run: `docs/01-handoff.md` §4.1.<br>`ux-check.js` (same folder, same command with `node ux-check.js`): plain screenshots of every screen at 1280 px with no tour open, plus the on-screen checks of the UX review (`docs/ux-review/01-analysis-plan-and-execution.md` Part 1 §7); output in `shots/ux/` (ignored by git).<br>`tour-walk.js` (same folder, same command with `node tour-walk.js`): walks every guided tour as admin and member at 1280/375 px and checks screen, target and sideways scroll on each step, plus "Learn by doing"; output in `tour-walk.json` (ignored by git). |
 | `.claude/agents/responsive-auditor.md` | Agent that runs the audit above and returns a short summary |
 | `.claude/agents/coherence-auditor.md` | Agent that checks data coherence (everything written can be viewed, edited and removed) |
 

@@ -9,8 +9,9 @@ export default {
   // Ring of the cycle in progress (components/ActiveCycleBadge.jsx).
   activeCycle: {
     noEndDate: "no end date",
-    daysLate_one: "{{count}} days late",
-    daysLate_other: "{{count}} days late",
+    // UX-29: cycles say "overdue" everywhere (Cycles list, badge); plannings say "late".
+    daysLate_one: "{{count}} day overdue",
+    daysLate_other: "{{count}} days overdue",
     endsToday: "ends today",
     daysLeft_one: "{{count}} day left",
     daysLeft_other: "{{count}} days left",
@@ -79,7 +80,7 @@ export default {
     dismissLabel: "Dismiss notice",
   },
   confirm: {
-    working: "Working...",
+    working: "Working…",
   },
   detailModal: {
     dirtyMessage: "You have unsaved changes. Close without saving?",

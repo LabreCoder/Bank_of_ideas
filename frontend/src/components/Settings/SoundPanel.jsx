@@ -13,8 +13,6 @@ export default function SoundPanel() {
       </h3>
 
       <div className="p-4">
-        <p className="mb-4 text-xs text-ui-text-muted">{t("settings.sound.note")}</p>
-
         <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {AMBIENT_SOUNDS.map((s) => (
             <button

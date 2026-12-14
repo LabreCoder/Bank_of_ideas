@@ -4,11 +4,11 @@ export default {
   page: {
     title: "Ideas",
     newIdea: "+ New idea",
-    loading: "Loading ideas...",
-    loadingIdea: "Loading idea...",
-    loadError: "It was not possible to load the data.",
-    loadIdeaError: "It was not possible to load the idea.",
-    toggleError: "It was not possible to update the idea status.",
+    loading: "Loading ideas…",
+    loadingIdea: "Loading idea…",
+    loadError: "Couldn't load the data.",
+    loadIdeaError: "Couldn't load the idea.",
+    toggleError: "Couldn't update the idea status.",
     notFound: "Idea not found",
     legacyNotice:
       "You see ideas you created or own. Ideas from before accounts existed are visible to admins until they're assigned to you.",
@@ -43,10 +43,10 @@ export default {
     subtitle: "Capture an idea and give it a place to grow.",
     ideaSection: "Idea",
     organizationSection: "Organization",
-    selectOwner: "Select...",
+    selectOwner: "Select…",
     nameRequired: "The idea must have a name.",
     ownerRequired: "Select an owner for the idea.",
-    saveError: "It was not possible to save the idea.",
+    saveError: "Couldn't save the idea.",
     leaveMessage: "The idea you started will be lost.",
   },
   card: {
@@ -73,7 +73,7 @@ export default {
     deactivated: "Deactivated.",
     activated: "Activated.",
     sessionExpired: "Not saved: your session expired. Sign in again, then leave the field to save.",
-    updateError: "It was not possible to update the idea.",
+    updateError: "Couldn't update the idea.",
     nameEmpty: "The name can't be empty — the previous name was restored.",
     deactivatedOwner: "{{name}} (deactivated)",
     checklist: "Checklist",
@@ -94,7 +94,7 @@ export default {
   },
   // IdeaFilterBar (Ideas and Planning) and the shared FilterBar / ActiveChips (also Cycles).
   filters: {
-    searchPlaceholder: "Search by name...",
+    searchPlaceholder: "Search by name…",
     category: "Category",
     owner: "Owner",
     showInactive: "Show inactive",

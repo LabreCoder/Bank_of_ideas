@@ -8,7 +8,7 @@ export default function DashboardHeader({ cycles, cycleFilter, onCycleFilterChan
   return (
     <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between" data-tour="dashboard-header">
       <div className="min-w-0">
-        <h2 className="text-xl font-semibold text-ui-text-primary">{t("dashboard.header.title")}</h2>
+        <h1 className="text-xl font-semibold text-ui-text-primary">{t("dashboard.header.title")}</h1>
         {/* Live subtitle: date, active ideas and the week's deliveries. */}
         <p className="num mt-1 text-sm text-ui-text-secondary">{subtitle}</p>
       </div>

@@ -326,7 +326,12 @@ export default function CycleDetailPage({
   const onPlanningAction = readOnly ? (p) => setRemovingMine(p) : (p) => handleUnbind(p.id);
 
   const statusClass = CYCLE_STATUS_STYLES[cycle.status] || STATUS_FALLBACK_STYLE;
-  const pct = Math.round(cycle.progress_percentage || 0);
+  // UX review (UX-47): "N% checklist done" is the share of checklist items done in the
+  // plannings shown here (the ring next to it is the share of completed plannings).
+  const boundItems = bound.flatMap((p) => p.checklist_items ?? []);
+  const checklistPct = boundItems.length
+    ? Math.round((boundItems.filter((i) => i.is_done).length / boundItems.length) * 100)
+    : 0;
   const selectedName = (() => {
     const p = unassigned.find((x) => String(x.id) === String(selectedPlanningId));
     return p ? planningName(p, t) : t("cycles.detail.thisPlanning");
@@ -352,7 +357,7 @@ export default function CycleDetailPage({
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1 basis-64">
-          <h2 className="break-words text-xl font-semibold text-ui-text-primary">{cycle.name}</h2>
+          <h1 className="break-words text-xl font-semibold text-ui-text-primary">{cycle.name}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ui-text-secondary">
             <Badge toneClass={statusClass}>{cycleStatusLabel(cycle.status)}</Badge>
             {cycle.is_overdue && (
@@ -386,7 +391,7 @@ export default function CycleDetailPage({
                 components={{ b: <b className="num" />, n: <span className="num" /> }}
               />
             </span>
-            <span className="text-xs text-ui-text-muted">{t("cycles.detail.checklistPercent", { pct })}</span>
+            <span className="text-xs text-ui-text-muted">{t("cycles.detail.checklistPercent", { pct: checklistPct })}</span>
             {hiddenCount > 0 && (
               <span className="block text-xs text-ui-text-muted">{t("cycles.detail.visibleOnly")}</span>
             )}
@@ -565,7 +570,7 @@ export default function CycleDetailPage({
                       />
                     </span>
                     <Button variant="secondary" size="xs" onClick={() => setConfirmationPrompt(null)}>
-                      {t("cycles.page.dismiss")}
+                      {t("common.actions.cancel")}
                     </Button>
                     <Button size="xs" disabled={saving} onClick={() => handleBind(true)}>
                       {t("cycles.detail.confirmApply")}

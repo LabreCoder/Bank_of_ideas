@@ -15,4 +15,6 @@ export const SETTINGS_TABS = [
   { id: "tours", labelKey: "settings.tabs.tours" },
 ];
 
-export const DEFAULT_SETTINGS_TAB = "categories";
+// UX review (UX-27): Settings opens on the first tab, Profile (every account has it; for
+// members, Categories is read-only).
+export const DEFAULT_SETTINGS_TAB = "profile";

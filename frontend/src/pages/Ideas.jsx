@@ -14,6 +14,7 @@ import { useAuth } from "../context/AuthContext";
 import { buildCategoryColorMap, getCategoryColor } from "../utils/categoryColors";
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
 import { useGoBack } from "../hooks/useGoBack";
+import { usePageTitle } from "../hooks/usePageTitle";
 import { matchesIdeaFilters } from "../utils/ideaFilters";
 import { STAGE_ORDER, ideaStage, planningStatusByIdea } from "../utils/stage";
 import { stageLabel } from "../utils/labels";
@@ -71,7 +72,7 @@ export default function Ideas() {
   const { ideaId: ideaParam } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { goBack, hasInternalHistory } = useGoBack("/ideas");
+  const { goBack } = useGoBack("/ideas");
   const { user, isAdmin } = useAuth();
   // UC-15: a member sees the notice while there are old ideas without an account, which only admins see.
   const showLegacyNotice = !isAdmin && user?.legacy_ideas_pending === true;
@@ -116,6 +117,7 @@ export default function Ideas() {
       cancelled = true;
     };
   }, [detailId, Boolean(listedIdea)]); // eslint-disable-line react-hooks/exhaustive-deps
+  usePageTitle(isCreate ? t("ideas.form.title") : viewingIdea?.name || t("ideas.page.title"));
 
   // Local filters (default: active ideas only)
   const [activeTab, setActiveTab] = useState("All");
@@ -171,7 +173,8 @@ export default function Ideas() {
       : ideas.length > 0 && filters.active === "true" && ideas.every((i) => !i.is_active)
         ? "inactive"
         : "filtered";
-  // The empty state's "Clear filters" also resets the stage tab to "All".
+  // UX review (UX-07): both "Clear filters" buttons (bar and empty state) reset the stage
+  // tab too, and a tab other than "All" counts as a filter, so the bar's button shows up.
   const clearAllFilters = () => {
     resetFilters();
     setActiveTab("All");
@@ -234,7 +237,8 @@ export default function Ideas() {
       <IdeaFormPanel
         categories={categories}
         owners={owners}
-        backLabel={hasInternalHistory ? t("common.actions.back") : t("ideas.page.title")}
+        backLabel={t("ideas.page.title")}
+        initialName={searchParams.get("name") || ""}
         onClose={goBack}
         onSubmit={handleCreate}
       />
@@ -270,7 +274,7 @@ export default function Ideas() {
       {/* "+ New idea" (2026-12-07): moved here from the top bar, like "+ New Planning" on Planning. */}
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4" data-tour="ideas-header">
         <header className="min-w-0">
-          <h2 className="text-xl font-semibold text-ui-text-primary">{t("ideas.page.title")}</h2>
+          <h1 className="text-xl font-semibold text-ui-text-primary">{t("ideas.page.title")}</h1>
           <p className="num mt-1 text-sm text-ui-text-secondary" aria-live="polite">
             {loading ? t("ideas.page.loading") : summary}
           </p>
@@ -300,8 +304,8 @@ export default function Ideas() {
           owners={owners}
           filters={filters}
           onChange={updateFilter}
-          onClear={resetFilters}
-          activeCount={activeCount}
+          onClear={clearAllFilters}
+          activeCount={activeCount + (activeTab !== "All" ? 1 : 0)}
         />
       </div>
 

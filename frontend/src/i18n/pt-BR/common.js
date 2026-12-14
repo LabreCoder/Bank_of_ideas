@@ -2,7 +2,7 @@
 export default {
   actions: {
     save: "Salvar",
-    saving: "Salvando...",
+    saving: "Salvando…",
     cancel: "Cancelar",
     delete: "Excluir",
     remove: "Remover",
@@ -19,7 +19,7 @@ export default {
     stay: "Ficar",
   },
   states: {
-    loading: "Carregando...",
+    loading: "Carregando…",
     saved: "Salvo",
     notSaved: "Não salvo",
     never: "Nunca",

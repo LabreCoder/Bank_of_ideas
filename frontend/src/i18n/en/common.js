@@ -2,7 +2,7 @@
 export default {
   actions: {
     save: "Save",
-    saving: "Saving...",
+    saving: "Saving…",
     cancel: "Cancel",
     delete: "Delete",
     remove: "Remove",
@@ -11,7 +11,7 @@ export default {
     back: "Back",
     next: "Next",
     done: "Done",
-    retry: "Retry",
+    retry: "Try again",
     add: "Add",
     create: "Create",
     confirm: "Confirm",
@@ -19,7 +19,7 @@ export default {
     stay: "Stay",
   },
   states: {
-    loading: "Loading...",
+    loading: "Loading…",
     saved: "Saved",
     notSaved: "Not saved",
     never: "Never",

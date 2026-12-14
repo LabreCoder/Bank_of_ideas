@@ -40,7 +40,12 @@ export function cycleTimeLabel(cycle) {
   }
   if (cycle.status === "Waiting Start" && start) {
     const n = daysBetween(today, start);
-    return n <= 0 ? tx("cycles.time.startsToday") : tx("cycles.time.startsIn", { count: n });
+    if (n > 0) return tx("cycles.time.startsIn", { count: n });
+    if (n === 0) return tx("cycles.time.startsToday");
+    // UX review (UX-46): the status comes from the plannings (D09), so a cycle can still be
+    // "Waiting Start" after its start date. It no longer says "starts today": if the end has
+    // passed it falls through to "N days overdue" below, otherwise it says how long ago it started.
+    if (!end || daysBetween(today, end) >= 0) return tx("cycles.time.startedAgo", { count: -n });
   }
   if (!end) return tx("cycles.time.noEndDate");
   const n = daysBetween(today, end);

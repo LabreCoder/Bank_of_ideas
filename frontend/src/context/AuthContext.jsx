@@ -172,6 +172,8 @@ export function AuthProvider({ children }) {
       setScope,
       notices,
       dismissNotice: (index) => setNotices((prev) => prev.filter((_, i) => i !== index)),
+      // A notice raised by the app itself (e.g. the top-bar language menu could not save, UX-13).
+      addNotice: (text) => setNotices((prev) => (prev.includes(text) ? prev : [...prev, text])),
       sessionExpired,
       lastEmail: lastEmail.current,
       refresh,

@@ -13,7 +13,7 @@ const CODES = { en: "EN", "pt-BR": "PT" };
 
 export default function LanguageMenu() {
   const { t, i18n } = useTranslation();
-  const { user, setUser } = useAuth();
+  const { user, setUser, addNotice } = useAuth();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
@@ -45,8 +45,15 @@ export default function LanguageMenu() {
     buttonRef.current?.focus();
     if (language === i18n.language) return;
     changeLanguage(language);
-    // Saving is best effort: if it fails, the language still applies in this browser.
-    if (user) authApi.setLanguage(language).then(setUser).catch(() => {});
+    // Saving is best effort: if it fails, the language still applies in this browser, and
+    // (UX review UX-13) the person is told, as in Settings → Profile. The message is read
+    // in the new language.
+    if (user) {
+      authApi
+        .setLanguage(language)
+        .then(setUser)
+        .catch(() => addNotice?.(i18n.t("common.language.saveError", { lng: language })));
+    }
   };
 
   return (

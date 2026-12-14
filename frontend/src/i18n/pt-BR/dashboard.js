@@ -2,7 +2,7 @@
 // pt-BR counts 0 as singular, hence the "_zero" forms.
 export default {
   page: {
-    loading: "Carregando o Dashboard...",
+    loading: "Carregando o Dashboard…",
     loadError: "Não foi possível carregar os dados do Dashboard.",
     fullCalendar: "Calendário completo",
     fullCalendarHint: "visões de mês, semana e dia",
@@ -74,11 +74,12 @@ export default {
     },
   },
   projects: {
-    title: "Projetos que precisam de você",
+    title: "Planejamentos que precisam de você",
     subtitle: "prazos mais próximos primeiro",
-    allPlans: "Todos os {{total}} planejamentos ativos →",
+    allPlans_one: "{{count}} planejamento ativo →",
+    allPlans_other: "Todos os {{count}} planejamentos ativos →",
     empty: "Nenhum planejamento em aberto.",
-    colProject: "Projeto / próximo passo",
+    colProject: "Planejamento / próximo passo",
     colChecklist: "Checklist",
     colDue: "Prazo",
     colStage: "Etapa",
@@ -124,7 +125,7 @@ export default {
     today: "Hoje",
     legend: "Legenda",
     hints: {
-      month: "Ícones e contagens mostram os planejamentos com itens com prazo naquele dia",
+      month: "Ícones e contagens mostram os planejamentos com prazo naquele dia",
       week: "Cada dia lista os planejamentos e os itens do checklist com prazo",
       day: "Planejamentos com itens do checklist com prazo neste dia",
     },

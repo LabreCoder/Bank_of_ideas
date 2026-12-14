@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { cycleApi } from "../services/cycle";
 import { useList, useListsStatus } from "../services/queries";
@@ -14,6 +14,7 @@ import { useCycleFilters } from "../hooks/useCycleFilters";
 import { applyCycleFilters } from "../utils/cycleFilters";
 import { cycleSubtitle } from "../utils/cycleStatus";
 import { Button } from "../components/ui";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 function assignResultMessage(t, { assigned, still_unassigned: stillUnassigned }) {
   return t("cycles.page.assignResult", { count: assigned, still: stillUnassigned });
@@ -38,6 +39,9 @@ export default function Cycles() {
   const [assignResult, setAssignResult] = useState(null);
   // /cycle/:cycleId opens the cycle detail (a work screen, not a modal).
   const { cycleId } = useParams();
+  const navigate = useNavigate();
+  const titleCycle = cycleId ? cycles.find((c) => String(c.id) === cycleId) : null;
+  usePageTitle(titleCycle?.name || t("cycles.page.title"));
 
   const { filters, updateFilter, resetFilters } = useCycleFilters();
 
@@ -88,9 +92,11 @@ export default function Cycles() {
     [cycles]
   );
 
+  // UX review (UX-10): adding plannings happens on the cycle page, so a new cycle opens there.
   const handleCreated = (newCycle) => {
     setCycles((prev) => [newCycle, ...prev]);
     setIsCreateOpen(false);
+    if (newCycle?.id != null) navigate(`/cycle/${newCycle.id}`);
   };
 
   const handleUpdated = (updatedCycle) => {
@@ -182,9 +188,9 @@ export default function Cycles() {
     <div className="animate-fade-in">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <header className="min-w-0">
-          <h2 className="text-xl font-semibold text-ui-text-primary">
+          <h1 className="text-xl font-semibold text-ui-text-primary">
             {t("cycles.page.title")}
-          </h2>
+          </h1>
           <p className="num mt-1 text-sm text-ui-text-secondary" aria-live="polite">
             {loading ? t("cycles.page.loadingList") : cycleSubtitle(cycles)}
           </p>

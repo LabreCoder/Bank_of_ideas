@@ -8,13 +8,16 @@ import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 
 const EMPTY_FORM = { name: "", description: "", category_id: "", owner_id: "" };
 
-export default function IdeaForm({ categories, owners, onClose, onSubmit, backLabel }) {
+// initialName: a suggested name (e.g. the Dashboard's "Week of" suggestions, UX-11). It counts as
+// the starting value, so leaving without changing anything does not ask.
+export default function IdeaForm({ categories, owners, onClose, onSubmit, backLabel, initialName = "" }) {
   const { t } = useTranslation();
   const fieldId = useId(); // D10: links <label htmlFor> to the fields
   const { user, isAdmin } = useAuth();
   // UC-15: the new idea already comes with the user themself as owner.
   const [form, setForm] = useState(() => ({
     ...EMPTY_FORM,
+    name: initialName,
     owner_id: user?.owner_id ? String(user.owner_id) : "",
   }));
   // An owner with a deactivated account doesn't get new ideas (the API would refuse with 400).
@@ -28,7 +31,8 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
   // first, as in the planning detail (review of 2026-12-06).
   const initialOwner = useRef(form.owner_id);
   const dirty =
-    Boolean(form.name.trim() || form.description.trim() || form.category_id) ||
+    form.name.trim() !== initialName.trim() ||
+    Boolean(form.description.trim() || form.category_id) ||
     form.owner_id !== initialOwner.current;
   const { allowNextNavigation, leaveDialog } = useUnsavedChangesGuard(dirty);
 
@@ -74,15 +78,13 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
         <span className="text-ui-text-primary">{t("ideas.form.title")}</span>
       </div>
 
-      {/* Header */}
+      {/* Header. UX review (UX-09): no "✕ Cancel" here any more; the way out is the
+          back link above or "Cancel" next to "Save". */}
       <div className="flex justify-between items-start mb-6">
         <div>
           <h1 className="text-xl font-semibold text-ui-text-primary">{t("ideas.form.title")}</h1>
           <p className="text-ui-text-muted mt-1">{t("ideas.form.subtitle")}</p>
         </div>
-        <Button variant="text" size="inline" onClick={onClose}>
-          <span aria-hidden="true">✕</span> {t("common.actions.cancel")}
-        </Button>
       </div>
 
       {/* Main Content Box */}

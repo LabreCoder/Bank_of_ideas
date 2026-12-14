@@ -79,7 +79,7 @@ export default {
     dismissLabel: "Dispensar aviso",
   },
   confirm: {
-    working: "Processando...",
+    working: "Processando…",
   },
   detailModal: {
     dirtyMessage: "Você tem alterações não salvas. Fechar sem salvar?",

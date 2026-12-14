@@ -4,8 +4,8 @@ export default {
   page: {
     title: "Ideias",
     newIdea: "+ Nova ideia",
-    loading: "Carregando ideias...",
-    loadingIdea: "Carregando ideia...",
+    loading: "Carregando ideias…",
+    loadingIdea: "Carregando ideia…",
     loadError: "Não foi possível carregar os dados.",
     loadIdeaError: "Não foi possível carregar a ideia.",
     toggleError: "Não foi possível atualizar o status da ideia.",
@@ -43,7 +43,7 @@ export default {
     subtitle: "Registre uma ideia e dê a ela um lugar para crescer.",
     ideaSection: "Ideia",
     organizationSection: "Organização",
-    selectOwner: "Selecione...",
+    selectOwner: "Selecione…",
     nameRequired: "A ideia precisa de um nome.",
     ownerRequired: "Selecione um responsável para a ideia.",
     saveError: "Não foi possível salvar a ideia.",
@@ -93,7 +93,7 @@ export default {
     notSet: "· ainda não definido",
   },
   filters: {
-    searchPlaceholder: "Buscar por nome...",
+    searchPlaceholder: "Buscar por nome…",
     category: "Categoria",
     owner: "Responsável",
     showInactive: "Mostrar inativas",
