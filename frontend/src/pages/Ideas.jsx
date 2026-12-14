@@ -135,7 +135,11 @@ export default function Ideas() {
   }, [highlightId]);
 
   // Local filters (default: active ideas only)
-  const [activeTab, setActiveTab] = useState("All");
+  // UX review (UX-35): the Dashboard funnel links here with ?stage=<key>.
+  const [activeTab, setActiveTab] = useState(() => {
+    const stage = searchParams.get("stage");
+    return STAGE_ORDER.includes(stage) ? stage : "All";
+  });
   const { filters, setFilters, updateFilter, resetFilters, activeCount } = useIdeaFilters(
     {},
     filtersFromParams(searchParams)

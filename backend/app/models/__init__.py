@@ -11,3 +11,4 @@ from models.checklist import PlanningChecklistItem
 from models.cycle import Cycle, cycle_planning
 from models.user import AppUser, UserSession, AuthToken, LoginAttempt, AuthEvent
 from models.onboarding import UserOnboarding, UserTourCompletion
+from models.trash import TrashItem

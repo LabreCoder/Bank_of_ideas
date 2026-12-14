@@ -108,13 +108,14 @@ export default {
     deleteTitle: "Excluir planejamento?",
     // <name/> is the idea name (what people typed), shown in bold.
     deleteConfirm:
-      "Excluir o planejamento de <name/>? O checklist vai junto. Ele também sai dos ciclos a que pertence. A ideia continua e volta para Rascunho. Isso não pode ser desfeito.",
+      "Excluir o planejamento de <name/>? O checklist vai junto. Ele também sai dos ciclos a que pertence. A ideia continua e volta para Rascunho. O planejamento fica na lixeira (Configurações → Lixeira) por 30 dias.",
     deletePlanning: "Excluir planejamento",
     leaveMessage: "Suas alterações de status, datas ou detalhes (e qualquer item digitado e não adicionado) serão perdidas.",
   },
   toast: {
     created: "Planejamento criado",
     deleted: "Planejamento excluído",
+    restored: "Planejamento restaurado",
     itemDeleted: "Item do checklist excluído",
   },
 };

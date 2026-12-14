@@ -9,6 +9,7 @@ import OwnersPanel from "../components/Settings/OwnersPanel";
 import UsersPanel from "../components/Settings/UsersPanel";
 
 import ToursPanel from "../components/Settings/ToursPanel";
+import TrashPanel from "../components/Settings/TrashPanel";
 import { DEFAULT_SETTINGS_TAB, SETTINGS_GROUPS, SETTINGS_TABS, SETTINGS_TAB_ALIASES } from "../router/settingsTabs";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { useUnsavedChangesGuard } from "../hooks/useUnsavedChangesGuard";
@@ -131,6 +132,7 @@ export default function Settings() {
         )}
         {activeTab === "appearance" && <ThemePanel />}
         {activeTab === "tours" && <ToursPanel />}
+        {activeTab === "trash" && <TrashPanel />}
       </div>
 
       <ConfirmDialog

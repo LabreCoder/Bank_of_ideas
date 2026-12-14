@@ -3,8 +3,8 @@
 export default {
   page: {
     title: "Configurações",
-    subtitleAdmin: "Pessoal: seu perfil, a aparência do app e os tours. Compartilhado: categorias e pessoas, para todos.",
-    subtitleMember: "Pessoal: seu perfil, a aparência do app e os tours. Compartilhado: as categorias, para todos.",
+    subtitleAdmin: "Pessoal: seu perfil, a aparência do app, os tours e a lixeira. Compartilhado: categorias e pessoas, para todos.",
+    subtitleMember: "Pessoal: seu perfil, a aparência do app, os tours e a lixeira. Compartilhado: as categorias, para todos.",
     tabsLabel: "Seções de configurações",
   },
   tabs: {
@@ -14,6 +14,7 @@ export default {
     users: "Usuários",
     appearance: "Aparência",
     tours: "Tours",
+    trash: "Lixeira",
     people: "Pessoas",
   },
   groups: {
@@ -264,6 +265,33 @@ export default {
     resume: "Retomar",
     start: "Iniciar",
     startOver: "Recomeçar",
+  },
+  trash: {
+    intro: "Planejamentos e ciclos que você excluiu ficam aqui por 30 dias. Restaure um para trazê-lo de volta como era.",
+    introAdmin: "Planejamentos e ciclos excluídos por qualquer pessoa ficam aqui por 30 dias. Restaure um para trazê-lo de volta como era.",
+    empty: "A lixeira está vazia.",
+    loadError: "Não foi possível carregar a lixeira.",
+    kind: { planning: "Planejamento", cycle: "Ciclo" },
+    deletedOn: "Excluído em {{date}}",
+    by: "por {{name}}",
+    daysLeft_one: "excluído de vez em {{count}} dia",
+    daysLeft_other: "excluído de vez em {{count}} dias",
+    restore: "Restaurar",
+    restoreLabel: "Restaurar {{name}}",
+    restored: { planning: "Planejamento restaurado: {{name}}", cycle: "Ciclo restaurado: {{name}}" },
+    skipped: {
+      planning_one: "Ele não voltou para {{count}} ciclo ({{names}}): foi excluído ou as datas não cabem mais.",
+      planning_other: "Ele não voltou para {{count}} ciclos ({{names}}): foram excluídos ou as datas não cabem mais.",
+      cycle_one: "{{count}} planejamento não foi vinculado de novo ({{names}}): as datas não cabem mais ou o responsável pelo ciclo não o vê.",
+      cycle_other: "{{count}} planejamentos não foram vinculados de novo ({{names}}): as datas não cabem mais ou o responsável pelo ciclo não os vê.",
+    },
+    restoreError: "Não foi possível restaurar.",
+    forever: "Excluir de vez",
+    foreverLabel: "Excluir {{name}} de vez",
+    foreverTitle: "Excluir de vez?",
+    foreverMessage: "\"{{name}}\" será excluído definitivamente. Isso não pode ser desfeito.",
+    deletedForever: "Excluído de vez: {{name}}",
+    deleteError: "Não foi possível excluir.",
   },
   toast: {
     categoryAdded: "Categoria adicionada",

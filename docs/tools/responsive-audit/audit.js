@@ -21,6 +21,7 @@ function apiResponse(url, method, body, pg = {}) {
     return fx.onboarding;
   }
   if (method === "GET") {
+    if (p === "/trash/") return fx.trash;
     if (p === "/auth/me") return { ...fx.me, language: LANG };
     if (p === "/auth/status") return { admin_exists: true };
     if (p === "/users/") return fx.users;
@@ -70,6 +71,7 @@ const PAGES = [
   { name: "tour-welcome", url: "/dashboard", onboarding: "new" },
   { name: "tour-show-me-category", url: "/settings?tab=appearance" },
   { name: "settings-tours", url: "/settings?tab=tours" },
+  { name: "settings-trash", url: "/settings?tab=trash" },
   { name: "tour-account-menu", url: "/ideas", onboarding: "account" },
 ];
 

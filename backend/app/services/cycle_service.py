@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from i18n import tr
 from services._loading import planning_load_options
 from services import visibility as vis
+from services import trash_service
 
 from models.cycle import Cycle
 from models.planning import Planning
@@ -557,6 +558,8 @@ def update_cycle(db: Session, user: AppUser, cycle_id: int, payload: CycleUpdate
 
 def delete_cycle(db: Session, user: AppUser, cycle_id: int) -> None:
     cycle = _get_editable_cycle(db, cycle_id, user)
+    # UX review Phase 3: a copy goes to the trash (30 days, restorable) in the same transaction.
+    trash_service.snapshot_cycle(db, user, cycle)
     db.delete(cycle)
     db.commit()
 

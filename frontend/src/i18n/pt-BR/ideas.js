@@ -97,6 +97,7 @@ export default {
     showInactive: "Mostrar arquivadas",
     groupLabel: "Filtro",
     clear: "Limpar filtros",
+    more: "Filtros",
     removeChip: "Remover filtro {{label}}",
   },
   toast: {

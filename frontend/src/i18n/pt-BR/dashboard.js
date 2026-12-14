@@ -24,6 +24,7 @@ export default {
   funnel: {
     title: "Do rascunho à entrega",
     helpLabel: "Sobre as etapas",
+    openStage: "{{stage}}: {{count}}. Abrir essas ideias",
     help: "Rascunho: ainda sem plano. Em formação: planejada, não iniciada. Em andamento: em produção. Entregue: concluída. Cancelada: o planejamento foi cancelado. A etapa segue o status do planejamento (na página do planejamento) — você nunca a define à mão. Ideias arquivadas ficam escondidas; ative \"Mostrar arquivadas\" em Ideias para vê-las.",
     subtitle: "onde cada ideia está",
     explore: "Explorar ideias →",
@@ -125,9 +126,16 @@ export default {
     today: "Hoje",
     legend: "Legenda",
     hints: {
-      month: "Ícones e contagens mostram os planejamentos com prazo naquele dia",
+      month: "Ícones e contagens mostram os planejamentos com prazo naquele dia. Arraste um planejamento para outro dia para mudar o prazo.",
       week: "Cada dia lista os planejamentos e os itens do checklist com prazo",
       day: "Planejamentos com itens do checklist com prazo neste dia",
+    },
+    moved: "Prazo movido para {{date}}",
+    movedNoDate: "Prazo removido",
+    noDate: {
+      title: "Sem data",
+      hint: "Planejamentos em aberto sem prazo. Arraste um para um dia; arraste um planejamento para cá para tirar o prazo.",
+      empty: "Todo planejamento em aberto tem prazo.",
     },
     monthGroup: "Calendário do mês",
     weekGroup: "Calendário da semana",

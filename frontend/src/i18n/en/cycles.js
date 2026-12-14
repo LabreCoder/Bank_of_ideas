@@ -130,6 +130,9 @@ export default {
     needsEnd: "Set an end date to see the cycle ruler.",
     today: "Today",
     pinTitle: "{{name}} — due {{date}}",
+    // UX-37: several plannings on the same spot.
+    groupTitle_one: "{{count}} planning here: {{names}}",
+    groupTitle_other: "{{count}} plannings here: {{names}}. Open them in Planning",
     pinTitleOutside: "{{name}} — due {{date}} (outside the cycle)",
     pinLabel: "{{name}}, due {{date}}",
     pinLabelOutside: "{{name}}, due {{date}}, outside the cycle",
@@ -226,7 +229,7 @@ export default {
       "A planning you can't see can't be edited by you: pick different dates, or remove the plannings you can't see from this cycle.",
     allSaved: "All changes saved",
     deleteTitle: "Delete cycle?",
-    deleteConfirm: "The plannings stay; only the grouping is removed.",
+    deleteConfirm: "The plannings stay; only the grouping is removed. The cycle stays in the trash (Settings → Trash) for 30 days.",
     deleteHidden_one:
       "This cycle also has {{count}} planning you can't see. They will be removed from the cycle, not deleted.",
     deleteHidden_other:
@@ -245,10 +248,36 @@ export default {
     discard: "Discard",
     keepEditing: "Keep editing",
   },
+  // "Close cycle" (components/Cycle/CloseCycleDialog.jsx, UX review Phase 3).
+  close: {
+    banner_one: "This cycle's end date has passed and {{count}} planning is unfinished.",
+    banner_other: "This cycle's end date has passed and {{count}} plannings are unfinished.",
+    open: "Close cycle…",
+    title: "Close cycle",
+    intro_one: "{{count}} planning in this cycle is not completed or cancelled:",
+    intro_other: "{{count}} plannings in this cycle are not completed or cancelled:",
+    question: "What should happen to them?",
+    move: "Move them to another cycle",
+    target: "Cycle",
+    noTargets: "There is no other open cycle to move them to.",
+    remove: "Take them out of this cycle (they stay as plannings)",
+    complete: "Mark them completed",
+    confirm: "Close cycle",
+    doneMove_one: "{{count}} planning moved to {{cycle}}",
+    doneMove_other: "{{count}} plannings moved to {{cycle}}",
+    doneRemove_one: "{{count}} planning taken out of the cycle",
+    doneRemove_other: "{{count}} plannings taken out of the cycle",
+    doneComplete_one: "{{count}} planning marked completed",
+    doneComplete_other: "{{count}} plannings marked completed",
+    failed_one: "{{count}} planning could not be changed ({{names}}): {{reason}}",
+    failed_other: "{{count}} plannings could not be changed ({{names}}): {{reason}}",
+  },
+
   // Toasts (UX review Phase 1).
   toast: {
     created: "Cycle created",
     deleted: "Cycle deleted",
+    restored: "Cycle restored",
     bound: "Added to this cycle",
     unbound: "Removed from this cycle",
   },

@@ -11,6 +11,7 @@ from models.idea import Idea
 from schemas.planning import PlanningCreate, PlanningUpdate, PlanningResponse
 from services.cycle_service import find_cycle_conflicts_for_planning_due
 from services import visibility as vis
+from services import trash_service
 from models.user import AppUser
 
 
@@ -158,5 +159,7 @@ def update_planning(
 
 def delete_planning(db: Session, user: AppUser, planning_id: int) -> None:
     planning = _get_or_404(db, planning_id, user)
+    # UX review Phase 3: a copy goes to the trash (30 days, restorable) in the same transaction.
+    trash_service.snapshot_planning(db, user, planning)
     db.delete(planning)  # cascade="all, delete-orphan" takes care of the checklist
     db.commit()

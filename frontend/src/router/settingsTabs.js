@@ -18,6 +18,8 @@ export const SETTINGS_TABS = [
   { id: "appearance", labelKey: "settings.tabs.appearance", group: "personal" },
   // Guided tours (docs/tours-and-help/04-plan-and-execution.md §9).
   { id: "tours", labelKey: "settings.tabs.tours", group: "personal" },
+  // UX review Phase 3: deleted plannings and cycles, restorable for 30 days.
+  { id: "trash", labelKey: "settings.tabs.trash", group: "personal" },
   { id: "categories", labelKey: "settings.tabs.categories", group: "workspace" },
   { id: "people", labelKey: "settings.tabs.people", group: "workspace", adminOnly: true },
 ];

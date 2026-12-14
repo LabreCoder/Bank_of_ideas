@@ -16,6 +16,12 @@ export default {
     daysLeft_other: "faltam {{count}} dias",
     open: "Abrir o ciclo ativo {{name}}: {{pct}}% concluído, {{when}}",
   },
+  newMenu: {
+    button: "Novo",
+    label: "Criar novo",
+    items: { idea: "Ideia", planning: "Planejamento", cycle: "Ciclo" },
+    hint: "As teclas funcionam em qualquer tela, menos enquanto você digita.",
+  },
   preferences: {
     title: "Preferências",
     open: "Preferências: idioma {{language}}, som ambiente {{sound}}",

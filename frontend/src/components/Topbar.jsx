@@ -2,6 +2,7 @@ import { Link, NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { NAV_ITEMS } from "../router/navigationItems";
 import PreferencesMenu from "./PreferencesMenu";
+import NewMenu from "./NewMenu";
 import ThemeModeSwitch from "./ThemeModeSwitch";
 import ActiveCycleBadge from "./ActiveCycleBadge";
 
@@ -76,6 +77,8 @@ export default function Topbar() {
         {/* md:min-w-[auto]: in the grid, the right column is never narrower than the icons
             (the active cycle text can shrink; see ActiveCycleBadge). */}
         <div className="flex min-w-0 items-center gap-1 sm:gap-2 md:min-w-[auto] md:justify-self-end">
+          {/* UX review D-5 (Phase 3): create an idea, planning or cycle from anywhere (keys N, P, C). */}
+          <NewMenu />
           <ActiveCycleBadge />
           {/* UX review D-6: language and ambient sound share one "Preferences" button
               (they used to be two buttons here). */}

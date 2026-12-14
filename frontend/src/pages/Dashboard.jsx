@@ -16,6 +16,9 @@ import EmptyWeekCard from "../components/Dashboard/EmptyWeekCard";
 import CollapsibleSection from "../components/Dashboard/CollapsibleSection";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
+import { planningApi } from "../services/planning";
+import { formatShortDate } from "../utils/dateFormat";
 import { buildCategoryColorMap } from "../utils/categoryColors";
 import {
   CYCLE_FILTER_ALL,
@@ -139,6 +142,28 @@ export default function Dashboard() {
   };
   const handleCalendarDayClick = (key, dayPlannings) => handleDayClick(key, dayPlannings, calendarView);
 
+  // UX review Phase 3: a planning dragged to another day (or to the "No date" tray: dateKey null)
+  // gets that due date. The lists refresh by themselves after any write (queryClient.js). A refusal
+  // (end before start, a cycle conflict) comes back as an error toast and nothing moves.
+  const { notify } = useToast();
+  const handleMovePlanning = async (planningId, dateKey) => {
+    const planning = plannings.find((p) => p.id === planningId);
+    if (!planning || (planning.due_date || null) === dateKey) return;
+    const previous = planning.due_date || null;
+    const fail = (err) => notify({ tone: "error", message: err.message || t("planning.detail.updateError") });
+    try {
+      await planningApi.update(planningId, { due_date: dateKey });
+    } catch (err) {
+      fail(err);
+      return;
+    }
+    notify({
+      message: dateKey ? t("dashboard.calendar.moved", { date: formatShortDate(dateKey) }) : t("dashboard.calendar.movedNoDate"),
+      // "Undo" puts the previous date back directly (the list in this closure is already old).
+      action: { label: t("common.toast.undo"), onClick: () => planningApi.update(planningId, { due_date: previous }).catch(fail) },
+    });
+  };
+
   // D02: detail and creation have their own URL; the "back" of those screens uses
   // the history and returns here.
   const handleOpenPlanning = (planningId) => navigate(`/planning/${planningId}`);
@@ -198,6 +223,7 @@ export default function Dashboard() {
               dueMap={dueMap}
               onAnchorDateChange={setAnchorDate}
               onDayClick={handleCalendarDayClick}
+              onMovePlanning={handleMovePlanning}
               onOpenPlanning={handleOpenPlanning}
             />
           </CollapsibleSection>

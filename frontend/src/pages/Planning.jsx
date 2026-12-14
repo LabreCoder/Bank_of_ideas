@@ -17,6 +17,7 @@ import { useGoBack } from "../hooks/useGoBack";
 import { usePageTitle } from "../hooks/usePageTitle";
 import HelpTip from "../components/onboarding/HelpTip";
 import { useToast } from "../context/ToastContext";
+import { trashApi } from "../services/trash";
 import { matchesIdeaFilters } from "../utils/ideaFilters";
 
 import { TERMINAL_PLANNING_STATUSES } from "../utils/planningStatus";
@@ -202,7 +203,18 @@ export default function Planning() {
         )
       );
     }
-    notify({ message: t("planning.toast.deleted") });
+    // UX review Phase 3: the planning went to the trash, so "Undo" restores it from there.
+    notify({
+      message: t("planning.toast.deleted"),
+      action: {
+        label: t("common.toast.undo"),
+        onClick: () =>
+          trashApi
+            .restoreLatest("planning", planningId)
+            .then(() => notify({ message: t("planning.toast.restored") }))
+            .catch((err) => notify({ tone: "error", message: err.message || t("settings.trash.restoreError") })),
+      },
+    });
     goBack();
   };
 

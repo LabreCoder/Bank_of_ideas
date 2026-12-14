@@ -29,8 +29,16 @@ export default function CycleRuler({ cycle }) {
       const out = due < start || due > end;
       const stage = stageFromPlanningStatus(p.status);
       const name = p.idea?.name || t("cycles.planningFallback", { id: p.id });
-      return { p, due, out, stage, name };
+      // Where the pin lands: its day, or the end it is clamped to when outside the cycle.
+      const spot = due < start ? "before" : due > end ? "after" : p.due_date;
+      return { p, due, out, stage, name, spot };
     });
+  const groups = Object.values(
+    pins.reduce((acc, pin) => {
+      (acc[pin.spot] ||= []).push(pin);
+      return acc;
+    }, {})
+  );
 
   return (
     <div className="px-3 pb-6 pt-8">
@@ -45,7 +53,29 @@ export default function CycleRuler({ cycle }) {
             <span className="mx-auto mt-0.5 block h-3 w-0.5 bg-accent-600" aria-hidden="true" />
           </span>
         )}
-        {pins.map(({ p, due, out, stage, name }) => (
+        {/* UX review (UX-37): pins on the same spot (same day, or clamped to an end because they fall
+            outside the cycle) used to sit on top of each other, so only the last one could be seen or
+            clicked. They are grouped: one pin with the count, which opens the cycle's plannings. */}
+        {groups.filter((g) => g.length > 1).map((group) => {
+          const first = group[0];
+          const names = group.map((g) => g.name).join(", ");
+          const out = group.some((g) => g.out);
+          return (
+            <Link
+              key={`group-${first.spot}`}
+              to={`/planning?cycle=${cycle.id}`}
+              title={t("cycles.ruler.groupTitle", { count: group.length, names })}
+              aria-label={t("cycles.ruler.groupTitle", { count: group.length, names })}
+              className={`absolute top-1/2 flex h-6 min-w-[1.5rem] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 bg-ui-surface px-1 text-[11px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 ${
+                out ? "border-status-red-fg text-status-red-fg" : "border-ui-text-secondary text-ui-text-primary"
+              }`}
+              style={{ left: `${pos(first.due)}%` }}
+            >
+              <span className="num">{group.length}</span>
+            </Link>
+          );
+        })}
+        {groups.filter((g) => g.length === 1).map(([{ p, due, out, stage, name }]) => (
           <Link
             key={p.id}
             to={`/planning/${p.id}`}

@@ -17,6 +17,13 @@ export default {
     daysLeft_other: "{{count}} days left",
     open: "Open active cycle {{name}}: {{pct}}% done, {{when}}",
   },
+  // Top-bar "+ New" (components/NewMenu.jsx, UX review D-5) and its keys.
+  newMenu: {
+    button: "New",
+    label: "Create new",
+    items: { idea: "Idea", planning: "Planning", cycle: "Cycle" },
+    hint: "Keys work anywhere except while typing.",
+  },
   // Top-bar "Preferences" (components/PreferencesMenu.jsx, UX review D-6): language and sound.
   preferences: {
     title: "Preferences",

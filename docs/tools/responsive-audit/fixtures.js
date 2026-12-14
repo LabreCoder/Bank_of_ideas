@@ -103,4 +103,10 @@ const onboarding = {
 const onboardingNew = { ...onboarding, welcome_seen: false, active: false, current_tour: null, current_step: null, completed: {} };
 const onboardingAccount = { ...onboarding, current_step: "P-08" };
 
-module.exports = { categories, owners, ideas, plannings, cycles, me, users, authEvents, onboarding, onboardingNew, onboardingAccount };
+// Trash (UX review Phase 3): long titles on purpose, to stress the layout.
+const trash = [
+  { id: 1, kind: "planning", original_id: 40, title: "Behind the scenes of the holiday campaign with a rather long title that wraps", deleted_at: "2026-11-10T10:00:00Z", expires_at: "2026-12-10T10:00:00Z", deleted_by_name: "Ana" },
+  { id: 2, kind: "cycle", original_id: 9, title: "Old sprint", deleted_at: "2026-11-18T10:00:00Z", expires_at: "2026-12-18T10:00:00Z", deleted_by_name: "Bruno" },
+];
+
+module.exports = { categories, owners, ideas, plannings, cycles, me, users, authEvents, onboarding, onboardingNew, onboardingAccount, trash };

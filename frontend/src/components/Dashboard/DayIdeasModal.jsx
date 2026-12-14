@@ -205,7 +205,9 @@ export default function DayIdeasModal({ dateKey, plannings, view, onOpenPlanning
             <p className="text-[11px] uppercase tracking-wide text-ui-text-muted mb-0.5">{viewTitle}</p>
             <h3 id={titleId} className="text-[15px] font-semibold capitalize">{formatDateLabel(dateKey)}</h3>
           </div>
-          <Button variant="ghost" size="xs" className="border border-ui-border" onClick={onClose}>
+          {/* UX review (UX-30): every dialog and panel closes with the same top-right "Close"
+              (secondary, small), as the idea drawer and the planning panel. */}
+          <Button variant="secondary" size="sm" className="shrink-0" onClick={onClose}>
             {t("common.actions.close")}
           </Button>
         </div>

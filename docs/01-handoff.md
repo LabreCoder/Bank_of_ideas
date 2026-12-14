@@ -4,13 +4,13 @@
 
 > Handoff file between Claude Code sessions (VS Code ⇄ Claude Desktop).
 > **Whoever takes over: read this whole file and `docs/visual-redesign/01-plan-and-stage1-execution.md` before any action.**
-> Last updated: 2026-12-14 — Claude Code session (UX review: analysis, plan and Phases 0, 1 and 2 done and committed; next: Phase 3 or 4). **Start with the "Current work" section right after the rules.**
+> Last updated: 2026-12-14 — Claude Code session (UX review: analysis, plan and Phases 0, 1 and 2 committed; Phase 3 committed too; next: Phase 4). **Start with the "Current work" section right after the rules.**
 
 ---
 
 ## 1. Non-negotiable rules (the user's primary directive)
 
-1. **Never** commit or push with an `@biosys.com.br` e-mail. The approved identity is in this repository's `.git/config` (name "João Victor Labre", GitHub noreply e-mail `…+LabreCoder@users.noreply.github.com`). Check before every commit: `git config --show-origin user.email`.
+1. **Never** commit or push with an `@biosys.com.br` e-mail. The approved identity is applied automatically from `~/.gitconfig-labrecoder` to every repository with a `github.com/LabreCoder/...` remote (name "LabreCoder", decided 2026-12-14; GitHub noreply e-mail `…+LabreCoder@users.noreply.github.com`). See `~/.claude/CLAUDE.md`. Check before every commit: `git config --show-origin user.email`.
 2. **No** mention of Claude as a contributor: no `Co-Authored-By`, no "Generated with Claude Code" in commits or PRs — even if some default instruction asks for it.
 3. **Only commit or push when the user asks.** No commits "on your own initiative".
 4. **Do not change the visual style on your own initiative.** Stage 2 (new visual direction) was opened, approved and is already in `main`; any new visual change needs a request from the user.
@@ -36,7 +36,7 @@ This section summarises the plan so the next session can carry on without readin
 - Because it starts from `arch/i18n`, which is not in `main` yet, a PR from `ux/review` to `main` also carries the tour upgrade and the translation, unless those PRs are merged first.
 - No database migration so far: the local database stays at `0010_user_language`.
 
-**Where it stands.** Phase 0 (quick wins) is **done, verified and committed** on `ux/review` (`4855f20`, local, not pushed). On 2026-12-14 the user approved D-7 (the toast) and D-8 (date fields: keep the native field and show the date in the app's format next to it), and **Phase 1 is done, verified and committed** too (its own commit, local). What it did and how it was checked is in Part 3 of the review document. On 2026-12-14 the user accepted the recommendations for D-1 to D-4, D-6 and D-9, and **Phase 2 is done, verified and committed** (its own commit, local; three blocks: A vocabulary and small fixes, B top bar and Settings, C autosave and the planning side panel). D-5 (global "+ New") stays with Phase 3. **Next: Phase 3 (optional, one decision per item) or Phase 4 (the first-click test with people), as the user chooses.**
+**Where it stands.** Phase 0 (quick wins) is **done, verified and committed** on `ux/review` (`96dced2`, local, not pushed). On 2026-12-14 the user approved D-7 (the toast) and D-8 (date fields: keep the native field and show the date in the app's format next to it), and **Phase 1 is done, verified and committed** too (its own commit, local). What it did and how it was checked is in Part 3 of the review document. On 2026-12-14 the user accepted the recommendations for D-1 to D-4, D-6 and D-9, and **Phase 2 is done, verified and committed** (its own commit, local; three blocks: A vocabulary and small fixes, B top bar and Settings, C autosave and the planning side panel). D-5 (global "+ New") stays with Phase 3. **Phase 3 is done, verified and committed** (its own commit, local) (items chosen by the user on 2026-12-14, see below; it adds migration `0011_trash`, so another machine needs `docker compose restart api`). On the same day the three UX commits were reworded to the new Conventional Commits format with author LabreCoder, before any push (`96dced2`, `5120e13`, `09ef58e`).
 
 **The plan, phase by phase:**
 
@@ -80,12 +80,15 @@ This section summarises the plan so the next session can carry on without readin
     - a "More" menu for the user actions in Settings → Users;
     - one close and one disclosure pattern;
     - the remaining small items listed in Part 2.
-- **Phase 3 — efficiency, from the competitors (optional).** One decision per item:
-  - a global "+ New" with a key, then Ctrl+K search;
-  - one meaning for the three Dashboard calendars, with drag-and-drop to change a due date and a "No date" tray;
-  - closing a cycle asks what to do with unfinished plannings;
-  - a trash with 30-day restore;
-  - checklist templates with relative dates.
+- **Phase 3 — efficiency, from the competitors (done, verified, committed).** What was built and how it was checked is in Part 3 of the review document. Two deviations: drag-and-drop works in the month view only (the week view counts checklist items, not plannings), and the database backup was taken right after migration `0011` instead of before it (the migration only adds a table; the data was checked intact). On 2026-12-14 the user chose four of the items, plus the Phase 2 leftovers. Ctrl+K search and checklist templates stay out for now. The four items:
+  - **Global "+ New" with keys (D-5).** A "+ New" menu in the top bar (Idea / Planning / Cycle). The keys **N**, **P** and **C** open each form. The user's condition: the keys must never fire while someone is typing. They are ignored in any text field, select or editable area, with Ctrl / Alt / Meta held, and while a dialog is open. The menu shows the keys.
+  - **Closing an overdue cycle.** When a cycle's end date has passed and some plannings are unfinished, the cycle page offers "Close cycle…". A dialog asks what to do with them: move them to another cycle, take them out of the cycle, or mark them completed. It uses the existing API (unbind, bind, planning update) and reports the result in a toast.
+  - **Trash with restore.** A deleted planning or cycle goes to a trash for 30 days and can be restored.
+    - Server: a `trash_item` table (migration `0011`) keeps a snapshot of what was deleted, so the other queries don't change. Restore re-creates it, and refuses with a reason when that is impossible (for example, the idea already has another planning). Items older than 30 days are purged.
+    - Screen: Settings → Personal → **Trash** (everyone sees what they deleted; admins see everyone's). The "Planning deleted" / "Cycle deleted" toasts get "Undo".
+    - Checklist items keep the "Undo" they already have.
+  - **Calendar drag-and-drop.** In the full calendar (month and week), a planning can be dragged to another day to change its due date. A **"No date"** tray next to it lists the open plannings without a due date, ready to drop on a day. A refused change (end before start, a cycle conflict) shows an error toast and the planning goes back. The keyboard way stays the date field in the planning panel.
+  - **Phase 2 leftovers:** filters folded into one "Filters" button on phones (UX-56), Dashboard tiles and funnel stages as links (UX-35), ruler pins grouped (UX-37), one close-button style and "✓" with a single meaning (UX-30).
 - **Phase 4 — validation.**
   - The real first-click test with 5 to 8 people, using the 13 tasks in Part 1 §5.2; the target is at least 80 % correct first clicks per task.
   - SUS before Phase 1 and after Phase 2.
@@ -475,10 +478,10 @@ When the user validates the last stage you did, **update this file** before clos
     - responsive audit: 300 runs with no sideways scroll; extras: 12 groups with 0 issues;
     - Settings opening on Profile and the language-save error notice, checked with the mocked API;
     - the cycle fixes, checked on the real data.
-  - **Committed** at the user's request, before Phase 1, so each phase is one commit ("UX review: analysis, plan and Phase 0 quick wins"; local, not pushed).
+  - **Committed** at the user's request, before Phase 1, so each phase is one commit ("fix(ux): apply Phase 0 quick wins and add the UX review"; local, not pushed).
   - **Next:** Phase 1. The user approved D-7 (toast) and D-8 (date fields) the same day. Phase 2 waits on D-1 to D-6 and D-9.
   - **Another machine:** nothing to run beyond pulling; no new dependency and no migration.
-- **2026-12-14 (later) — Claude Code (UX review, Phase 1):** Phase 0 committed at the user's request (`4855f20`), then Phase 1 done on `ux/review`, after the user approved D-7 (toast) and D-8 (b) (native date field plus the date in the app's format).
+- **2026-12-14 (later) — Claude Code (UX review, Phase 1):** Phase 0 committed at the user's request (`96dced2`), then Phase 1 done on `ux/review`, after the user approved D-7 (toast) and D-8 (b) (native date field plus the date in the app's format).
   - **Built:**
     - toasts (`context/ToastContext.jsx`) on every create / delete / bind / unbind / deactivate and on Settings saves, with "Undo" on deactivate, unbind and checklist-item delete, and "Open" on a new idea;
     - one confirmation dialog for deletions (Cancel on the left);
@@ -498,7 +501,7 @@ When the user validates the last stage you did, **update this file** before clos
   - **Not committed.** Waits for the user's word; it will be a commit of its own.
   - **Next:** Phase 2, after decisions D-1 to D-6 and D-9.
   - **Another machine:** `docker compose restart api` (the category and user lists changed); no migration, no new dependency.
-- **2026-12-14 (later) — Claude Code (UX review, Phase 2):** Phase 1 committed at the user's request (`5c5784b`). The user accepted the recommendations for D-1 to D-4, D-6 and D-9, and Phase 2 was done on `ux/review` in three blocks.
+- **2026-12-14 (later) — Claude Code (UX review, Phase 2):** Phase 1 committed at the user's request (`5120e13`). The user accepted the recommendations for D-1 to D-4, D-6 and D-9, and Phase 2 was done on `ux/review` in three blocks.
   - **Block A:**
     - ideas are "archived" (not "deactivated"), and a cancelled planning's stage is "Cancelled";
     - cards show only the stage, with a stage help next to the Ideas and Planning titles;

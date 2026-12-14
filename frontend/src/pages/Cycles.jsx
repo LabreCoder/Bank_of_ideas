@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState, useMemo } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { cycleApi } from "../services/cycle";
 import { useList, useListsStatus } from "../services/queries";
@@ -36,6 +36,16 @@ export default function Cycles() {
   const error = actionError || loadError;
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // UX review D-5: "+ New → Cycle" and the C key arrive as /cycle?new=1: open the form, then drop
+  // the parameter so Back / a reload doesn't open it again.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    setIsCreateOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   // UC-18 passo 5 (admin): "Assign old cycles".
   const [confirmingAssign, setConfirmingAssign] = useState(false);
   const [assigning, setAssigning] = useState(false);

@@ -4,8 +4,8 @@
 export default {
   page: {
     title: "Settings",
-    subtitleAdmin: "Personal: your profile, how the app looks and the tours. Workspace: categories and people, shared by everyone.",
-    subtitleMember: "Personal: your profile, how the app looks and the tours. Workspace: the categories, shared by everyone.",
+    subtitleAdmin: "Personal: your profile, how the app looks, the tours and the trash. Workspace: categories and people, shared by everyone.",
+    subtitleMember: "Personal: your profile, how the app looks, the tours and the trash. Workspace: the categories, shared by everyone.",
     tabsLabel: "Settings sections",
   },
   // Tab names (router/settingsTabs.js); also the titles of their panels.
@@ -16,6 +16,7 @@ export default {
     users: "Users",
     appearance: "Appearance",
     tours: "Tours",
+    trash: "Trash",
     // UX review D-9: accounts and owners in one tab.
     people: "People",
   },
@@ -274,6 +275,34 @@ export default {
     start: "Start",
     startOver: "Start over",
     // The words for the tour statuses are shared: onboarding.tourStatus.*
+  },
+  // Settings → Trash (components/Settings/TrashPanel.jsx, UX review Phase 3).
+  trash: {
+    intro: "Plannings and cycles you deleted stay here for 30 days. Restore one to bring it back as it was.",
+    introAdmin: "Plannings and cycles deleted by anyone stay here for 30 days. Restore one to bring it back as it was.",
+    empty: "The trash is empty.",
+    loadError: "Couldn't load the trash.",
+    kind: { planning: "Planning", cycle: "Cycle" },
+    deletedOn: "Deleted {{date}}",
+    by: "by {{name}}",
+    daysLeft_one: "deleted for good in {{count}} day",
+    daysLeft_other: "deleted for good in {{count}} days",
+    restore: "Restore",
+    restoreLabel: "Restore {{name}}",
+    restored: { planning: "Planning restored: {{name}}", cycle: "Cycle restored: {{name}}" },
+    skipped: {
+      planning_one: "It is not back in {{count}} cycle ({{names}}): deleted, or its dates no longer fit.",
+      planning_other: "It is not back in {{count}} cycles ({{names}}): deleted, or their dates no longer fit.",
+      cycle_one: "{{count}} planning was not linked again ({{names}}): its dates no longer fit, or the cycle owner can't see it.",
+      cycle_other: "{{count}} plannings were not linked again ({{names}}): their dates no longer fit, or the cycle owner can't see them.",
+    },
+    restoreError: "Couldn't restore it.",
+    forever: "Delete forever",
+    foreverLabel: "Delete {{name}} forever",
+    foreverTitle: "Delete forever?",
+    foreverMessage: "\"{{name}}\" will be deleted for good. This can't be undone.",
+    deletedForever: "Deleted forever: {{name}}",
+    deleteError: "Couldn't delete it.",
   },
   // Toasts (UX review Phase 1).
   toast: {

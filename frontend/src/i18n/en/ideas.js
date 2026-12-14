@@ -100,6 +100,8 @@ export default {
     showInactive: "Show archived",
     groupLabel: "Filter",
     clear: "Clear filters",
+    // UX-56: phones fold category, owner and "Show archived" behind this button.
+    more: "Filters",
     removeChip: "Remove filter {{label}}",
   },
   // Toasts (UX review Phase 1).

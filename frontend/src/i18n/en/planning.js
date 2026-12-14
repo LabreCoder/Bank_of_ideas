@@ -108,7 +108,7 @@ export default {
     deleteTitle: "Delete planning?",
     // <name/> is the idea name (what people typed), shown in bold.
     deleteConfirm:
-      "Delete the planning for <name/>? Its checklist goes with it. It also leaves any cycle it belongs to. The idea stays and returns to Draft. This cannot be undone.",
+      "Delete the planning for <name/>? Its checklist goes with it. It also leaves any cycle it belongs to. The idea stays and returns to Draft. The planning stays in the trash (Settings → Trash) for 30 days.",
     deletePlanning: "Delete planning",
     leaveMessage: "Your changes to status, dates or details (and any item typed but not added) will be lost.",
   },
@@ -116,6 +116,7 @@ export default {
   toast: {
     created: "Planning created",
     deleted: "Planning deleted",
+    restored: "Planning restored",
     itemDeleted: "Checklist item deleted",
   },
 };

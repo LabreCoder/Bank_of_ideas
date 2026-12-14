@@ -5,6 +5,9 @@ import { cycleApi } from "../../services/cycle";
 import { useList } from "../../services/queries";
 import { useAuth } from "../../context/AuthContext";
 import ConfirmDialog from "../Default/ConfirmDialog";
+import CloseCycleDialog from "./CloseCycleDialog";
+import { trashApi } from "../../services/trash";
+import { localDateToKey } from "../../utils/calendar";
 import { useToast } from "../../context/ToastContext";
 import CycleProgressRing from "./CycleProgressRing";
 import CycleRuler from "./CycleRuler";
@@ -121,6 +124,8 @@ export default function CycleDetailPage({
   const [bindConflict, setBindConflict] = useState(null);
   const [conflictPrompt, setConflictPrompt] = useState(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [allCycles] = useList("cycle");
   const { notify } = useToast();
   const [savedRecently, setSavedRecently] = useState(false);
   const [removingMine, setRemovingMine] = useState(null); // planning to remove (someone else's cycle)
@@ -342,7 +347,19 @@ export default function CycleDetailPage({
       // Unsaved changes no longer make sense: release navigation.
       allowNextNavigation();
       onDeleted(cycle.id);
-      notify({ message: t("cycles.toast.deleted") });
+      // UX review Phase 3: the cycle went to the trash, so "Undo" restores it from there.
+      const deletedId = cycle.id;
+      notify({
+        message: t("cycles.toast.deleted"),
+        action: {
+          label: t("common.toast.undo"),
+          onClick: () =>
+            trashApi
+              .restoreLatest("cycle", deletedId)
+              .then(() => notify({ message: t("cycles.toast.restored") }))
+              .catch((err) => notify({ tone: "error", message: err.message || t("settings.trash.restoreError") })),
+        },
+      });
       navigate("/cycle", { replace: true });
     } catch (err) {
       setError(err.message || t("cycles.detail.deleteError"));
@@ -352,6 +369,16 @@ export default function CycleDetailPage({
   };
 
   const bound = cycle.plannings ?? [];
+  // UX review Phase 3 (close an overdue cycle): what is left, and where it can go.
+  const unfinished = bound.filter((p) => !TERMINAL_PLANNING_STATUSES.has(p.status));
+  const todayKey = localDateToKey(new Date());
+  const closeTargets = (allCycles ?? []).filter(
+    (c) =>
+      c.id !== cycle.id &&
+      c.status !== "Finished" &&
+      c.can_edit !== false &&
+      (!c.due_date || c.due_date >= todayKey)
+  );
   const boundIds = new Set(bound.map((p) => p.id));
   // D09: completed/canceled plannings are not in the binding list.
   const unassigned = (availablePlannings ?? []).filter(
@@ -442,6 +469,53 @@ export default function CycleDetailPage({
         >
           {readOnlyCycleMessage(cycle)}
         </p>
+      )}
+
+      {/* UX review Phase 3: an overdue cycle with unfinished plannings offers to close it. */}
+      {!readOnly && cycle.is_overdue && unfinished.length > 0 && (
+        <div
+          role="note"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-status-red-border bg-status-red-bg p-3 text-sm text-status-red-fg"
+        >
+          <span className="min-w-0 flex-1 basis-64">{t("cycles.close.banner", { count: unfinished.length })}</span>
+          <Button variant="secondary" size="sm" className="shrink-0 bg-ui-surface" onClick={() => setClosing(true)}>
+            {t("cycles.close.open")}
+          </Button>
+        </div>
+      )}
+      {closing && (
+        <CloseCycleDialog
+          cycle={cycle}
+          unfinished={unfinished}
+          targets={closeTargets}
+          planningName={(p) => planningName(p, t)}
+          onClose={() => setClosing(false)}
+          onDone={({ updated, failed, choice, target }) => {
+            setClosing(false);
+            if (updated) onUpdated(updated);
+            const done = unfinished.length - failed.length;
+            if (done > 0) {
+              notify({
+                message:
+                  choice === "move"
+                    ? t("cycles.close.doneMove", { count: done, cycle: target?.name ?? "" })
+                    : choice === "remove"
+                      ? t("cycles.close.doneRemove", { count: done })
+                      : t("cycles.close.doneComplete", { count: done }),
+              });
+            }
+            if (failed.length > 0) {
+              notify({
+                tone: "error",
+                message: t("cycles.close.failed", {
+                  count: failed.length,
+                  names: failed.map((f) => f.name).join(", "),
+                  reason: failed[0].message,
+                }),
+              });
+            }
+          }}
+        />
       )}
 
       <section className="panel" aria-labelledby={`${fieldId}-ruler`} data-tour="cycle-timeline">

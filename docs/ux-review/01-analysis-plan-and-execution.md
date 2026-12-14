@@ -329,6 +329,16 @@ Every phase has texts in **en and pt-BR** (`i18n/<lang>/*`, test `utils/i18nReso
 - A trash with 30-day restore for what is deleted (checklist items, plannings, cycles).
 - Checklist templates with relative dates.
 
+**Chosen by the user on 2026-12-14:**
+- **Keys and the global "+ New":** D-5 approved, with **N** (idea), **P** (planning) and **C** (cycle). The keys must not fire while typing.
+- **Closing an overdue cycle.**
+- **The trash** (plannings and cycles; checklist items keep their "Undo").
+- **Calendar drag-and-drop** with the "No date" tray.
+- **The Phase 2 leftovers:** UX-30 (part), UX-35, UX-37, UX-56.
+- **Not now:** Ctrl+K search, checklist templates.
+
+The design is in the handoff ("Current work", Phase 3), and the log in Part 3.
+
 ### Phase 4: validation (after Phases 1 and 2)
 - The real first-click test (§5.2) with the same 13 tasks; target ≥ 80 % per task, and no ❌ left.
 - SUS before Phase 1 and after Phase 2.
@@ -348,7 +358,7 @@ Every phase has texts in **en and pt-BR** (`i18n/<lang>/*`, test `utils/i18nReso
 
 ## Phase 0: quick wins (2026-12-14)
 
-The user approved Phase 0 on 2026-12-14. Branch `ux/review` (created as `ux/phase-0-quick-wins` from `arch/i18n` `7d056ab`, in the main folder, and renamed the same day when the user chose one branch for the whole review). No database change. **Committed** at the user's request before Phase 1 started ("UX review: analysis, plan and Phase 0 quick wins"; local, not pushed).
+The user approved Phase 0 on 2026-12-14. Branch `ux/review` (created as `ux/phase-0-quick-wins` from `arch/i18n` `7d056ab`, in the main folder, and renamed the same day when the user chose one branch for the whole review). No database change. **Committed** at the user's request before Phase 1 started ("fix(ux): apply Phase 0 quick wins and add the UX review"; local, not pushed).
 
 ### What changed
 
@@ -428,7 +438,7 @@ Everything else in Part 2 stays as planned: the toast and undo (Phase 1), vocabu
 
 ## Phase 1: feedback and control (2026-12-14)
 
-Started the same day, after the user approved D-7 (the toast) and D-8 (b) (keep the native date field and show the date in the app's format). Phase 0 was committed first (`4855f20`), at the user's request, so each phase is its own commit. Same branch, `ux/review`. No migration.
+Started the same day, after the user approved D-7 (the toast) and D-8 (b) (keep the native date field and show the date in the app's format). Phase 0 was committed first (`96dced2`), at the user's request, so each phase is its own commit. Same branch, `ux/review`. No migration.
 
 ### What changed
 
@@ -496,7 +506,7 @@ Removed because they were no longer used: the checklist-item confirmation texts,
 
 ## Phase 2: vocabulary and consistency (2026-12-14)
 
-Phase 1 was committed first (`5c5784b`) at the user's request. Then the user accepted the recommendations for D-1 to D-4, D-6 and D-9. D-5, the global "+ New", stays with Phase 3. Same branch, `ux/review`. No migration, no backend change in this phase. Done in three blocks.
+Phase 1 was committed first (`5120e13`) at the user's request. Then the user accepted the recommendations for D-1 to D-4, D-6 and D-9. D-5, the global "+ New", stays with Phase 3. Same branch, `ux/review`. No migration, no backend change in this phase. Done in three blocks.
 
 ### Block A: vocabulary, cards, cycles, small fixes
 
@@ -594,3 +604,41 @@ Removed because no longer used:
 - **Phase 3:** optional, one decision per item. That includes D-5, the global "+ New", and the cycle rollover.
 - **Phase 4:** the real first-click test with people.
 - **Leftovers of Phase 2:** UX-30 (part), UX-35, UX-37, UX-56.
+
+## Phase 3: efficiency, from the competitors (2026-12-14)
+
+The user chose four items on 2026-12-14 (global "+ New" with keys, closing an overdue cycle, trash with restore, calendar drag-and-drop) plus the Phase 2 leftovers. Ctrl+K search and checklist templates stay out.
+
+### What changed
+
+- **Global "+ New" with keys (D-5).** A "+ New" menu in the top bar (`components/NewMenu.jsx`) with Idea / Planning / Cycle, each showing its key. **N**, **P** and **C** open the forms from any screen (`useCreateShortcuts`, mounted in `MainLayout`). The user's condition, that the keys never fire while typing, is met: they are ignored in inputs, text areas, selects, editable areas and ARIA text boxes / combo boxes / search boxes, with Ctrl / Alt / Meta held, on key repeat, and while a dialog or menu is open. "C" opens Cycles with the create dialog (`/cycle?new=1`, the parameter is removed after opening).
+- **Closing an overdue cycle.** When a cycle's end date has passed and some plannings are not completed or cancelled, the cycle page shows a banner with "Close cycle…". The dialog (`components/Cycle/CloseCycleDialog.jsx`) lists them and asks what to do: move them to another open cycle (only cycles not finished, not ended and editable are offered; when there is none it says so), take them out of the cycle, or mark them completed. It uses the existing API and reports the result, or what failed, in a toast.
+- **Trash with restore (migration `0011_trash`).**
+  - Server: a `trash_item` table keeps a JSON snapshot of each deleted planning (with its checklist and cycle links) or cycle (with its planning links), so no other query changes. `GET /trash/` lists what you deleted (admins: everything, with who deleted it); `POST /trash/{id}/restore` re-creates the item, with the same id when it is free, and re-links the cycles / plannings whose dates still fit (the others come back in `skipped`); `DELETE /trash/{id}` deletes it for good. Restoring a planning is refused with a reason (409) when its idea is gone, hidden, or already has another planning. Items older than 30 days are purged when the trash is read.
+  - Screen: Settings → Personal → **Trash** (`components/Settings/TrashPanel.jsx`) lists each item with its kind, deletion date, days left (and who deleted it, for admins), "Restore" and "Delete forever" (with confirmation). The "Planning deleted" / "Cycle deleted" toasts get "Undo", which restores from the trash. The delete confirmations no longer say "This cannot be undone"; they say the item stays in the trash for 30 days.
+- **Calendar drag-and-drop.** In the Dashboard's full calendar (month view, from tablet width up), a planning chip can be dragged to another day: the due date changes and a toast says "Due date moved to …" with "Undo". A **"No date"** tray next to the month lists the open plannings without a due date; drag one to a day to give it a date, or drag a planning to the tray to clear its date. A refused change (end before start, a cycle conflict) shows the server's reason in an error toast and nothing moves. The day cells keep their button for the day dialog, and the keyboard way stays the date field in the planning panel.
+- **Phase 2 leftovers.**
+  - UX-56: on phones, the category, owner and "Show archived" filters of Ideas and Planning fold behind one "Filters" button that shows how many are on; from tablet width up nothing changes.
+  - UX-35: each funnel stage on the Dashboard opens Ideas filtered by that stage (`/ideas?stage=…`), each category in "Where the energy goes" opens Ideas filtered by it, and "+N more in Planning" is a link.
+  - UX-37: ruler pins on the same spot (same day, or clamped to an end because they fall outside the cycle) are grouped into one pin with the count, which opens the cycle's plannings in Planning; before, only the last one could be seen or clicked.
+  - UX-30: the day dialog's "Close" now looks like the others (secondary, top right). "✓" keeps two meanings only: shipped (Dashboard tiles) and the selected option inside a menu (the usual convention).
+
+### Deviations from the plan
+
+- **Drag-and-drop is in the month view only.** The plan said month and week. The week view counts checklist items per day, not plannings, so dragging there would move a whole planning from a row that shows one of its items. Left for later if people ask for it.
+- **The database backup was taken right after migration `0011` instead of before it** (my slip). The migration only adds a table, and the data was checked intact after it (`C:\Users\jlabre\Backups\Bank_of_ideas-banco-local-apos-0011_trash-2026-12-14.sql`).
+
+### Verification
+
+- Backend: `pytest` 227 passed, including 7 new trash tests (`tests/test_trash.py`): a planning comes back whole (same id, checklist with its done marks, cycle link); restore refused when the idea has another planning; a cycle comes back with its plannings, skipping the deleted ones and those whose dates moved out; each person sees only what they deleted and admins see everything; items older than 30 days are purged; delete forever.
+- Frontend: `npm test` 39, build OK.
+- `ux-check.js` (new Phase 3 checks):
+  - keys: N opens `/ideas/new`; typing "np c" in the search only types; C opens Cycles with the create dialog; P does nothing while that dialog is open; the menu shows "Idea N · Planning P · Cycle C";
+  - calendar: dragging a planning to Nov 25 sends `{"due_date":"2026-11-25"}` and shows "Due date moved to Nov 25 · Undo"; the "No date" tray is there;
+  - trash: the tab is listed under Personal, the item shows kind, date, who deleted it and days left, and Restore shows "Planning restored";
+  - UX-35: the Draft stage opens `/ideas?stage=draft` with the Draft tab selected.
+- `text-snapshot.js` against Phase 2, en and pt-BR: only planned differences (the "+ New" button, the funnel link labels, the ruler group label, the Trash tab and its page, the Settings intro that now mentions the trash). The new Trash page was added to `text-snapshot.js` and `audit.js` (with fixtures in `fixtures.js`).
+- `tour-walk.js`: 250 checks, 0 failures, in both languages (the Settings tab list in the tours is built from the code, so "Trash" appears by itself).
+- Responsive audit: 300 runs (25 pages × 12 widths and modes, the Trash page included), 0 overflow; extras: 12 groups, 0 issues.
+- Real data (app browser, signed in, read only): the overdue Ciclo 1 shows the banner and the "Close cycle" dialog (with "There is no other open cycle to move them to"), closed with Esc without changes; Settings → Trash is empty; the funnel and category links point to the filtered Ideas list, and `/ideas?stage=progress` shows the one planning in progress.
+- A slip in my first `ux-check` run: the drag check matched the same day in the three Dashboard calendars; scoped to the month calendar and re-run.

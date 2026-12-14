@@ -60,6 +60,9 @@ export default function IdeaFilterBar({
       chips={chips}
       activeCount={activeCount}
       onClear={onClear}
+      // UX-56: on phones category, owner and "Show archived" fold behind "Filters".
+      collapsible
+      collapsedCount={(filters.categoryId ? 1 : 0) + (filters.ownerId ? 1 : 0) + (filters.active !== "true" ? 1 : 0)}
     >
       <FilterSelect
         label={t("ideas.filters.category")}

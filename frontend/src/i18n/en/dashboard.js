@@ -26,6 +26,7 @@ export default {
   funnel: {
     title: "From draft to shipped",
     helpLabel: "About the stages",
+    openStage: "{{stage}}: {{count}}. Open these ideas",
     help: "Draft: no plan yet. Shaping: planned, not started. In progress: being produced. Shipped: done. Cancelled: the planning was called off. The stage follows the planning's status (on the planning page) — you never set it by hand. Archived ideas are hidden; turn on \"Show archived\" in Ideas to see them.",
     subtitle: "where each idea stands",
     explore: "Explore ideas →",
@@ -132,9 +133,17 @@ export default {
     legend: "Legend",
     hints: {
       // UX-05: the month view counts each planning on its due date (dueMap), not its checklist items.
-      month: "Glyphs and counts show plannings due that day",
+      month: "Glyphs and counts show plannings due that day. Drag a planning to another day to change its due date.",
       week: "Each day lists plannings and their checklist items due",
       day: "Plannings with checklist items due on this day",
+    },
+    // UX review Phase 3: drag a planning to another day; the "No date" tray.
+    moved: "Due date moved to {{date}}",
+    movedNoDate: "Due date cleared",
+    noDate: {
+      title: "No date",
+      hint: "Open plannings without a due date. Drag one onto a day; drag a planning here to clear its date.",
+      empty: "Every open planning has a due date.",
     },
     monthGroup: "Month calendar",
     weekGroup: "Week calendar",

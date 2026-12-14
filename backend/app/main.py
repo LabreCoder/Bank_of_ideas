@@ -21,6 +21,7 @@ from routes.checklist import router as checklist_router
 from routes.cycle import router as cycle_router
 from routes.auth import router as auth_router
 from routes.users import router as users_router
+from routes.trash import router as trash_router
 
 API_VERSION = "1.0.0"
 
@@ -55,7 +56,7 @@ app.add_middleware(LanguageMiddleware)
 # anti-CSRF check. The public exceptions are only in /auth (status, login,
 # logout, token/check, accept-invite, reset-password) and /health.
 _SIGNED_IN = [Depends(current_user), Depends(csrf_protect)]
-for _router in (ideas_router, category_router, owner_router, planning_router, checklist_router, cycle_router):
+for _router in (ideas_router, category_router, owner_router, planning_router, checklist_router, cycle_router, trash_router):
     app.include_router(_router, dependencies=_SIGNED_IN)
 app.include_router(auth_router)
 app.include_router(users_router)

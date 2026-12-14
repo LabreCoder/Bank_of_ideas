@@ -1,13 +1,18 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isSameMonth, isToday, localDateToKey, weekdayInitials, weekdayLabels } from "../../utils/calendar";
 import { formatLongDate } from "../../utils/dateFormat";
 import { StageGlyph } from "../ui";
-import PlanningChip, { planningStage } from "./PlanningChip";
+import PlanningChip, { PLANNING_DRAG_TYPE, planningStage } from "./PlanningChip";
 
 const MAX_CHIPS = 2;
 
-export default function CalendarMonthView({ weeks, anchorDate, dueMap, onDayClick }) {
+// onMovePlanning(planningId, dateKey) (UX review Phase 3): a chip dragged onto a day changes that
+// planning's due date. The day's button stays underneath for the click and the keyboard; the
+// chips sit above it so they can be dragged (dragging from inside a <button> fails in some browsers).
+export default function CalendarMonthView({ weeks, anchorDate, dueMap, onDayClick, onMovePlanning }) {
   const { t } = useTranslation();
+  const [dropKey, setDropKey] = useState(null);
   const initials = weekdayInitials();
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -32,19 +37,46 @@ export default function CalendarMonthView({ weeks, anchorDate, dueMap, onDayClic
           const today = isToday(date);
           const past = date < todayStart;
 
+          const dropProps = onMovePlanning
+            ? {
+                onDragOver: (e) => {
+                  if (!e.dataTransfer.types.includes(PLANNING_DRAG_TYPE)) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dropKey !== key) setDropKey(key);
+                },
+                onDragLeave: (e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) setDropKey((k) => (k === key ? null : k));
+                },
+                onDrop: (e) => {
+                  const id = e.dataTransfer.getData(PLANNING_DRAG_TYPE);
+                  setDropKey(null);
+                  if (!id) return;
+                  e.preventDefault();
+                  onMovePlanning(Number(id), key);
+                },
+              }
+            : {};
+
           return (
-            <button
+            <div
               key={key}
+              {...dropProps}
+              className={`relative h-12 min-w-0 overflow-hidden border-b border-r border-ui-border md:h-24
+                ${today ? "ring-2 ring-inset ring-ui-accent" : ""}
+                ${dropKey === key ? "bg-ui-accent-soft ring-2 ring-inset ring-accent-500" : inCurrentMonth ? "" : "bg-ui-surface-2/60"}`}
+            >
+            <button
               type="button"
               onClick={() => count > 0 && onDayClick(key, dayPlannings)}
               disabled={count === 0}
               aria-label={t("dashboard.calendar.monthDay", { date: formatLongDate(date), count })}
               aria-current={today ? "date" : undefined}
-              className={`relative flex h-12 min-w-0 flex-col items-stretch gap-0.5 overflow-hidden border-b border-r border-ui-border p-1 text-left transition-colors md:h-24 md:p-1.5
-                ${today ? "ring-2 ring-inset ring-ui-accent" : ""}
-                ${inCurrentMonth ? "" : "bg-ui-surface-2/60"}
-                ${past || !inCurrentMonth ? "opacity-60" : ""}
-                ${count > 0 ? "cursor-pointer hover:bg-ui-surface-2" : "cursor-default"}`}
+              className={`absolute inset-0 transition-colors ${count > 0 ? "cursor-pointer hover:bg-ui-surface-2" : "cursor-default"}`}
+            />
+            <div
+              className={`pointer-events-none relative flex h-full min-w-0 flex-col items-stretch gap-0.5 p-1 text-left md:p-1.5
+                ${past || !inCurrentMonth ? "opacity-60" : ""}`}
             >
               <span
                 className={`num text-[11px] ${today ? "font-semibold text-ui-accent" : inCurrentMonth ? "text-ui-text-secondary" : "text-ui-text-muted"}`}
@@ -65,7 +97,13 @@ export default function CalendarMonthView({ weeks, anchorDate, dueMap, onDayClic
                   {/* md+: chips with the stage glyph + name */}
                   <span className="hidden min-w-0 flex-col gap-0.5 md:flex" aria-hidden="true">
                     {dayPlannings.slice(0, MAX_CHIPS).map((planning) => (
-                      <PlanningChip key={planning.id} planning={planning} />
+                      <PlanningChip
+                        key={planning.id}
+                        planning={planning}
+                        draggable={Boolean(onMovePlanning)}
+                        className={onMovePlanning ? "pointer-events-auto" : ""}
+                        onClick={() => onDayClick(key, dayPlannings)}
+                      />
                     ))}
                     {count > MAX_CHIPS && (
                       <span className="num text-[10px] text-ui-text-muted">{t("dashboard.calendar.more", { extra: count - MAX_CHIPS })}</span>
@@ -73,7 +111,8 @@ export default function CalendarMonthView({ weeks, anchorDate, dueMap, onDayClic
                   </span>
                 </>
               )}
-            </button>
+            </div>
+            </div>
           );
         })}
       </div>

@@ -39,6 +39,7 @@ if (process.argv[2] === "--compare") {
 function apiResponse(url, method, body, pg) {
   const p = new URL(url).pathname.replace(/^\/api/, "");
   if (p === "/auth/token/check") return { email: fx.me.email, name: fx.me.name };
+  if (p === "/trash/" && method === "GET") return fx.trash;
   if (p === "/auth/me/onboarding") {
     if (pg.onboarding === "new") return fx.onboardingNew;
     if (pg.onboarding === "account") return fx.onboardingAccount;
@@ -90,6 +91,7 @@ const PAGES = [
   { name: "settings-users", url: "/settings?tab=users" },
   { name: "settings-users-invite", url: "/settings?tab=users", after: click(/Invite|Convidar/) },
   { name: "settings-tours", url: "/settings?tab=tours" },
+  { name: "settings-trash", url: "/settings?tab=trash" },
   { name: "account-menu", url: "/ideas", after: click(/Account menu|Menu da conta/) },
   { name: "account-menu-tours", url: "/ideas", after: async (pg) => { await click(/Account menu|Menu da conta/)(pg); await click(/All tours|Todos os tours/)(pg); } },
   { name: "login", url: "/login", anonymous: true },

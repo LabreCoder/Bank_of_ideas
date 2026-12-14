@@ -44,6 +44,10 @@ function api(url, method, body, opt) {
   }
   if (opt.expire && opt.expire() && !p.startsWith("/auth")) return { status: 401, body: { detail: "Not signed in." } };
   if (p === "/auth/me/onboarding") return { body: onboardingOff };
+  // Trash (Phase 3): one deleted planning in the list; restore answers like the API.
+  if (p === "/trash/" && method === "GET")
+    return { body: [{ id: 7, kind: "planning", original_id: 42, title: "Old webinar", deleted_at: "2026-11-20T10:00:00Z", expires_at: "2026-12-20T10:00:00Z", deleted_by_name: "Ana" }] };
+  if (p === "/trash/7/restore") return { body: { kind: "planning", restored_id: 42, skipped: [] } };
   if (method === "GET") {
     if (p === "/auth/me") return { body: { ...fx.me, language: LANG } };
     if (p === "/auth/status") return { body: { admin_exists: true } };
@@ -394,6 +398,80 @@ const safe = async (name, fn) => { try { await fn(); } catch (e) { note(name, "E
     await page.waitForTimeout(500);
     const toast = (await page.getByRole("status", { name: "Notifications" }).innerText()).replace(/\s+/g, " ");
     note("UX-03:deactivate-toast", { toast });
+    await ctx.close();
+  });
+
+  // ---------- Phase 3 checks ----------
+
+  // D-5: N / P / C open the forms from anywhere, but never while typing (the user's condition).
+  await safe("D-5-keys", async () => {
+    const { ctx, page } = await open(browser, "/dashboard");
+    await page.keyboard.press("n");
+    await page.waitForTimeout(400);
+    const afterN = page.url().replace(BASE, "");
+    await page.goto(BASE + "/ideas", { waitUntil: "networkidle" });
+    await page.getByPlaceholder(/Search/).click();
+    await page.keyboard.type("np c");
+    await page.waitForTimeout(400);
+    const whileTyping = { url: page.url().replace(BASE, ""), search: await page.getByPlaceholder(/Search/).inputValue() };
+    await page.locator("main h1").click();
+    await page.keyboard.press("c");
+    await page.waitForTimeout(500);
+    const afterC = { url: page.url().replace(BASE, ""), cycleModal: await page.getByRole("dialog", { name: /New cycle/i }).count() };
+    await page.keyboard.press("p"); // a dialog is open: nothing happens
+    await page.waitForTimeout(300);
+    const pWithDialog = page.url().replace(BASE, "");
+    note("D-5:keys", { afterN, whileTyping, afterC, pWithDialogOpen: pWithDialog });
+    await ctx.close();
+  });
+
+  await safe("D-5-menu", async () => {
+    const { ctx, page } = await open(browser, "/dashboard");
+    await page.getByRole("button", { name: "Create new" }).click();
+    await page.waitForTimeout(300);
+    await shot(page, "phase3-new-menu", false);
+    note("D-5:menu", (await page.getByRole("menu", { name: "Create new" }).innerText()).replace(/\s+/g, " "));
+    await ctx.close();
+  });
+
+  // Calendar: drag a planning to another day of the month; the "No date" tray.
+  await safe("calendar-drag", async () => {
+    const { ctx, page } = await open(browser, "/dashboard");
+    await page.getByText("Full calendar").click();
+    await page.waitForTimeout(500);
+    const tray = (await page.locator("#no-date-tray-title").locator("..").innerText()).replace(/\s+/g, " ");
+    const chip = page.locator('[role="group"][aria-label="Month calendar"] span[draggable="true"]').first();
+    const target = page.locator('[role="group"][aria-label="Month calendar"]').getByRole("button", { name: /November 25, 2026/ }).locator("..");
+    let request = null;
+    page.on("request", (r) => { if (r.method() === "PUT" && r.url().includes("/planning/")) request = r.postData(); });
+    await chip.dragTo(target);
+    await page.waitForTimeout(800);
+    await shot(page, "phase3-calendar-drag", false);
+    const toast = (await page.getByRole("status", { name: "Notifications" }).innerText()).replace(/\s+/g, " ");
+    note("calendar:drag", { tray: tray.slice(0, 160), request, toast });
+    await ctx.close();
+  });
+
+  // Trash: Settings → Personal → Trash lists deleted items and restores them.
+  await safe("trash", async () => {
+    const { ctx, page } = await open(browser, "/settings?tab=trash");
+    const tabs = await page.getByRole("tab").allInnerTexts();
+    const row = (await page.locator('[aria-labelledby="settings-trash-title"]').innerText()).replace(/\s+/g, " ");
+    await page.getByRole("button", { name: "Restore Old webinar" }).click();
+    await page.waitForTimeout(500);
+    await shot(page, "phase3-trash", false);
+    const toast = (await page.getByRole("status", { name: "Notifications" }).innerText()).replace(/\s+/g, " ");
+    note("trash", { tabs, panel: row.slice(0, 220), toast });
+    await ctx.close();
+  });
+
+  // UX-35: the funnel stages open Ideas filtered.
+  await safe("UX-35", async () => {
+    const { ctx, page } = await open(browser, "/dashboard");
+    await page.getByRole("link", { name: /^Draft: \d+\. Open these ideas/ }).click();
+    await page.waitForTimeout(500);
+    const pressed = await page.locator('[aria-pressed="true"]').allInnerTexts();
+    note("UX-35:funnel-link", { url: page.url().replace(BASE, ""), pressedTab: pressed.map((s) => s.replace(/\s+/g, " ")) });
     await ctx.close();
   });
 
