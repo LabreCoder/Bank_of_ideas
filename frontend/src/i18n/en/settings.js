@@ -4,8 +4,8 @@
 export default {
   page: {
     title: "Settings",
-    subtitleAdmin: "Your profile, users, categories, owners, how the app looks and sounds, and the tours.",
-    subtitleMember: "Your profile, categories, how the app looks and sounds, and the tours.",
+    subtitleAdmin: "Personal: your profile, how the app looks and the tours. Workspace: categories and people, shared by everyone.",
+    subtitleMember: "Personal: your profile, how the app looks and the tours. Workspace: the categories, shared by everyone.",
     tabsLabel: "Settings sections",
   },
   // Tab names (router/settingsTabs.js); also the titles of their panels.
@@ -15,8 +15,14 @@ export default {
     owners: "Owners",
     users: "Users",
     appearance: "Appearance",
-    sound: "Sound",
     tours: "Tours",
+    // UX review D-9: accounts and owners in one tab.
+    people: "People",
+  },
+  // UX review: the two groups of tabs.
+  groups: {
+    personal: "Personal",
+    workspace: "Workspace",
   },
   // Field names used by several panels.
   fields: {
@@ -102,7 +108,7 @@ export default {
     namePlaceholder: "Owner name…",
     nameLabel: "Owner name",
     add: "+ Add owner",
-    linkedNote: "Owners linked to an account can't be deleted here. Delete that account first in Users, or rename the owner instead.",
+    linkedNote: "Owners linked to an account can't be deleted here. Delete that account first (in the list above), or rename the owner instead.",
     loading: "Loading owners…",
     empty: "No owners yet.",
     linkedTo: "Linked to {{account}}",
@@ -155,6 +161,7 @@ export default {
     editSelfNote: "Change your own email in Profile, with your current password. To change your own role, ask another admin.",
     // Accessible name of a row action: "Edit — Ana".
     actionFor: "{{action}} — {{name}}",
+    moreFor: "More actions — {{name}}",
     // UX review (UX-19): "Delete" is disabled for an account with data, which the server refuses.
     hasDataDelete: "This account has ideas or cycles, so it can't be deleted. Deactivate or anonymize it instead.",
     actions: {
@@ -238,7 +245,9 @@ export default {
   },
   appearance: {
     subtitle: "accent color and text size",
-    modeHint: "Light and dark mode: use the sun/moon switch in the top bar.",
+    modeTitle: "Light or dark",
+    modeHint: "The sun/moon switch in the top bar changes it too.",
+    modes: { light: "Light", dark: "Dark", system: "Same as this device" },
     accentTitle: "Accent color",
     accentHint: "Used across the app.",
     textSizeTitle: "Text size",
@@ -247,13 +256,7 @@ export default {
     previewHint: "How the accent color looks on the idea stages.",
     // The names of the accent colors and text sizes are shared: layout.appearance.*
   },
-  sound: {
-    title: "Ambient sound",
-    subtitle: "background sound while you work",
-    play: "Play",
-    pause: "Pause",
-    // The names of the sounds are shared: layout.sound.tracks.*
-  },
+
   tours: {
     subtitle: "short guided walks through the app",
     intro:

@@ -38,7 +38,7 @@ function PlanningCard({ planning, dateKey, variant, onOpenPlanning }) {
         <span className={`min-w-0 text-sm font-medium text-ui-text-primary ${variant === "day" ? "truncate" : ""}`}>
           {planning.idea?.name || t("dashboard.calendar.untitled")}
         </span>
-        <StageChip stage={stage} status={planning.status} className="shrink-0" />
+        <StageChip stage={stage} className="shrink-0" />
       </div>
 
       {variant === "month" && (
@@ -127,12 +127,8 @@ function PlanningCard({ planning, dateKey, variant, onOpenPlanning }) {
 export default function DayIdeasModal({ dateKey, plannings, view, onOpenPlanning, onClose }) {
   const { t } = useTranslation();
   const titleId = useId();
-  const viewTitle =
-    view === "day"
-      ? t("dashboard.dayModal.dayDetails")
-      : view === "week"
-        ? t("dashboard.dayModal.weekDayDetails")
-        : t("dashboard.dayModal.monthDayDetails");
+  // UX review (UX-34): one label, whatever the calendar view.
+  const viewTitle = t("dashboard.dayModal.dayDetails");
 
   const weekPlannings = plannings
     .map((planning) => ({

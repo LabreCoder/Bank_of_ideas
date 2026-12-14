@@ -24,6 +24,7 @@ const MODE_STORAGE_KEY = "content-planner-mode";
 const TEXT_SIZE_STORAGE_KEY = "content-planner-text-size";
 const DEFAULT_THEME = "cyan";
 const DEFAULT_MODE = "dark";
+const MODE_PREFERENCES = ["light", "dark", "system"];
 const DEFAULT_TEXT_SIZE = "default";
 
 // localStorage may throw (private mode, blocked storage).
@@ -56,10 +57,23 @@ export function ThemeProvider({ children }) {
     const stored = readStorage(STORAGE_KEY);
     return isTheme(stored) ? stored : DEFAULT_THEME;
   });
-  const [mode, setModeState] = useState(() => {
+  // UX review (UX-14): the preference can also be "system" (follow the operating system).
+  // `mode` stays the mode in use ("light" | "dark"); `modePreference` is what the person chose.
+  const [modePreference, setModePreferenceState] = useState(() => {
     const stored = readStorage(MODE_STORAGE_KEY);
-    return stored === "light" || stored === "dark" ? stored : DEFAULT_MODE;
+    return MODE_PREFERENCES.includes(stored) ? stored : DEFAULT_MODE;
   });
+  const [systemDark, setSystemDark] = useState(
+    () => (typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches) ?? true
+  );
+  useEffect(() => {
+    const query = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!query) return undefined;
+    const onChange = (e) => setSystemDark(e.matches);
+    query.addEventListener?.("change", onChange);
+    return () => query.removeEventListener?.("change", onChange);
+  }, []);
+  const mode = modePreference === "system" ? (systemDark ? "dark" : "light") : modePreference;
   const [textSize, setTextSizeState] = useState(() => {
     const stored = readStorage(TEXT_SIZE_STORAGE_KEY);
     return isTextSize(stored) ? stored : DEFAULT_TEXT_SIZE;
@@ -72,8 +86,11 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-mode", mode);
-    writeStorage(MODE_STORAGE_KEY, mode);
   }, [mode]);
+
+  useEffect(() => {
+    writeStorage(MODE_STORAGE_KEY, modePreference);
+  }, [modePreference]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-text-size", textSize);
@@ -85,11 +102,16 @@ export function ThemeProvider({ children }) {
   };
 
   const setMode = (newMode) => {
-    setModeState(newMode === "light" ? "light" : "dark");
+    setModePreferenceState(newMode === "light" ? "light" : "dark");
   };
 
+  const setModePreference = (preference) => {
+    setModePreferenceState(MODE_PREFERENCES.includes(preference) ? preference : DEFAULT_MODE);
+  };
+
+  // The top-bar switch picks an explicit mode (the opposite of the one on screen).
   const toggleMode = () => {
-    setModeState((currentMode) => (currentMode === "dark" ? "light" : "dark"));
+    setModePreferenceState(mode === "dark" ? "light" : "dark");
   };
 
   const setTextSize = (size) => {
@@ -105,6 +127,9 @@ export function ThemeProvider({ children }) {
         mode,
         setMode,
         toggleMode,
+        modePreference,
+        setModePreference,
+        modePreferences: MODE_PREFERENCES,
         textSize,
         setTextSize,
         textSizes: TEXT_SIZES,

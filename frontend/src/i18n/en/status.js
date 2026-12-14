@@ -21,7 +21,8 @@ export default {
     shaping: "Shaping",
     progress: "In progress",
     shipped: "Shipped",
-    archived: "Archived",
+    // UX review D-1: the stage of a cancelled planning (its key stays "archived").
+    archived: "Cancelled",
   },
   execution: {
     free: "Free",

@@ -15,9 +15,11 @@ import IntensityCard from "../components/Dashboard/IntensityCard";
 import EmptyWeekCard from "../components/Dashboard/EmptyWeekCard";
 import CollapsibleSection from "../components/Dashboard/CollapsibleSection";
 import { usePageTitle } from "../hooks/usePageTitle";
+import { useAuth } from "../context/AuthContext";
 import { buildCategoryColorMap } from "../utils/categoryColors";
 import {
   CYCLE_FILTER_ALL,
+  CYCLE_FILTER_NONE,
   buildCategoryStages,
   buildFunnel,
   buildIntensityWeeks,
@@ -30,6 +32,9 @@ import {
 } from "../utils/dashboardMetrics";
 
 const CALENDAR_VIEW_STORAGE_KEY = "content-planner-dashboard-calendar-view";
+// UX review (UX-22): the cycle filter is kept like the calendar view and the scope, so switching
+// "Everyone / Only mine" (which reloads the page) no longer drops it.
+const CYCLE_FILTER_STORAGE_KEY = "content-planner-dashboard-cycle";
 const CALENDAR_VIEWS = ["month", "week", "day"];
 
 function getInitialCalendarView() {
@@ -52,7 +57,25 @@ export default function Dashboard() {
   const [ideas, , ideasQuery] = useList("ideas");
   const [categories, , categoriesQuery] = useList("category");
   const [cycles, , cyclesQuery] = useList("cycle");
-  const [cycleFilter, setCycleFilter] = useState(CYCLE_FILTER_ALL);
+  const { isAdmin, scope } = useAuth();
+  const [storedCycleFilter, setCycleFilterState] = useState(
+    () => localStorage.getItem(CYCLE_FILTER_STORAGE_KEY) || CYCLE_FILTER_ALL
+  );
+  // A remembered cycle that no longer exists (deleted, or out of this scope) falls back to "All cycles".
+  const cycleFilter =
+    storedCycleFilter === CYCLE_FILTER_ALL ||
+    storedCycleFilter === CYCLE_FILTER_NONE ||
+    cycles.some((c) => String(c.id) === String(storedCycleFilter))
+      ? storedCycleFilter
+      : CYCLE_FILTER_ALL;
+  const setCycleFilter = (value) => {
+    setCycleFilterState(value);
+    try {
+      localStorage.setItem(CYCLE_FILTER_STORAGE_KEY, value);
+    } catch {
+      // Storage unavailable: the filter just isn't remembered.
+    }
+  };
   const { loading, loadError: error, refetch } = useListsStatus(
     [planningsQuery, ideasQuery, categoriesQuery, cyclesQuery],
     t("dashboard.page.loadError")
@@ -81,9 +104,13 @@ export default function Dashboard() {
   const deliveries = useMemo(() => buildNextDeliveries(scoped.plannings), [scoped.plannings]);
   const intensityWeeks = useMemo(() => buildIntensityWeeks(scoped.plannings), [scoped.plannings]);
   const emptyWeek = useMemo(() => findEmptyWeek(intensityWeeks), [intensityWeeks]);
+  // UX review (UX-22): an admin who left "Only mine" on sees it in the subtitle too.
   const subtitle = useMemo(
-    () => buildSubtitle(funnel.total, scoped.plannings),
-    [funnel.total, scoped.plannings, language] // eslint-disable-line react-hooks/exhaustive-deps
+    () =>
+      [buildSubtitle(funnel.total, scoped.plannings), isAdmin && scope === "mine" ? t("layout.scope.mine") : null]
+        .filter(Boolean)
+        .join(" \u00b7 "),
+    [funnel.total, scoped.plannings, language, isAdmin, scope] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const upcomingDays = useMemo(() => getUpcomingDays(scoped.plannings), [scoped.plannings]);
   const projectRows = useMemo(

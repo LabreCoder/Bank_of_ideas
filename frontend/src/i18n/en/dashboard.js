@@ -26,7 +26,7 @@ export default {
   funnel: {
     title: "From draft to shipped",
     helpLabel: "About the stages",
-    help: "Draft: no plan yet. Shaping: planned, not started. In progress: being produced. Shipped: done. The stage follows the planning's status — you never set it by hand.",
+    help: "Draft: no plan yet. Shaping: planned, not started. In progress: being produced. Shipped: done. Cancelled: the planning was called off. The stage follows the planning's status (on the planning page) — you never set it by hand. Archived ideas are hidden; turn on \"Show archived\" in Ideas to see them.",
     subtitle: "where each idea stands",
     explore: "Explore ideas →",
     footer: "Current stage of each active idea · <num>{{total}}</num> total",
@@ -113,8 +113,6 @@ export default {
   // DayIdeasModal: details of a day clicked on the calendar or on the cards.
   dayModal: {
     dayDetails: "Day details",
-    weekDayDetails: "Week day details",
-    monthDayDetails: "Month day details",
     checklistProgress: "Checklist progress: <num>{{done}}/{{total}}</num>",
     fullChecklistProgress: "Full checklist progress: <num>{{done}}/{{total}}</num>",
     dueDate: "Due date: <num>{{date}}</num>",
@@ -163,7 +161,7 @@ export default {
       shaping: "shaping",
       progress: "progress",
       shipped: "shipped",
-      archived: "archived",
+      archived: "cancelled",
     },
   },
 };

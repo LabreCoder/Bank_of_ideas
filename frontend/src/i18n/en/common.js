@@ -17,6 +17,7 @@ export default {
     confirm: "Confirm",
     leave: "Leave",
     stay: "Stay",
+    more: "More",
   },
   states: {
     loading: "Loading…",
@@ -24,6 +25,8 @@ export default {
     notSaved: "Not saved",
     never: "Never",
   },
+  // Subtitle of a filtered list (UX review UX-44).
+  showingOf: "showing {{shown}} of {{total}}",
   dates: {
     noDueDate: "No due date",
   },

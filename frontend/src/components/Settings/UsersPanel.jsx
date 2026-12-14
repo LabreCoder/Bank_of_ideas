@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useReportDirty } from "../../hooks/useReportDirty";
+import MoreMenu from "../ui/MoreMenu";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import OneTimeLink from "./OneTimeLink";
 import SecurityLog from "./SecurityLog";
@@ -294,37 +295,48 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened, onDir
     };
     // [id, label, onClick, shown]. UX review (UX-19): "Delete" is disabled for an account with
     // data (ideas or cycles), which the server would refuse after the confirmation.
-    const actions = [
+    // UX review (UX-20): "Edit" and the action the account's state calls for (unlock, reactivate,
+    // a new invitation link) stay visible; the rest goes into "More", with the destructive ones
+    // in red. A row used to show up to six identical buttons, Edit right next to Delete.
+    const visible = [
       ["edit", t("common.actions.edit"), () => startEditing(user), true],
-      ["reset", t("settings.users.actions.reset"), () => ask("reset"), !isSelf && !invited && !deactivated],
       ["invite-link", t("settings.users.actions.inviteLink"), () => ask("invite-link"), invited],
       ["unlock", t("settings.users.actions.unlock"), () => runAction("unlock", user), status === "Locked"],
-      ["deactivate", t("settings.users.actions.deactivate"), () => ask("deactivate"), !isSelf && !deactivated],
       ["reactivate", t("settings.users.actions.reactivate"), () => runAction("reactivate", user), deactivated],
-      ["delete", t("common.actions.delete"), () => ask("delete"), !isSelf],
-      ["anonymize", t("settings.users.actions.anonymize"), () => ask("anonymize"), !isSelf],
-    ];
+    ].filter(([, , , shown]) => shown);
+    const more = [
+      { id: "reset", label: t("settings.users.actions.reset"), onClick: () => ask("reset"), shown: !isSelf && !invited && !deactivated },
+      { id: "deactivate", label: t("settings.users.actions.deactivate"), onClick: () => ask("deactivate"), shown: !isSelf && !deactivated, danger: true },
+      {
+        id: "delete",
+        label: t("common.actions.delete"),
+        onClick: () => ask("delete"),
+        shown: !isSelf,
+        danger: true,
+        disabled: Boolean(user.has_data),
+        hint: user.has_data ? t("settings.users.hasDataDelete") : undefined,
+      },
+      { id: "anonymize", label: t("settings.users.actions.anonymize"), onClick: () => ask("anonymize"), shown: !isSelf, danger: true },
+    ].filter((item) => item.shown);
     return (
       <div className="mt-2 flex flex-wrap gap-1.5">
-        {actions
-          .filter(([, , , shown]) => shown)
-          .map(([id, label, onClick]) => (
-            <Button
-              key={id}
-              variant="secondary"
-              size="xs"
-              onClick={onClick}
-              disabled={busy || (id === "delete" && user.has_data)}
-              title={id === "delete" && user.has_data ? t("settings.users.hasDataDelete") : undefined}
-              aria-label={
-                id === "delete" && user.has_data
-                  ? `${t("settings.users.actionFor", { action: label, name: displayName(user, t) })}. ${t("settings.users.hasDataDelete")}`
-                  : t("settings.users.actionFor", { action: label, name: displayName(user, t) })
-              }
-            >
-              {label}
-            </Button>
-          ))}
+        {visible.map(([id, label, onClick]) => (
+          <Button
+            key={id}
+            variant="secondary"
+            size="xs"
+            onClick={onClick}
+            disabled={busy}
+            aria-label={t("settings.users.actionFor", { action: label, name: displayName(user, t) })}
+          >
+            {label}
+          </Button>
+        ))}
+        <MoreMenu
+          items={more}
+          disabled={busy}
+          ariaLabel={t("settings.users.moreFor", { name: displayName(user, t) })}
+        />
       </div>
     );
   };

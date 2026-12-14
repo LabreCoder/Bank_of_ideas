@@ -25,7 +25,7 @@ export default {
     noneTitle: "No ideas yet",
     noneText: "Capture anything worth exploring — a video series, a feature, a post. A name is enough to start.",
     newIdea: "+ New idea",
-    inactive: "All your ideas are inactive. Turn on Show inactive to see them.",
+    inactive: "All your ideas are archived. Turn on Show archived to see them.",
     filtered: "No ideas found with the current filters.",
   },
   fields: {
@@ -62,14 +62,16 @@ export default {
     autoSave: "Changes save automatically",
     undo: "Undo changes",
     noDescription: "No description yet.",
-    deactivate: "Deactivate",
-    activate: "Activate",
+    // UX review D-1: an idea that stopped is "archived" (it was "deactivated" / "inactive",
+    // while "Archived" also named a cancelled planning). Same data: is_active.
+    deactivate: "Archive",
+    activate: "Restore",
     openPlanning: "Open planning →",
     createPlanning: "+ Create planning",
-    cantDelete: "Ideas can't be deleted. Deactivate hides them from lists and the Dashboard.",
-    activateToPlan: "Activate the idea to create a planning for it.",
+    cantDelete: "Ideas can't be deleted. Archive hides them from lists and the Dashboard.",
+    activateToPlan: "Restore the idea to create a planning for it.",
     deactivatedHidden:
-      'Deactivated. It is now hidden from Ideas and the Dashboard — turn on "Show inactive" to find it again.',
+      'Archived. It is now hidden from Ideas and the Dashboard — turn on "Show archived" to find it again.',
     sessionExpired: "Not saved: your session expired. Sign in again, then leave the field to save.",
     updateError: "Couldn't update the idea.",
     nameEmpty: "The name can't be empty — the previous name was restored.",
@@ -95,7 +97,7 @@ export default {
     searchPlaceholder: "Search by name…",
     category: "Category",
     owner: "Owner",
-    showInactive: "Show inactive",
+    showInactive: "Show archived",
     groupLabel: "Filter",
     clear: "Clear filters",
     removeChip: "Remove filter {{label}}",
@@ -103,7 +105,7 @@ export default {
   // Toasts (UX review Phase 1).
   toast: {
     created: "Idea created",
-    deactivated: "Idea deactivated",
-    activated: "Idea activated",
+    deactivated: "Idea archived",
+    activated: "Idea restored",
   },
 };

@@ -16,6 +16,7 @@ import { applyCycleFilters } from "../utils/cycleFilters";
 import { cycleSubtitle } from "../utils/cycleStatus";
 import { Button } from "../components/ui";
 import { usePageTitle } from "../hooks/usePageTitle";
+import HelpTip from "../components/onboarding/HelpTip";
 import { useToast } from "../context/ToastContext";
 
 function assignResultMessage(t, { assigned, still_unassigned: stillUnassigned }) {
@@ -192,8 +193,10 @@ export default function Cycles() {
     <div className="animate-fade-in">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <header className="min-w-0">
-          <h1 className="text-xl font-semibold text-ui-text-primary">
+          {/* UX review (UX-24): what the statuses mean, next to the title. */}
+          <h1 className="flex items-center gap-2 text-xl font-semibold text-ui-text-primary">
             {t("cycles.page.title")}
+            <HelpTip label={t("cycles.page.statusHelpLabel")}>{t("cycles.page.statusHelp")}</HelpTip>
           </h1>
           <p className="num mt-1 text-sm text-ui-text-secondary" aria-live="polite">
             {loading ? t("cycles.page.loadingList") : loadError ? null : cycleSubtitle(cycles)}
@@ -265,7 +268,9 @@ export default function Cycles() {
           ) : (
             <>
               {/* Someone who only has other people's cycles doesn't see an empty "On Course" on top. */}
+              {/* UX review (UX-24): with a status filter on, an empty "Active" box says nothing. */}
               {(ownCycles.length > 0 || othersCycles.length === 0) &&
+                !(filters.statuses.length > 0 && activeCycles.length === 0) &&
                 renderSection(t("cycles.page.onCourse"), activeCycles, t("cycles.page.onCourseEmpty"))}
 
               {/* The "Previous" section disappears when there are no finished cycles:

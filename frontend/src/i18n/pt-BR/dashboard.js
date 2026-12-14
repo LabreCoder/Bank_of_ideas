@@ -24,7 +24,7 @@ export default {
   funnel: {
     title: "Do rascunho à entrega",
     helpLabel: "Sobre as etapas",
-    help: "Rascunho: ainda sem plano. Em formação: planejada, não iniciada. Em andamento: em produção. Entregue: concluída. A etapa segue o status do planejamento — você nunca a define à mão.",
+    help: "Rascunho: ainda sem plano. Em formação: planejada, não iniciada. Em andamento: em produção. Entregue: concluída. Cancelada: o planejamento foi cancelado. A etapa segue o status do planejamento (na página do planejamento) — você nunca a define à mão. Ideias arquivadas ficam escondidas; ative \"Mostrar arquivadas\" em Ideias para vê-las.",
     subtitle: "onde cada ideia está",
     explore: "Explorar ideias →",
     footer: "Etapa atual de cada ideia ativa · <num>{{total}}</num> no total",
@@ -107,8 +107,6 @@ export default {
   },
   dayModal: {
     dayDetails: "Detalhes do dia",
-    weekDayDetails: "Detalhes do dia da semana",
-    monthDayDetails: "Detalhes do dia do mês",
     checklistProgress: "Progresso do checklist: <num>{{done}}/{{total}}</num>",
     fullChecklistProgress: "Progresso do checklist completo: <num>{{done}}/{{total}}</num>",
     dueDate: "Prazo: <num>{{date}}</num>",
@@ -155,7 +153,7 @@ export default {
       shaping: "em formação",
       progress: "em andamento",
       shipped: "entregue",
-      archived: "arquivada",
+      archived: "cancelada",
     },
   },
 };

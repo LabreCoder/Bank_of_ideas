@@ -88,7 +88,8 @@ async function step(out, key, fn) {
         await page.screenshot({ path: path.join(OUT, `extra__mobile-bar__${w}.png`) });
         res.bottombar = await page.evaluate(metrics);
       }
-      await page.getByRole("button", { name: /Open sound controls/ }).click();
+      // UX review D-6: the sound controls live in "Preferences" (with the language).
+      await page.getByRole("button", { name: /^(Preferences|Preferências):/ }).click();
       await page.waitForTimeout(300);
       await page.screenshot({ path: path.join(OUT, `extra__sound-panel__${w}.png`) });
       res.soundpanel = await page.evaluate(metrics);

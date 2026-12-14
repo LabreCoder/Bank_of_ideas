@@ -95,8 +95,12 @@ export default {
       "A cycle groups the plannings you want to ship in the same stretch of time — a sprint, a month, a quarter.",
     noMatch: "No cycles match your filters.",
     clearFilters: "Clear filters",
-    onCourse: "On Course",
-    onCourseEmpty: "No cycles currently in progress.",
+    // UX review (UX-24): the section holds every cycle not finished (waiting or in progress).
+    onCourse: "Active",
+    onCourseEmpty: "No active cycles.",
+    statusHelpLabel: "About cycle statuses",
+    statusHelp:
+      "A cycle's status comes from its plannings: Waiting Start (none started yet), In Progress (some started), Finished (every planning completed or cancelled). Overdue: the end date has passed and it is not finished.",
     previous: "Previous",
     others: "Cycles with your plannings",
     othersNote:
@@ -116,6 +120,9 @@ export default {
     plannings_zero: "0 plannings",
     plannings_one: "{{count}} planning",
     plannings_other: "{{count}} plannings",
+    // UX review (UX-46): shown on overdue cycles.
+    unfinished_one: "{{count}} planning unfinished",
+    unfinished_other: "{{count}} plannings unfinished",
   },
 
   // components/Cycle/CycleRuler.jsx
@@ -199,7 +206,7 @@ export default {
     confirmNoDue: "<name/> has no due date. Use the cycle end (<n>{{date}}</n>) as its due date?",
     confirmApply: "Confirm & apply date",
     editPlanning: "Edit planning",
-    addRules: "Shipped and archived plannings can't be added to a cycle.",
+    addRules: "Shipped and cancelled plannings can't be added to a cycle.",
     addRulesAdmin: "Only plannings the cycle owner can see can be added.",
     editTitle: "Cycle",
     name: "Name",
@@ -217,7 +224,6 @@ export default {
     conflictFix: "Fix this by editing the conflicting planning's due date, or pick different cycle dates.",
     conflictFixHidden:
       "A planning you can't see can't be edited by you: pick different dates, or remove the plannings you can't see from this cycle.",
-    unsaved: "Unsaved changes",
     allSaved: "All changes saved",
     deleteTitle: "Delete cycle?",
     deleteConfirm: "The plannings stay; only the grouping is removed.",

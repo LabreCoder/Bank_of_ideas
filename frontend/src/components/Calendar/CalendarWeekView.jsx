@@ -31,6 +31,7 @@ export default function CalendarWeekView({ weekDates, plannings, onDayClick }) {
             key={key}
             type="button"
             onClick={() => onDayClick(key, dayPlannings)}
+            disabled={dayPlannings.length === 0}
             aria-label={t("dashboard.calendar.weekDay", {
               date: formatLongDate(date),
               count: dayPlannings.length,

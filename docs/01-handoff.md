@@ -4,7 +4,7 @@
 
 > Handoff file between Claude Code sessions (VS Code ⇄ Claude Desktop).
 > **Whoever takes over: read this whole file and `docs/visual-redesign/01-plan-and-stage1-execution.md` before any action.**
-> Last updated: 2026-12-14 — Claude Code session (UX review: analysis, plan, Phase 0 and Phase 1 done; Phase 2 waits on the user's decisions). **Start with the "Current work" section right after the rules.**
+> Last updated: 2026-12-14 — Claude Code session (UX review: analysis, plan and Phases 0, 1 and 2 done and committed; next: Phase 3 or 4). **Start with the "Current work" section right after the rules.**
 
 ---
 
@@ -36,7 +36,7 @@ This section summarises the plan so the next session can carry on without readin
 - Because it starts from `arch/i18n`, which is not in `main` yet, a PR from `ux/review` to `main` also carries the tour upgrade and the translation, unless those PRs are merged first.
 - No database migration so far: the local database stays at `0010_user_language`.
 
-**Where it stands.** Phase 0 (quick wins) is **done, verified and committed** on `ux/review` (`4855f20`, local, not pushed). On 2026-12-14 the user approved D-7 (the toast) and D-8 (date fields: keep the native field and show the date in the app's format next to it), and **Phase 1 is done, verified and committed** too (its own commit, local). What it did and how it was checked is in Part 3 of the review document. On 2026-12-14 the user accepted the recommendations for D-1 to D-4, D-6 and D-9, so **Phase 2 is in progress** (in three blocks: A vocabulary and small fixes, B top bar and Settings, C autosave and the planning side panel). D-5 (global "+ New") stays with Phase 3.
+**Where it stands.** Phase 0 (quick wins) is **done, verified and committed** on `ux/review` (`4855f20`, local, not pushed). On 2026-12-14 the user approved D-7 (the toast) and D-8 (date fields: keep the native field and show the date in the app's format next to it), and **Phase 1 is done, verified and committed** too (its own commit, local). What it did and how it was checked is in Part 3 of the review document. On 2026-12-14 the user accepted the recommendations for D-1 to D-4, D-6 and D-9, and **Phase 2 is done, verified and committed** (its own commit, local; three blocks: A vocabulary and small fixes, B top bar and Settings, C autosave and the planning side panel). D-5 (global "+ New") stays with Phase 3. **Next: Phase 3 (optional, one decision per item) or Phase 4 (the first-click test with people), as the user chooses.**
 
 **The plan, phase by phase:**
 
@@ -65,7 +65,7 @@ This section summarises the plan so the next session can carry on without readin
   - **Both answers Phase 1 needed were given by the user on 2026-12-14 (approved):**
     - **D-7:** approve the toast, a new visual component (rule 4: no new style without a request). Approved.
     - **D-8:** how to handle date fields, which show the browser's format ("dd/mm/aaaa") even with the interface in English. Recommended: keep the native field and show the chosen date in the app's format next to it. Approved.
-- **Phase 2 — vocabulary and consistency (in progress).** The decisions below were accepted by the user on 2026-12-14 (the recommendations), except D-5, which belongs to Phase 3:
+- **Phase 2 — vocabulary and consistency (done, verified, committed).** The decisions below were accepted by the user on 2026-12-14 (the recommendations), except D-5, which belongs to Phase 3:
   - **D-1:** what a stopped idea is called. Today it is "Deactivate" / "Show inactive" while "Archived" means a cancelled planning. Recommended: "Archive" for ideas and "Cancelled" for plannings.
   - **D-2:** show only the stage on cards. Today cards read "In progress · In Development".
   - **D-3:** one way of saving in detail views. Recommended: autosave with "Saved", as the idea drawer already does.
@@ -498,3 +498,30 @@ When the user validates the last stage you did, **update this file** before clos
   - **Not committed.** Waits for the user's word; it will be a commit of its own.
   - **Next:** Phase 2, after decisions D-1 to D-6 and D-9.
   - **Another machine:** `docker compose restart api` (the category and user lists changed); no migration, no new dependency.
+- **2026-12-14 (later) — Claude Code (UX review, Phase 2):** Phase 1 committed at the user's request (`5c5784b`). The user accepted the recommendations for D-1 to D-4, D-6 and D-9, and Phase 2 was done on `ux/review` in three blocks.
+  - **Block A:**
+    - ideas are "archived" (not "deactivated"), and a cancelled planning's stage is "Cancelled";
+    - cards show only the stage, with a stage help next to the Ideas and Planning titles;
+    - Cycles: an "Active" section, a status help, and "N plannings unfinished" on overdue cycles;
+    - Planning uses the Ideas filter bar, with the cycle as a chip;
+    - small fixes: the archived empty state, "Only mine" in the Dashboard subtitle, the idea card as a link, the drawer's way back, the week view, "showing N of M", the timeline year.
+  - **Block B:**
+    - "Preferences" in the top bar (language and sound), so the Sound tab is gone;
+    - Light / Dark / System in Appearance;
+    - Settings tabs grouped as Personal / Workspace, with the WAI-ARIA tabs pattern;
+    - one "People" tab (`?tab=users` / `?tab=owners` still work);
+    - a "More" menu for user actions;
+    - the account menu's tours use the Settings labels and resume a paused tour.
+  - **Block C:**
+    - the planning and the cycle save themselves (no Save buttons);
+    - the planning opens in a side panel over the list (new `SidePanel`).
+  - **Verified:**
+    - `npm test` 39, build OK;
+    - `ux-check.js` all as expected;
+    - `text-snapshot.js` only planned differences;
+    - `tour-walk.js` 250/0 in both languages;
+    - responsive audit clean after fixing a 320 px overflow of the new Settings tab bar; extras 0 issues;
+    - real data checked read-only.
+  - **Not done** (listed in the review doc): UX-30 (part), UX-35, UX-37, UX-56, and the cycle close offer (Phase 3 rollover).
+  - **Committed** at the user's request, as its own commit (local, not pushed).
+  - **Another machine:** nothing beyond pulling (no migration, no new dependency).

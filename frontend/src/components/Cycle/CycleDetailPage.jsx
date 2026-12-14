@@ -182,6 +182,22 @@ export default function CycleDetailPage({
 
   const { allowNextNavigation, leaveDialog } = useUnsavedChangesGuard(dirty);
 
+  // UX review D-3: dates and owner save as soon as they change (and are valid); name and
+  // description save on blur (see the fields). After a server update the fields equal the
+  // server again, so these don't fire twice.
+  const datesChanged = startDate !== (cycle.start_date || "") || (dueDate || "") !== (cycle.due_date || "");
+  useEffect(() => {
+    if (readOnly || saving || !datesChanged || !startDate) return;
+    if (dueDate && dueDate < startDate) return;
+    handleSave();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startDate, dueDate]);
+  useEffect(() => {
+    if (readOnly || saving || !ownerChanged) return;
+    handleSave();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownerId]);
+
   // D09: a single "Save" sends name, description, start and end (and the owner, if the
   // admin changed it). The backend validates everything together and saves nothing on conflict (409).
   const handleSave = async () => {
@@ -635,7 +651,14 @@ export default function CycleDetailPage({
             <div className="flex flex-col gap-4 p-4">
               <div>
                 <Label htmlFor={`${fieldId}-name`}>{t("cycles.detail.name")}</Label>
-                <Input id={`${fieldId}-name`} type="text" maxLength={255} value={name} onChange={(e) => setName(e.target.value)} />
+                <Input
+                  id={`${fieldId}-name`}
+                  type="text"
+                  maxLength={255}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  onBlur={() => dirty && handleSave()}
+                />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 <div>
@@ -661,6 +684,7 @@ export default function CycleDetailPage({
                   placeholder={t("cycles.detail.descriptionPlaceholder")}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
+                  onBlur={() => dirty && handleSave()}
                 />
               </div>
 
@@ -726,16 +750,30 @@ export default function CycleDetailPage({
                 </div>
               )}
 
+              {/* UX review D-3: the cycle saves itself (name and description when the field is left,
+                  dates and owner when they change). The line says what the autosave did; after a
+                  failure (e.g. a date conflict) "Try again" sends the same values. */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span
                   role="status"
-                  className={`text-xs font-medium ${dirty ? "text-status-amber-fg" : "text-status-emerald-fg"}`}
+                  aria-live="polite"
+                  className={`text-xs font-medium ${
+                    saving ? "text-ui-text-muted" : dirty ? "text-status-amber-fg" : "text-status-emerald-fg"
+                  }`}
                 >
-                  {dirty ? t("cycles.detail.unsaved") : savedRecently ? t("common.states.saved") : t("cycles.detail.allSaved")}
+                  {saving
+                    ? t("common.actions.saving")
+                    : dirty
+                      ? t("common.states.notSaved")
+                      : savedRecently
+                        ? t("common.states.saved")
+                        : t("cycles.detail.allSaved")}
                 </span>
-                <Button onClick={handleSave} disabled={saving || !dirty || Boolean(dateError)}>
-                  {saving ? t("common.actions.saving") : t("common.actions.save")}
-                </Button>
+                {dirty && !saving && (error || conflictPrompt) && !dateError && (
+                  <Button variant="secondary" size="xs" onClick={handleSave}>
+                    {t("common.actions.retry")}
+                  </Button>
+                )}
               </div>
 
               <div className="border-t border-ui-border pt-3">

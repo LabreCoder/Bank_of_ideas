@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { InactiveTag, StageChip, StageMeter, stageCardClass } from "../ui";
 import { formatShortDate, toLocalDate } from "../../utils/dateFormat";
@@ -39,17 +40,21 @@ export default function IdeaCard({ idea, stage, planningStatus, dueDate, categor
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     ref.current.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
   }, [highlighted]);
+  // UX review (UX-36): a link to the idea's address, not a <button> holding a heading and a
+  // paragraph (invalid content, and the whole card became the button's name). onOpen stays for
+  // callers that pass it; the link already opens /ideas/:id.
+  void onOpen;
   return (
-    <button
+    <Link
       ref={ref}
-      type="button"
-      onClick={() => onOpen(idea)}
+      to={`/ideas/${idea.id}`}
       data-stage={stage}
       data-tour={dataTour}
       className={`${stageCardClass(stage, { inactive: !idea.is_active })} flex flex-col items-stretch gap-2.5 p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-600${highlighted ? " ring-2 ring-accent-500 ring-offset-2 ring-offset-ui-page" : ""}`}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <StageChip stage={stage} status={planningStatus} />
+        {/* UX review D-2: only the stage on cards; the planning status lives on the planning page. */}
+        <StageChip stage={stage} />
         <StageMeter stage={stage} />
       </div>
 
@@ -84,6 +89,6 @@ export default function IdeaCard({ idea, stage, planningStatus, dueDate, categor
           {initials(idea.owner.name)}
         </span>
       </div>
-    </button>
+    </Link>
   );
 }

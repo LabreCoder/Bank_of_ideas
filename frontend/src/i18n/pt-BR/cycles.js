@@ -96,8 +96,11 @@ export default {
       "Um ciclo agrupa os planejamentos que você quer entregar no mesmo período — um sprint, um mês, um trimestre.",
     noMatch: "Nenhum ciclo corresponde aos filtros.",
     clearFilters: "Limpar filtros",
-    onCourse: "Em curso",
-    onCourseEmpty: "Nenhum ciclo em andamento no momento.",
+    onCourse: "Ativos",
+    onCourseEmpty: "Nenhum ciclo ativo.",
+    statusHelpLabel: "Sobre os status do ciclo",
+    statusHelp:
+      "O status do ciclo vem dos planejamentos: Aguardando início (nenhum começou), Em andamento (algum começou), Concluído (todos concluídos ou cancelados). Atrasado: a data de término passou e ele não foi concluído.",
     previous: "Anteriores",
     others: "Ciclos com seus planejamentos",
     othersNote:
@@ -117,6 +120,8 @@ export default {
     plannings_zero: "nenhum planejamento",
     plannings_one: "{{count}} planejamento",
     plannings_other: "{{count}} planejamentos",
+    unfinished_one: "{{count}} planejamento sem concluir",
+    unfinished_other: "{{count}} planejamentos sem concluir",
   },
 
   // components/Cycle/CycleRuler.jsx
@@ -200,7 +205,7 @@ export default {
     confirmNoDue: "<name/> não tem prazo. Usar o fim do ciclo (<n>{{date}}</n>) como prazo?",
     confirmApply: "Confirmar e aplicar data",
     editPlanning: "Editar planejamento",
-    addRules: "Planejamentos entregues e arquivados não podem ser adicionados a um ciclo.",
+    addRules: "Planejamentos entregues e cancelados não podem ser adicionados a um ciclo.",
     addRulesAdmin: "Só podem ser adicionados planejamentos que o responsável pelo ciclo pode ver.",
     editTitle: "Ciclo",
     name: "Nome",
@@ -218,7 +223,6 @@ export default {
     conflictFix: "Para corrigir, edite o prazo do planejamento em conflito ou escolha outras datas para o ciclo.",
     conflictFixHidden:
       "Você não pode editar um planejamento que não vê: escolha outras datas ou remova deste ciclo os planejamentos que você não pode ver.",
-    unsaved: "Alterações não salvas",
     allSaved: "Todas as alterações salvas",
     deleteTitle: "Excluir ciclo?",
     deleteConfirm: "Os planejamentos continuam; só o agrupamento é removido.",

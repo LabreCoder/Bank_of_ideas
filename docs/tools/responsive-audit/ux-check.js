@@ -101,7 +101,7 @@ const safe = async (name, fn) => { try { await fn(); } catch (e) { note(name, "E
     ["cycles", "/cycle"], ["cycle-detail", "/cycle/1"], ["settings-default", "/settings"],
     ["settings-profile", "/settings?tab=profile"], ["settings-categories", "/settings?tab=categories"],
     ["settings-owners", "/settings?tab=owners"], ["settings-users", "/settings?tab=users"],
-    ["settings-appearance", "/settings?tab=appearance"], ["settings-sound", "/settings?tab=sound"], ["settings-tours", "/settings?tab=tours"],
+    ["settings-appearance", "/settings?tab=appearance"], ["settings-people", "/settings?tab=people"], ["settings-tours", "/settings?tab=tours"],
   ];
   for (const [name, url] of screens) {
     await safe(name, async () => {
@@ -185,9 +185,10 @@ const safe = async (name, fn) => { try { await fn(); } catch (e) { note(name, "E
     const before = await page.getByText(/Unsaved changes/).count();
     await page.getByPlaceholder(/New item/).fill("Draft a caption"); await page.waitForTimeout(300);
     const after = await page.getByText(/Unsaved changes/).count();
-    const saveEnabled = await page.getByRole("button", { name: /^Save$/ }).isEnabled();
+    // Phase 2 (D-3): the plan saves itself; there is no "Save" button any more.
+    const saveButtons = await page.getByRole("button", { name: /^Save$/ }).count();
     await shot(page, "UX-04-planning-new-item-typed");
-    note("UX-04", { unsavedBefore: before, unsavedAfterTypingChecklistItem: after, planSaveEnabled: saveEnabled });
+    note("UX-04", { unsavedBefore: before, unsavedAfterTypingChecklistItem: after, planSaveButtons: saveButtons });
     await ctx.close();
   });
 
@@ -211,7 +212,7 @@ const safe = async (name, fn) => { try { await fn(); } catch (e) { note(name, "E
     const { ctx, page } = await open(browser, "/planning/1");
     await page.getByRole("button", { name: /Delete planning/ }).first().click(); await page.waitForTimeout(300);
     await shot(page, "UX-08-delete-planning-confirm");
-    note("UX-08:delete-planning-buttons", await page.locator('[role=alertdialog] button, [role=dialog] button').allInnerTexts());
+    note("UX-08:delete-planning-buttons", await page.locator("[role=alertdialog] button").allInnerTexts());
     await ctx.close();
   });
 
@@ -244,8 +245,8 @@ const safe = async (name, fn) => { try { await fn(); } catch (e) { note(name, "E
   await safe("UX-01", async () => {
     const { ctx, page } = await open(browser, "/planning");
     note("UX-01:planning-controls", {
-      tabs: await page.locator("main button").evaluateAll((els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim()).filter((t) => /^(All|Draft|Shaping|In progress|Shipped|Archived)/.test(t))),
-      showInactive: await page.getByText(/Show inactive/).count(),
+      tabs: await page.locator("main button").evaluateAll((els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim()).filter((t) => /^(All|Draft|Shaping|In progress|Shipped|Archived|Cancelled)/.test(t))),
+      showInactive: await page.getByText(/Show (inactive|archived)/).count(),
     });
     await ctx.close();
     const r = await open(browser, "/ideas/1");
@@ -260,9 +261,11 @@ const safe = async (name, fn) => { try { await fn(); } catch (e) { note(name, "E
     expired = true;
     await page.getByPlaceholder(/New item/).fill("Typed before expiry");
     await page.getByRole("button", { name: /^Mark done$/ }).click(); await page.waitForTimeout(800);
-    const dlg = await page.locator('[role=dialog]').count();
+    // The planning opens in a side panel (also a dialog, Phase 2): pick the session dialog by its name.
+    const sessionDialog = page.getByRole("dialog", { name: /session has expired/i });
+    const dlg = await sessionDialog.count();
     await shot(page, "UX-06-session-expired", false);
-    const text = dlg ? (await page.locator('[role=dialog]').innerText()).replace(/\s+/g, " ") : null;
+    const text = dlg ? (await sessionDialog.innerText()).replace(/\s+/g, " ") : null;
     await page.keyboard.press("Escape"); await page.waitForTimeout(1000);
     note("UX-06", { dialogShown: dlg > 0, dialogText: text, urlAfterEsc: page.url().replace(BASE, "") });
     await ctx.close();
@@ -283,13 +286,19 @@ const safe = async (name, fn) => { try { await fn(); } catch (e) { note(name, "E
     });
   }
 
-  // UX-12 / UX-14: Sound and Appearance texts.
+  // UX-12 / UX-14 / D-6: one sound control (in Preferences, with "None"), no Sound tab; Light / Dark /
+  // System in Appearance.
   await safe("UX-12", async () => {
-    const { ctx, page } = await open(browser, "/settings?tab=sound");
-    note("UX-12:dev-note-visible", await page.getByText(/temporarily for testing/).count());
+    const { ctx, page } = await open(browser, "/settings");
+    const tabs = await page.getByRole("tab").allInnerTexts();
+    await page.getByRole("button", { name: /^Preferences:/ }).click();
+    await page.waitForTimeout(300);
+    await shot(page, "phase2-preferences", false);
+    const panel = (await page.getByRole("dialog", { name: "Preferences" }).innerText()).replace(/\s+/g, " ");
+    note("UX-12:sound", { settingsTabs: tabs, preferencesPanel: panel });
     await ctx.close();
     const r = await open(browser, "/settings?tab=appearance");
-    note("UX-14:appearance-has-dark-switch", { pointerText: await r.page.getByText(/sun\/moon switch/).count() });
+    note("UX-14:appearance-modes", await r.page.getByRole("radiogroup", { name: "Light or dark" }).innerText().catch(() => null));
     await r.ctx.close();
   });
 
@@ -309,8 +318,8 @@ const safe = async (name, fn) => { try { await fn(); } catch (e) { note(name, "E
     const before = planning.checklist_items.map((i) => `${i.description}${i.is_done ? " ✓" : ""}`);
     await page.getByRole("button", { name: new RegExp(`^Delete ${planning.checklist_items[0].description}`) }).click();
     await page.waitForTimeout(500);
-    const dialog = await page.locator("[role=dialog]").count();
-    const toast = (await page.locator("[role=status][aria-live]").last().innerText()).replace(/\s+/g, " ");
+    const dialog = await page.locator("[role=alertdialog]").count();
+    const toast = (await page.getByRole("status", { name: "Notifications" }).innerText()).replace(/\s+/g, " ");
     const afterDelete = planning.checklist_items.length;
     await page.getByRole("button", { name: "Undo" }).click();
     await page.waitForTimeout(800);
@@ -323,7 +332,7 @@ const safe = async (name, fn) => { try { await fn(); } catch (e) { note(name, "E
   await safe("UX-18-settings", async () => {
     const { ctx, page } = await open(browser, "/settings?tab=categories");
     await page.getByPlaceholder(/Category name/).fill("Half typed");
-    await page.getByRole("tab", { name: "Owners" }).click();
+    await page.getByRole("tab", { name: "People" }).click();
     await page.waitForTimeout(400);
     const dialog = await page.locator("[role=alertdialog], [role=dialog]").first().innerText().catch(() => null);
     await page.getByRole("button", { name: "Stay" }).click();
@@ -360,7 +369,7 @@ const safe = async (name, fn) => { try { await fn(); } catch (e) { note(name, "E
     failures = 0;
     await page.getByRole("button", { name: "Try again" }).click();
     await page.waitForTimeout(1500);
-    const cards = await page.locator('[data-tour="ideas-list"] button').count();
+    const cards = await page.locator('[data-tour="ideas-list"] a[href^="/ideas/"]').count();
     note("UX-16:retry", { alert, falseEmptyStateShown: falseEmpty > 0, cardsAfterTryAgain: cards });
     await ctx.close();
   });
@@ -381,9 +390,9 @@ const safe = async (name, fn) => { try { await fn(); } catch (e) { note(name, "E
   // UX-03: deactivating an idea shows a toast with "Undo".
   await safe("UX-03-deactivate", async () => {
     const { ctx, page } = await open(browser, "/ideas/1");
-    await page.getByRole("button", { name: "Deactivate" }).click();
+    await page.getByRole("button", { name: /^(Deactivate|Archive)$/ }).click();
     await page.waitForTimeout(500);
-    const toast = (await page.locator("[role=status][aria-live]").last().innerText()).replace(/\s+/g, " ");
+    const toast = (await page.getByRole("status", { name: "Notifications" }).innerText()).replace(/\s+/g, " ");
     note("UX-03:deactivate-toast", { toast });
     await ctx.close();
   });

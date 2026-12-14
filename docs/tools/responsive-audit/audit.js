@@ -53,9 +53,11 @@ const PAGES = [
   { name: "cycle", url: "/cycle" },
   { name: "cycle-detail", url: "/cycle/1" },
   { name: "settings-categories", url: "/settings" },
-  { name: "settings-owners", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /Owners|Responsáveis/ }).click() },
+
   { name: "settings-theme", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /Appearance|Theme|Aparência/ }).click() },
-  { name: "settings-sound", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /^(Sound|Som)$/ }).click() },
+  // UX review Phase 2: the Sound tab is gone (sound lives in the top bar's Preferences); People
+  // joined Owners and Users.
+  { name: "settings-people", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /^(People|Pessoas)$/ }).click() },
   // Login (phase 1C): new tabs and public screens.
   { name: "settings-profile", url: "/settings?tab=profile" },
   { name: "settings-users", url: "/settings?tab=users" },

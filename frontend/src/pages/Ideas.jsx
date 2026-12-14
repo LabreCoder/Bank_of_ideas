@@ -16,6 +16,7 @@ import { buildCategoryColorMap, getCategoryColor } from "../utils/categoryColors
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
 import { useGoBack } from "../hooks/useGoBack";
 import { usePageTitle } from "../hooks/usePageTitle";
+import HelpTip from "../components/onboarding/HelpTip";
 import { useToast } from "../context/ToastContext";
 import { matchesIdeaFilters } from "../utils/ideaFilters";
 import { STAGE_ORDER, ideaStage, planningStatusByIdea } from "../utils/stage";
@@ -36,7 +37,7 @@ function filtersFromParams(params) {
 // M4 — empty state that teaches (docs/tours-and-help/02-specification.md §2.4).
 // kind: "none" (no ideas, no filters) | "inactive" (there are only inactive ideas and
 // "Show inactive" is off) | "filtered" (the filters hid everything).
-function IdeasEmptyState({ kind, onClearFilters }) {
+function IdeasEmptyState({ kind, onClearFilters, onShowArchived }) {
   const { t } = useTranslation();
   if (kind === "none") {
     return (
@@ -53,8 +54,12 @@ function IdeasEmptyState({ kind, onClearFilters }) {
   }
   if (kind === "inactive") {
     return (
+      // UX review (UX-42): the message names the switch, so it also offers it as a button.
       <div className="text-center text-ui-text-muted py-20">
-        {t("ideas.empty.inactive")}
+        <p className="mb-3">{t("ideas.empty.inactive")}</p>
+        <Button variant="accent-text" size="inline" onClick={onShowArchived}>
+          {t("ideas.filters.showInactive")}
+        </Button>
       </div>
     );
   }
@@ -273,7 +278,9 @@ export default function Ideas() {
   // Stage 2 (as in the prototype): the detail opens as a side drawer over the
   // list, keeping the /ideas/:id URL. Closing goes back to the list.
   // Closing always stays in Ideas (keeps the URL filters, e.g. ?category=).
-  const closeDetail = () => navigate(`/ideas${window.location.search}`);
+  // UX review (UX-26): back through the history (to the planning page after "View idea", to the
+  // list otherwise); with no history inside the app, to /ideas.
+  const closeDetail = () => goBack();
   const drawer =
     detailId && viewingIdea ? (
       <IdeaDetailPanel
@@ -299,9 +306,24 @@ export default function Ideas() {
       {/* "+ New idea" (2026-12-07): moved here from the top bar, like "+ New Planning" on Planning. */}
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4" data-tour="ideas-header">
         <header className="min-w-0">
-          <h1 className="text-xl font-semibold text-ui-text-primary">{t("ideas.page.title")}</h1>
+          {/* UX review (UX-43): what the stage on each card means (the funnel's help text). */}
+          <h1 className="flex items-center gap-2 text-xl font-semibold text-ui-text-primary">
+            {t("ideas.page.title")}
+            <HelpTip label={t("dashboard.funnel.helpLabel")}>{t("dashboard.funnel.help")}</HelpTip>
+          </h1>
           <p className="num mt-1 text-sm text-ui-text-secondary" aria-live="polite">
             {loading ? t("ideas.page.loading") : loadError ? null : summary}
+            {/* UX review (UX-44): with filters on, the subtitle also says how many are shown. */}
+            {!loading && !loadError && hasFilters && (
+              <>
+                {" · "}
+                {t("common.showingOf", {
+                  shown: filteredIdeas.length,
+                  // Same base as the summary: archived ideas count only when they are shown.
+                  total: filters.active === "true" ? ideas.filter((i) => i.is_active).length : ideas.length,
+                })}
+              </>
+            )}
           </p>
         </header>
         <div className="flex flex-wrap items-center gap-3">
@@ -342,7 +364,11 @@ export default function Ideas() {
       {loading ? (
         <div className="text-center text-ui-text-muted py-20">{t("ideas.page.loading")}</div>
       ) : loadError ? null : filteredIdeas.length === 0 ? (
-        <IdeasEmptyState kind={emptyKind} onClearFilters={clearAllFilters} />
+        <IdeasEmptyState
+          kind={emptyKind}
+          onClearFilters={clearAllFilters}
+          onShowArchived={() => updateFilter("active", "")}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredIdeas.map((idea, index) => (

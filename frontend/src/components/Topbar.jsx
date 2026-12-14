@@ -1,10 +1,10 @@
 import { Link, NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { NAV_ITEMS } from "../router/navigationItems";
-import SoundToggle from "./SoundToggle";
+import PreferencesMenu from "./PreferencesMenu";
 import ThemeModeSwitch from "./ThemeModeSwitch";
 import ActiveCycleBadge from "./ActiveCycleBadge";
-import LanguageMenu from "./LanguageMenu";
+
 import UserMenu from "./auth/UserMenu";
 
 // Top bar (Stage 2). On mobile, navigation moves to the bottom bar
@@ -77,10 +77,9 @@ export default function Topbar() {
             (the active cycle text can shrink; see ActiveCycleBadge). */}
         <div className="flex min-w-0 items-center gap-1 sm:gap-2 md:min-w-[auto] md:justify-self-end">
           <ActiveCycleBadge />
-          <SoundToggle />
-          {/* Language (2026-12-07): flag + code; it took the place of the "+ New idea"
-              button, which moved to the Ideas page header (like "+ New Planning"). */}
-          <LanguageMenu />
+          {/* UX review D-6: language and ambient sound share one "Preferences" button
+              (they used to be two buttons here). */}
+          <PreferencesMenu />
           <ThemeModeSwitch />
           {/* Login (1C): name, "Profile" and "Sign out". */}
           <UserMenu />

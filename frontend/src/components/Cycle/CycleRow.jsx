@@ -4,6 +4,7 @@ import CycleProgressRing from "./CycleProgressRing";
 import { cycleOwnerLabel, hiddenPlanningsLabel } from "./cycleOwner";
 import { Badge, StageGlyph } from "../ui";
 import { stageFromPlanningStatus } from "../../utils/stage";
+import { TERMINAL_PLANNING_STATUSES } from "../../utils/planningStatus";
 import { cycleStatusLabel, overdueLabel } from "../../utils/labels";
 import {
   CYCLE_OVERDUE_STYLE,
@@ -23,6 +24,7 @@ export default function CycleRow({ cycle, showOwner = false, "data-tour": dataTo
   const statusClass = CYCLE_STATUS_STYLES[cycle.status] || STATUS_FALLBACK_STYLE;
   const plannings = cycle.plannings ?? [];
   const count = plannings.length;
+  const unfinished = plannings.filter((p) => !TERMINAL_PLANNING_STATUSES.has(p.status)).length;
   const hidden = cycle.hidden_plannings || 0;
   const pct = Math.round(cycle.progress_percentage || 0);
   const ownerLabel = showOwner || cycle.can_edit === false ? cycleOwnerLabel(cycle) : null;
@@ -59,6 +61,10 @@ export default function CycleRow({ cycle, showOwner = false, "data-tour": dataTo
           <span>
             {t("cycles.row.plannings", { count })}
           </span>
+          {/* UX review (UX-46): an overdue cycle says what is left to close it. */}
+          {cycle.is_overdue && unfinished > 0 && (
+            <span className="text-status-red-fg">{t("cycles.row.unfinished", { count: unfinished })}</span>
+          )}
           {hidden > 0 && <span>{hiddenPlanningsLabel(hidden)}</span>}
           {ownerLabel && <span className="break-words">{ownerLabel}</span>}
         </p>

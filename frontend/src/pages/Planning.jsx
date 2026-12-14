@@ -7,13 +7,15 @@ import ErrorBanner from "../components/Default/ErrorBanner";
 import PlanningCard from "../components/Planning/PlanningCard";
 import PlanningFormPanel from "../components/Planning/PlanningFormPanel";
 import PlanningDetailPanel from "../components/Planning/PlanningDetailPanel";
+import SidePanel from "../components/Default/SidePanel";
 import IdeaFilterBar from "../components/Filters/IdeaFilterBar";
 import NotFoundMessage from "../components/Default/NotFoundMessage";
 import ScopeToggle from "../components/auth/ScopeToggle";
-import { Button, ButtonLink, Card } from "../components/ui";
+import { Button, ButtonLink, Card, StageGlyph } from "../components/ui";
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
 import { useGoBack } from "../hooks/useGoBack";
 import { usePageTitle } from "../hooks/usePageTitle";
+import HelpTip from "../components/onboarding/HelpTip";
 import { useToast } from "../context/ToastContext";
 import { matchesIdeaFilters } from "../utils/ideaFilters";
 
@@ -213,25 +215,30 @@ export default function Planning() {
   // UX review (UX-54): the back link always names where it goes (it still uses the history).
   const backLabel = t("planning.page.title");
 
-  if (detailId) {
-    if (!detailPlanning) {
-      return (
-        <div className="py-20 text-center text-ui-text-muted">
+  // UX review D-4 (approved by the user on 2026-12-14): the planning opens in a side panel over the
+  // list, which stays in place behind it (it used to replace the page). Its URL is still
+  // /planning/:id; closing goes back through the history.
+  const detailPanel = detailId ? (
+    <SidePanel onClose={goBack} labelledBy="planning-panel-title">
+      {detailPlanning ? (
+        <PlanningDetailPanel
+          key={detailPlanning.id}
+          variant="panel"
+          titleId="planning-panel-title"
+          planning={detailPlanning}
+          cycles={cycles}
+          backLabel={backLabel}
+          onClose={goBack}
+          onUpdated={handleUpdated}
+          onDeleted={handleDeleted}
+        />
+      ) : (
+        <p id="planning-panel-title" role="status" className="py-20 text-center text-ui-text-muted">
           {error || t("planning.page.loadingOne")}
-        </div>
-      );
-    }
-    return (
-      <PlanningDetailPanel
-        planning={detailPlanning}
-        cycles={cycles}
-        backLabel={backLabel}
-        onClose={goBack}
-        onUpdated={handleUpdated}
-        onDeleted={handleDeleted}
-      />
-    );
-  }
+        </p>
+      )}
+    </SidePanel>
+  ) : null;
 
   if (isCreate) {
     return (
@@ -250,9 +257,17 @@ export default function Planning() {
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <header className="min-w-0">
-          <h1 className="text-xl font-semibold text-ui-text-primary">{t("planning.page.title")}</h1>
+          {/* UX review (UX-43): what the stage on each card means (the funnel's help text). */}
+          <h1 className="flex items-center gap-2 text-xl font-semibold text-ui-text-primary">
+            {t("planning.page.title")}
+            <HelpTip label={t("dashboard.funnel.helpLabel")}>{t("dashboard.funnel.help")}</HelpTip>
+          </h1>
           <p className="num mt-1 text-sm text-ui-text-muted [overflow-wrap:anywhere]" aria-live="polite">
             {loading ? t("planning.page.loadingList") : loadError ? null : subtitle}
+            {/* UX review (UX-41, UX-44): with filters on, the subtitle also says how many are shown. */}
+            {!loading && !loadError && hasFilters && (
+              <> · {t("common.showingOf", { shown: filteredPlannings.length, total: plannings.length })}</>
+            )}
           </p>
         </header>
         {/* On narrow screens the selector (admin only) and the button drop to the next line. */}
@@ -264,61 +279,43 @@ export default function Planning() {
         </div>
       </div>
 
-      {cycleFilterId && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-ui-border bg-ui-surface-2 py-1 pl-3 pr-1 text-sm text-ui-text-secondary">
-            <span className="min-w-0 [overflow-wrap:anywhere]">
-              {t("planning.page.cycleFilter", { name: cycleFilter ? cycleFilter.name : `#${cycleFilterId}` })}
-            </span>
-            <button
-              type="button"
-              onClick={clearCycleFilter}
-              aria-label={t("planning.page.removeCycleFilter")}
-              className="rounded-full px-2 text-ui-text-muted hover:text-ui-text-primary"
-            >
-              ✕
-            </button>
-          </span>
-          {/* Without the cycle (deleted or failed to load), explains the empty list. */}
-          {!loading && !cycleFilter && (
-            <span className="text-sm text-ui-text-muted">
-              {t("planning.page.cycleNotLoaded")}
-            </span>
-          )}
-        </div>
+      {/* Without the cycle (deleted or failed to load), explains the empty list. */}
+      {cycleFilterId && !loading && !cycleFilter && (
+        <p className="mb-3 text-sm text-ui-text-muted">{t("planning.page.cycleNotLoaded")}</p>
       )}
 
-      <div role="group" aria-label={t("planning.page.stageFilter")} className={`mb-3 flex-wrap gap-2 ${loadError ? "hidden" : "flex"}`} data-tour="planning-stages">
-        {STAGE_FILTERS.map((f) => {
-          const active = activeTab === f.value;
-          return (
-            <button
-              key={f.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setActiveTab(f.value)}
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors ${
-                active
-                  ? "border-accent-600 bg-ui-surface-2 font-medium text-ui-accent-strong"
-                  : "border-ui-border text-ui-text-secondary hover:text-ui-text-primary"
-              }`}
-            >
-              {f.value === "All" ? t("planning.page.stageAll") : stageLabel(f.value)}
-              <span className="num text-xs text-ui-text-muted">{stageCounts[f.value]}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* UX review (UX-45): after a failed load the filters (and their zero counts) are hidden. */}
-      <div hidden={Boolean(loadError)}>
+      {/* UX review (UX-23): the same filter bar as Ideas: stage tabs with their glyphs, and the
+          cycle filter as one more chip with the same ✕. UX-45: hidden after a failed load.
+          data-tour stays on the wrapper (tour step "Filter by stage"). */}
+      <div hidden={Boolean(loadError)} data-tour="planning-stages">
       <IdeaFilterBar
+        tabs={{
+          items: STAGE_FILTERS.map((f) => ({
+            value: f.value,
+            label: f.value === "All" ? t("planning.page.stageAll") : stageLabel(f.value),
+            count: stageCounts[f.value],
+            icon: f.value === "All" ? undefined : <StageGlyph stage={f.value} />,
+          })),
+          active: activeTab,
+          onChange: setActiveTab,
+        }}
         categories={categories}
         owners={owners}
         filters={filters}
         onChange={updateFilter}
         onClear={clearAllFilters}
         activeCount={activeCount + (activeTab !== "All" ? 1 : 0)}
+        extraChips={
+          cycleFilterId
+            ? [
+                {
+                  key: "cycle",
+                  label: t("planning.page.cycleFilter", { name: cycleFilter ? cycleFilter.name : `#${cycleFilterId}` }),
+                  onRemove: clearCycleFilter,
+                },
+              ]
+            : []
+        }
       />
       </div>
 
@@ -356,6 +353,7 @@ export default function Planning() {
         </div>
       )}
       </div>
+      {detailPanel}
     </div>
   );
 }

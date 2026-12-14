@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button, ButtonLink, InactiveTag, Input, Label, Select, StageChip, StageMeter, Textarea } from "../ui";
 import { ideasApi } from "../../services/ideas";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
-import { formatShortDate, toLocalDate } from "../../utils/dateFormat";
+import { formatMediumDate, formatShortDate, toLocalDate } from "../../utils/dateFormat";
 import { useAuth } from "../../context/AuthContext";
 import ConfirmDialog from "../Default/ConfirmDialog";
 
@@ -38,6 +38,13 @@ function Timeline({ idea, planning, stage }) {
       date: planning?.due_date,
     },
   ];
+  // UX review (UX-53): "Production started Jul 10" under "Idea created Nov 28" reads wrong without
+  // the year; show it when the dates are out of order or not in this year.
+  const dated = steps.filter((s) => s.date).map((s) => String(s.date).slice(0, 10));
+  const showYear =
+    dated.some((d, i) => i > 0 && d < dated[i - 1]) ||
+    dated.some((d) => d.slice(0, 4) !== String(today.getFullYear()));
+  const fmt = showYear ? formatMediumDate : formatShortDate;
   return (
     <ol className="space-y-2.5">
       {steps.map((s) => {
@@ -53,7 +60,7 @@ function Timeline({ idea, planning, stage }) {
               {s.label}
               {!d && <span className="ml-1 text-xs text-ui-text-muted">{t("ideas.timeline.notSet")}</span>}
             </span>
-            <span className="num text-xs text-ui-text-muted">{d ? formatShortDate(s.date) : "—"}</span>
+            <span className="num text-xs text-ui-text-muted">{d ? fmt(s.date) : "—"}</span>
           </li>
         );
       })}
@@ -286,7 +293,7 @@ export default function IdeaDetail({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <StageChip stage={stage} status={planning?.status} />
+          <StageChip stage={stage} />
           <StageMeter stage={stage} />
           {!idea.is_active && <InactiveTag />}
         </div>

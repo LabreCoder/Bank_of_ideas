@@ -493,3 +493,104 @@ Removed because they were no longer used: the checklist-item confirmation texts,
 - **Phase 2:** waits on decisions D-1 to D-6 and D-9.
 - **Phase 3:** optional.
 - **Phase 4:** the real first-click test with people, using the 13 tasks.
+
+## Phase 2: vocabulary and consistency (2026-12-14)
+
+Phase 1 was committed first (`5c5784b`) at the user's request. Then the user accepted the recommendations for D-1 to D-4, D-6 and D-9. D-5, the global "+ New", stays with Phase 3. Same branch, `ux/review`. No migration, no backend change in this phase. Done in three blocks.
+
+### Block A: vocabulary, cards, cycles, small fixes
+
+| Finding | Change |
+|---|---|
+| UX-01, D-1 | An idea that stopped is **archived**: "Archive" / "Restore", "Show archived", "Idea archived" / "Idea restored", the tag on its card "Archived". The stage of a cancelled planning is now "Cancelled" (it was "Archived"); its data key stays `archived`. The same in pt-BR ("Arquivar", "Restaurar", "Mostrar arquivadas", "Cancelada"), in the funnel help, the cycle rules and the tours. |
+| UX-02, D-2 | Cards, lists, the idea drawer, the day dialog and the Dashboard table show **only the stage**. The planning status ("In Development"…) stays on the planning itself. |
+| UX-43 | A "(?)" next to the Ideas and Planning titles explains the stages, using the funnel's text, now longer: it adds "Cancelled", says the stage follows the planning status, and says where archived ideas are. |
+| UX-24 | Cycles: the section "On Course" is now **"Active"** ("Ativos"). It no longer shows empty when a status tab filters it out. A "(?)" next to the title explains the cycle statuses and "Overdue". |
+| UX-46 (rest) | An overdue cycle's row says "**N plannings unfinished**". Offering to close the cycle, and what to do with the unfinished plannings, is the rollover of Phase 3. |
+| UX-23 | Planning uses the **same filter bar as Ideas**: stage tabs with their glyphs, and the cycle filter as one more chip with the same ✕ (`extraChips` in `IdeaFilterBar`). The tour target `planning-stages` moved to the bar's wrapper. |
+| UX-42 | "All your ideas are archived…" comes with a "Show archived" button. |
+| UX-22 | The Dashboard subtitle says "Only mine" when an admin left it on. The cycle filter is remembered like the scope, and a cycle that no longer exists falls back to "All cycles". |
+| UX-36 | The idea card is a link to `/ideas/:id`, no longer a `<button>` holding a heading. |
+| UX-26 | Closing the idea drawer goes back through the history: after "View idea", back to the planning. |
+| UX-34 | Empty days in the week view are disabled; the day dialog is always "Day details". |
+| UX-41, UX-44 | With filters on, the Ideas and Planning subtitles add "showing N of M", counted on the same base as the summary. |
+| UX-53 | The idea timeline shows the year when its dates are out of order or not in this year. |
+
+### Block B: top bar and Settings
+
+| Finding | Change |
+|---|---|
+| UX-32, D-6 | **"Preferences"** in the top bar (`components/PreferencesMenu.jsx`, new) holds the language and the ambient sound, which used to be two buttons; the top bar went from five controls to four. The panel offers "None", Play/Pause and the volume. The button is ringed in the accent color while a sound plays. A language that can't be saved to the account still shows the notice (UX-13). |
+| UX-12 | The Settings **"Sound" tab is gone**. There is now one sound control. `SoundToggle.jsx`, `LanguageMenu.jsx` and `SoundPanel.jsx` were removed. |
+| UX-14 | Settings → Appearance has **Light / Dark / Same as this device** (new "system" preference in `ThemeContext`, which follows the operating system). The top-bar switch still picks light or dark directly. |
+| Settings split | The tabs come in two groups, **"Personal"** (Profile, Appearance, Tours) and **"Workspace"** (Categories, People). The subtitle says so. On phones the groups wrap. |
+| UX-51, D-9 | **"People"** (admins) joins Users and Owners in one tab: the accounts first, then the owners. `?tab=users` and `?tab=owners` still open it, so links and tour steps keep working. The account menu's "Users" is now "People". |
+| UX-27 | The Settings tabs follow the WAI-ARIA pattern: `aria-controls`, a `tabpanel`, the arrow keys and Home / End move between the tabs (across both groups), and only the open tab is in the Tab order. |
+| UX-20 | User rows: "Edit" and the action the account's state calls for (Unlock, Reactivate, Create new invitation link) stay visible. The rest is in a **"More"** menu (`components/ui/MoreMenu.jsx`, new), with Deactivate, Delete and Anonymize in red. "Delete" stays disabled, with the reason, for an account with data. |
+| UX-33, UX-30 (part) | The account menu's tour list shows each tour's status and the same action word as Settings ("Resume", "Start over", "Start"). A tour closed midway resumes there; it used to restart. It also says whether "Learn by doing" is on. Its disclosure arrow is now the same chevron as the other menus. |
+
+### Block C: autosave and the planning side panel
+
+| Finding | Change |
+|---|---|
+| UX-04, D-3 | **The planning saves itself**: the status when it changes, the dates when one is picked (and the end is not before the start), the details when the field is left. The "Save" button and "Unsaved changes" are gone. The Plan panel's header now says "Saving…" / "Saved" / "Not saved", as the idea drawer does, and a failed save offers "Try again". Typing a checklist item no longer marks the plan as unsaved. |
+| D-3 | **The cycle saves itself** too: name and description when the field is left, dates and owner when they change. A date conflict still shows its explanation, the line says "Not saved", and "Try again" sends the values again. |
+| UX-10, D-4 | **The planning opens in a side panel over the list** (`components/Default/SidePanel.jsx`, new), as the idea already did; the list stays behind it. The URL is still `/planning/:id`. Esc and a click on the backdrop close it through the history, and the leave warning still applies. In the panel the planning has a "Close" button and an `<h2>` instead of the breadcrumb. The cycle stays a page (it is a work screen). |
+
+**Texts** (en and pt-BR):
+- the archived / cancelled words;
+- "Active" and the cycle-status help, "N plannings unfinished";
+- "showing N of M";
+- Preferences, the theme modes, People, the two groups and the new Settings subtitle;
+- "More" and "More actions — name", the menu's "on" / "off";
+- the tour texts that named "On Course", "Sound", "Show inactive", "deactivate" and "Archived"; the tour pages "Settings · Users / Owners" became "Settings · People".
+
+Removed because no longer used:
+- the sound and language button labels;
+- the Settings sound texts and the "Sound" tab name;
+- "Week day details" / "Month day details";
+- the planning page's "Unsaved changes" / "Changes saved successfully!";
+- the cycle page's "Unsaved changes";
+- the old Planning stage-filter labels.
+
+**Tools updated:**
+- `audit.js` and `text-snapshot.js`: the People tab instead of Sound and Owners.
+- `extras.js`: it opens Preferences instead of the sound button.
+- `ux-check.js`: the session dialog is picked by name now that the planning panel is a dialog too, and the toast is read from its region; it also checks Preferences and the theme modes.
+
+### Deviations from the plan
+
+- **Not done in this phase**, listed for later:
+  - UX-56, phone filters folded into one button;
+  - UX-35, Dashboard tiles and funnel as links;
+  - UX-37, grouping ruler pins;
+  - UX-30, one close button style for every dialog, and "✓" with a single meaning. Only the chevron was done.
+- **Closing an overdue cycle** (the offer in UX-46) is left to the Phase 3 rollover, which decides what happens to unfinished plannings.
+- **A mistake of mine, fixed before verification.** The first full check found the new Settings tab bar 29 px wider than a 320 px screen. The groups could not wrap, while the bar itself is meant to wrap on phones. They now wrap, and the audit of every Settings screen is clean.
+
+### Verification
+
+- **Frontend** `npm test`: 39 of 39 (the tour labels test caught the "On Course" tour text, then passed). Build OK. **Backend** untouched in this phase (last run: 220 passed).
+- **`ux-check.js`**, all as expected:
+  - Preferences shows "LANGUAGE English ✓ Português (Brasil) · AMBIENT SOUND Play · None Piano Soft · Volume", and the Settings tabs are Profile, Appearance, Tours, Categories, People;
+  - Appearance offers Light / Dark / Same as this device;
+  - Planning has the tabs "All, Shaping, In progress, Shipped, Cancelled" and "Show archived";
+  - the idea drawer offers "Archive", and archiving shows "Idea archived · Undo";
+  - the planning panel has no "Save" button, and typing a checklist item marks nothing unsaved;
+  - the delete confirmations, the checklist "Undo", the session dialog (Esc keeps the page), the Settings leave warning, the dates, the required marks, "Try again" and the password checks are as in Phase 1.
+- **`text-snapshot.js`** against the state before Phase 2 (772 differences in English): every one is planned. Most come from the pages whose set changed (Sound tab out, People in, the list now behind the planning panel). The rest: the top-bar buttons, the stage-only cards, the archived / cancelled words, the help buttons, the user-row actions.
+- **`tour-walk.js`**: 250 checks, 0 failed, in en and pt-BR.
+- **Responsive audit**:
+  - the first run found the Settings overflow above (21 runs at 320 px) and 3 runs that still clicked the removed Owners tab;
+  - after the fix, the 7 Settings pages show 0 overflow in 84 runs, and the other pages had none in the first run;
+  - extras: 12 groups, 0 issues.
+- **Real data** (app browser, signed in, read only):
+  - Settings shows "Personal: Profile, Appearance, Tours" and "Workspace: Categories, People";
+  - Cycles shows the "Active" section and "1 planning unfinished" on Ciclo 1;
+  - the planning opens in the side panel over the list, with "Close" and no "Save".
+
+### Left for the next phases
+
+- **Phase 3:** optional, one decision per item. That includes D-5, the global "+ New", and the cycle rollover.
+- **Phase 4:** the real first-click test with people.
+- **Leftovers of Phase 2:** UX-30 (part), UX-35, UX-37, UX-56.

@@ -3,8 +3,8 @@
 export default {
   page: {
     title: "Configurações",
-    subtitleAdmin: "Seu perfil, usuários, categorias, responsáveis, a aparência e o som do app, e os tours.",
-    subtitleMember: "Seu perfil, categorias, a aparência e o som do app, e os tours.",
+    subtitleAdmin: "Pessoal: seu perfil, a aparência do app e os tours. Compartilhado: categorias e pessoas, para todos.",
+    subtitleMember: "Pessoal: seu perfil, a aparência do app e os tours. Compartilhado: as categorias, para todos.",
     tabsLabel: "Seções de configurações",
   },
   tabs: {
@@ -13,8 +13,12 @@ export default {
     owners: "Responsáveis",
     users: "Usuários",
     appearance: "Aparência",
-    sound: "Som",
     tours: "Tours",
+    people: "Pessoas",
+  },
+  groups: {
+    personal: "Pessoal",
+    workspace: "Compartilhado",
   },
   fields: {
     name: "Nome",
@@ -99,7 +103,7 @@ export default {
     nameLabel: "Nome do responsável",
     add: "+ Adicionar responsável",
     linkedNote:
-      "Responsáveis vinculados a uma conta não podem ser excluídos aqui. Exclua essa conta primeiro em Usuários ou renomeie o responsável.",
+      "Responsáveis vinculados a uma conta não podem ser excluídos aqui. Exclua essa conta primeiro (na lista acima) ou renomeie o responsável.",
     loading: "Carregando responsáveis…",
     empty: "Nenhum responsável ainda.",
     linkedTo: "Vinculado a {{account}}",
@@ -151,6 +155,7 @@ export default {
     editSelfNote:
       "Altere seu próprio e-mail em Perfil, com sua senha atual. Para alterar sua própria função, peça a outro administrador.",
     actionFor: "{{action}} — {{name}}",
+    moreFor: "Mais ações — {{name}}",
     hasDataDelete: "Esta conta tem ideias ou ciclos, então não pode ser excluída. Desative ou anonimize.",
     actions: {
       reset: "Criar link de redefinição",
@@ -232,7 +237,9 @@ export default {
   },
   appearance: {
     subtitle: "cor de destaque e tamanho do texto",
-    modeHint: "Modo claro e escuro: use o botão de sol/lua na barra superior.",
+    modeTitle: "Claro ou escuro",
+    modeHint: "O interruptor de sol/lua na barra superior também muda isso.",
+    modes: { light: "Claro", dark: "Escuro", system: "Igual a este dispositivo" },
     accentTitle: "Cor de destaque",
     accentHint: "Usada em todo o app.",
     textSizeTitle: "Tamanho do texto",
@@ -240,12 +247,7 @@ export default {
     previewTitle: "Prévia da escala de etapas",
     previewHint: "Como a cor de destaque aparece nas etapas das ideias.",
   },
-  sound: {
-    title: "Som ambiente",
-    subtitle: "som de fundo enquanto você trabalha",
-    play: "Tocar",
-    pause: "Pausar",
-  },
+
   tours: {
     subtitle: "tours guiados curtos pelo app",
     intro:

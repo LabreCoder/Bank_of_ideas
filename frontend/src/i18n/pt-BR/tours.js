@@ -81,12 +81,12 @@ export default {
     "I-02": {
       title: "Encontre uma ideia",
       page: "Ideias",
-      text: "Filtre por etapa, busque pelo nome ou restrinja por categoria e responsável. **Mostrar inativas** traz de volta as ideias que você desativou.",
+      text: "Filtre por etapa, busque pelo nome ou restrinja por categoria e responsável. **Mostrar arquivadas** traz de volta as ideias que você arquivou.",
     },
     "I-03": {
       title: "Abra uma ideia",
       page: "Ideias",
-      text: "Clique em um card para ver a ideia. De lá você a edita, cria o planejamento dela ou a desativa. Ideias são desativadas, nunca excluídas, então nada se perde.",
+      text: "Clique em um card para ver a ideia. De lá você a edita, cria o planejamento dela ou a arquiva. Ideias são arquivadas, nunca excluídas, então nada se perde.",
     },
     "I-04": {
       title: "Registre uma nova ideia",
@@ -109,7 +109,7 @@ export default {
       title: "Salve",
       page: "Nova ideia",
       text: "**Salvar** adiciona a ideia à lista como **Rascunho**. Depois vem o planejamento dela, no tour de Planejamento.",
-      doText: "**Sua vez:** pressione **Salvar**. A ideia é real: você pode editá-la ou desativá-la depois.",
+      doText: "**Sua vez:** pressione **Salvar**. A ideia é real: você pode editá-la ou arquivá-la depois.",
     },
     // Planejamento
     "L-01": {
@@ -120,7 +120,7 @@ export default {
     "L-02": {
       title: "Filtre por etapa",
       page: "Planejamento",
-      text: "**Em formação**: ainda não começou. **Em andamento**: em produção. **Entregue**: concluído. **Arquivada**: cancelado. Os números mostram quantos há em cada uma.",
+      text: "**Em formação**: ainda não começou. **Em andamento**: em produção. **Entregue**: concluído. **Cancelada**: não vai mais acontecer. Os números mostram quantos há em cada uma.",
     },
     "L-03": {
       title: "Abra um planejamento",
@@ -164,7 +164,7 @@ export default {
     "C-02": {
       title: "Seus ciclos",
       page: "Ciclos",
-      text: "**Em curso** lista os ciclos em andamento; **Anteriores**, os concluídos. **Atrasado** quer dizer que a data de término passou antes de o ciclo ser concluído.",
+      text: "**Ativos** lista os ciclos ainda não concluídos; **Anteriores**, os concluídos. **Atrasado** quer dizer que a data de término passou antes de o ciclo ser concluído.",
     },
     "C-03": {
       title: "Encontre um ciclo",
@@ -246,16 +246,16 @@ export default {
     "S-04": {
       title: "Deixe do seu jeito",
       page: "Configurações · Aparência",
-      text: "Escolha uma cor de destaque e um tamanho de texto; **Som** tem o som ambiente. Claro ou escuro é o botão de sol/lua no topo. Salvo só neste dispositivo.",
+      text: "Escolha claro ou escuro, uma cor de destaque e um tamanho de texto. Idioma e som ambiente ficam em **Preferências**, no topo. Salvo só neste dispositivo.",
     },
     "S-05": {
       title: "Convide pessoas",
-      page: "Configurações · Usuários",
+      page: "Configurações · Pessoas",
       text: "As contas são criadas por convite. Convide alguém e você recebe um link para enviar; ele aparece só uma vez e expira em alguns dias.",
     },
     "S-06": {
       title: "Responsáveis e contas",
-      page: "Configurações · Responsáveis",
+      page: "Configurações · Pessoas",
       text: "Responsáveis são as pessoas a quem as ideias pertencem. Toda conta é um responsável, e pessoas sem conta também podem ter ideias. **Convidar como usuário** dá uma conta a um responsável.",
     },
     "S-07": {

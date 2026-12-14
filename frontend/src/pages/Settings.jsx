@@ -7,9 +7,9 @@ import CategoriesPanel from "../components/Settings/CategoriesPanel";
 import ThemePanel from "../components/Settings/ThemePanel";
 import OwnersPanel from "../components/Settings/OwnersPanel";
 import UsersPanel from "../components/Settings/UsersPanel";
-import SoundPanel from "../components/Settings/SoundPanel";
+
 import ToursPanel from "../components/Settings/ToursPanel";
-import { DEFAULT_SETTINGS_TAB, SETTINGS_TABS } from "../router/settingsTabs";
+import { DEFAULT_SETTINGS_TAB, SETTINGS_GROUPS, SETTINGS_TABS, SETTINGS_TAB_ALIASES } from "../router/settingsTabs";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { useUnsavedChangesGuard } from "../hooks/useUnsavedChangesGuard";
 import ConfirmDialog from "../components/Default/ConfirmDialog";
@@ -25,10 +25,11 @@ export default function Settings() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tabs = TABS.filter((tab) => isAdmin || !tab.adminOnly);
-  const requested = searchParams.get("tab");
+  const requestedRaw = searchParams.get("tab");
+  const requested = SETTINGS_TAB_ALIASES[requestedRaw] ?? requestedRaw;
   const activeTab = tabs.some((tab) => tab.id === requested) ? requested : DEFAULT_TAB;
-  // Owners → "Invite as user": opens Users with the owner already chosen in the invite.
-  const inviteOwnerId = activeTab === "users" ? Number(searchParams.get("invite")) || null : null;
+  // Owners → "Invite as user": the invite form (above, in People) opens with the owner chosen.
+  const inviteOwnerId = activeTab === "people" ? Number(searchParams.get("invite")) || null : null;
 
   // UX review (UX-18): each panel reports text typed and not saved. Leaving Settings asks
   // (route guard), and so does switching tabs, which used to drop the panel and what was typed.
@@ -37,11 +38,25 @@ export default function Settings() {
     (id) => (dirty) => setDirtyPanels((prev) => (Boolean(prev[id]) === dirty ? prev : { ...prev, [id]: dirty })),
     []
   );
-  const activeDirty = Boolean(dirtyPanels[activeTab]);
+  const activeDirty =
+    activeTab === "people" ? Boolean(dirtyPanels.users || dirtyPanels.owners) : Boolean(dirtyPanels[activeTab]);
   const { leaveDialog } = useUnsavedChangesGuard(activeDirty);
   const [pendingTab, setPendingTab] = useState(null);
 
   const goToTab = (id, extra = {}) => setSearchParams({ tab: id, ...extra }, { replace: true });
+  // Arrow keys move between the tabs (both groups, in order); Home / End go to the first / last.
+  const onTabKeyDown = (e) => {
+    const keys = { ArrowRight: 1, ArrowLeft: -1, Home: "first", End: "last" };
+    if (!(e.key in keys)) return;
+    e.preventDefault();
+    const order = SETTINGS_GROUPS.flatMap((g) => tabs.filter((tab) => tab.group === g.id));
+    const index = order.findIndex((tab) => tab.id === activeTab);
+    const step = keys[e.key];
+    const next =
+      step === "first" ? order[0] : step === "last" ? order[order.length - 1] : order[(index + step + order.length) % order.length];
+    openTab(next.id);
+    document.getElementById(`settings-tab-${next.id}`)?.focus();
+  };
   const openTab = (id, extra = {}) => {
     if (activeDirty && id !== activeTab) {
       setPendingTab({ id, extra });
@@ -59,43 +74,64 @@ export default function Settings() {
         </p>
       </div>
 
-      <div role="tablist" aria-label={t("settings.page.tabsLabel")} className="tablist-scroll flex gap-2 mb-4" data-tour="settings-tabs">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            onClick={() => openTab(tab.id)}
-            className={`shrink-0 whitespace-nowrap text-sm font-medium px-4 py-2 border-b-2 transition-colors ${
-              activeTab === tab.id
-                ? "border-accent-600 text-ui-accent-strong"
-                : "border-transparent text-ui-text-muted hover:text-ui-text-primary"
-            }`}
-          >
-            {t(tab.labelKey)}
-          </button>
-        ))}
+      {/* UX review: tabs in two groups, "Personal" and "Workspace" (Phase 2). UX-27: the WAI-ARIA
+          tabs pattern (aria-controls, tabpanel, arrow keys move between tabs). */}
+      <div className="tablist-scroll mb-4 flex items-end gap-6" data-tour="settings-tabs">
+        {SETTINGS_GROUPS.map((group) => {
+          const groupTabs = tabs.filter((tab) => tab.group === group.id);
+          if (groupTabs.length === 0) return null;
+          return (
+            // On phones the tab bar wraps (index.css, .tablist-scroll): the groups wrap too.
+            <div key={group.id} className="flex min-w-0 flex-wrap items-end gap-1">
+              <span aria-hidden="true" className="shrink-0 pb-2.5 pr-1 text-[11px] font-semibold uppercase tracking-wide text-ui-text-muted">
+                {t(group.labelKey)}
+              </span>
+              <div role="tablist" aria-label={t(group.labelKey)} className="flex flex-wrap items-end gap-1" onKeyDown={onTabKeyDown}>
+                {groupTabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    id={`settings-tab-${tab.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
+                    aria-controls="settings-tabpanel"
+                    tabIndex={activeTab === tab.id ? 0 : -1}
+                    onClick={() => openTab(tab.id)}
+                    className={`shrink-0 whitespace-nowrap text-sm font-medium px-4 py-2 border-b-2 transition-colors ${
+                      activeTab === tab.id
+                        ? "border-accent-600 text-ui-accent-strong"
+                        : "border-transparent text-ui-text-muted hover:text-ui-text-primary"
+                    }`}
+                  >
+                    {t(tab.labelKey)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      {activeTab === "profile" && <ProfilePanel onDirtyChange={reportDirty("profile")} />}
-      {activeTab === "categories" && <CategoriesPanel onDirtyChange={reportDirty("categories")} />}
-      {activeTab === "owners" && (
-        <OwnersPanel
-          onDirtyChange={reportDirty("owners")}
-          onInvite={(owner) => openTab("users", { invite: String(owner.id) })}
-        />
-      )}
-      {activeTab === "users" && (
-        <UsersPanel
-          onDirtyChange={reportDirty("users")}
-          inviteOwnerId={inviteOwnerId}
-          onInviteOpened={() => goToTab("users")}
-        />
-      )}
-      {activeTab === "appearance" && <ThemePanel />}
-      {activeTab === "sound" && <SoundPanel />}
-      {activeTab === "tours" && <ToursPanel />}
+      <div id="settings-tabpanel" role="tabpanel" aria-labelledby={`settings-tab-${activeTab}`}>
+        {activeTab === "profile" && <ProfilePanel onDirtyChange={reportDirty("profile")} />}
+        {activeTab === "categories" && <CategoriesPanel onDirtyChange={reportDirty("categories")} />}
+        {/* D-9: one "People" tab: the accounts first, then the owners (people who own ideas). */}
+        {activeTab === "people" && (
+          <div className="grid gap-6">
+            <UsersPanel
+              onDirtyChange={reportDirty("users")}
+              inviteOwnerId={inviteOwnerId}
+              onInviteOpened={() => goToTab("people")}
+            />
+            <OwnersPanel
+              onDirtyChange={reportDirty("owners")}
+              onInvite={(owner) => openTab("people", { invite: String(owner.id) })}
+            />
+          </div>
+        )}
+        {activeTab === "appearance" && <ThemePanel />}
+        {activeTab === "tours" && <ToursPanel />}
+      </div>
 
       <ConfirmDialog
         open={Boolean(pendingTab) || leaveDialog.open}

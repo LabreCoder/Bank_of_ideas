@@ -33,7 +33,7 @@ export default function CalendarDayView({ dayDate, plannings, onOpenPlanning }) 
                   <span className="min-w-0 truncate text-sm font-medium text-ui-text-primary">
                     {planning.idea?.name || t("dashboard.calendar.untitled")}
                   </span>
-                  <StageChip stage={stage} status={planning.status} className="shrink-0" />
+                  <StageChip stage={stage} className="shrink-0" />
                 </div>
 
                 <div className="mb-2">

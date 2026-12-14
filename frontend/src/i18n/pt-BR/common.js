@@ -17,6 +17,7 @@ export default {
     confirm: "Confirmar",
     leave: "Sair",
     stay: "Ficar",
+    more: "Mais",
   },
   states: {
     loading: "Carregando…",
@@ -24,6 +25,7 @@ export default {
     notSaved: "Não salvo",
     never: "Nunca",
   },
+  showingOf: "mostrando {{shown}} de {{total}}",
   dates: {
     noDueDate: "Sem prazo",
   },

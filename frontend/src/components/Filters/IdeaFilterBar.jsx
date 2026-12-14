@@ -16,6 +16,8 @@ export default function IdeaFilterBar({
   onClear,
   activeCount,
   searchPlaceholder,
+  // Chips the page adds (e.g. Planning's cycle filter, UX review UX-23), shown with the others.
+  extraChips = [],
 }) {
   const { t } = useTranslation();
   const categoryOptions = [
@@ -44,6 +46,8 @@ export default function IdeaFilterBar({
       onRemove: () => onChange("ownerId", ""),
     });
   }
+
+  chips.push(...extraChips);
 
   return (
     <FilterBar

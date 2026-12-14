@@ -73,7 +73,7 @@ export default function ProjectsTable({ rows, colorMap, onOpenPlanning }) {
                       {overdue && ` · ${t("dashboard.projects.late")}`}
                     </span>
 
-                    <StageChip stage={stageFromPlanningStatus(row.planning.status)} status={row.planning.status} />
+                    <StageChip stage={stageFromPlanningStatus(row.planning.status)} />
                   </button>
                 </li>
               );
