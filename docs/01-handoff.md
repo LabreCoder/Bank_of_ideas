@@ -89,6 +89,7 @@ This section summarises the plan so the next session can carry on without readin
     - Checklist items keep the "Undo" they already have.
   - **Calendar drag-and-drop.** In the full calendar (month and week), a planning can be dragged to another day to change its due date. A **"No date"** tray next to it lists the open plannings without a due date, ready to drop on a day. A refused change (end before start, a cycle conflict) shows an error toast and the planning goes back. The keyboard way stays the date field in the planning panel.
   - **Phase 2 leftovers:** filters folded into one "Filters" button on phones (UX-56), Dashboard tiles and funnel stages as links (UX-35), ruler pins grouped (UX-37), one close-button style and "✓" with a single meaning (UX-30).
+- **After Phase 3 (committed):** Settings uses a side menu with coloured icons, chosen by the user on 2026-12-14 (the Personal / Workspace group titles looked like tabs). Details at the end of Part 3 of the review document. Checks from now on: only what changed, lightly; a full run only when the user asks.
 - **Phase 4 — validation.**
   - The real first-click test with 5 to 8 people, using the 13 tasks in Part 1 §5.2; the target is at least 80 % correct first clicks per task.
   - SUS before Phase 1 and after Phase 2.

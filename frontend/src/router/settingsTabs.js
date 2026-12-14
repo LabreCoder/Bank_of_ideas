@@ -5,14 +5,10 @@
 //
 // UX review, Phase 2 (docs/ux-review/01-analysis-plan-and-execution.md), decisions approved by the
 // user on 2026-12-14:
-// - group: "personal" (your own settings) or "workspace" (shared by everyone, mostly admins);
+// - group: "personal" (your own settings) or "workspace" (shared by everyone); since 2026-12-14
+//   the side menu shows no group titles, the workspace panels say "Shared with everyone" instead;
 // - D-9: "Owners" and "Users" became one admin tab, "People" (accounts and owners together);
 // - D-6: the "Sound" tab is gone; language and ambient sound live in the top bar's "Preferences".
-export const SETTINGS_GROUPS = [
-  { id: "personal", labelKey: "settings.groups.personal" },
-  { id: "workspace", labelKey: "settings.groups.workspace" },
-];
-
 export const SETTINGS_TABS = [
   { id: "profile", labelKey: "settings.tabs.profile", group: "personal" },
   { id: "appearance", labelKey: "settings.tabs.appearance", group: "personal" },

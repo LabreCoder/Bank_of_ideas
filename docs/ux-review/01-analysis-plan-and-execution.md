@@ -642,3 +642,19 @@ The user chose four items on 2026-12-14 (global "+ New" with keys, closing an ov
 - Responsive audit: 300 runs (25 pages × 12 widths and modes, the Trash page included), 0 overflow; extras: 12 groups, 0 issues.
 - Real data (app browser, signed in, read only): the overdue Ciclo 1 shows the banner and the "Close cycle" dialog (with "There is no other open cycle to move them to"), closed with Esc without changes; Settings → Trash is empty; the funnel and category links point to the filtered Ideas list, and `/ideas?stage=progress` shows the one planning in progress.
 - A slip in my first `ux-check` run: the drag check matched the same day in the three Dashboard calendars; scoped to the month calendar and re-run.
+
+## After Phase 3: Settings side menu (2026-12-14)
+
+**Why.** Checking the app in their own browser, the user tried to click "PERSONAL" and "WORKSPACE" in Settings: the group titles added in Phase 2 sat on the tab line with the same weight as the tabs, so they looked like tabs that did nothing. The page subtitle repeated the grouping.
+
+**Chosen by the user** from a canvas of options (A to F, then four side-menu variants, then three icon colour treatments): a **side menu with coloured icons** ("D3", colour "option 2"), without the Personal / Workspace titles and without the page subtitle.
+
+**What changed.**
+- `pages/Settings.jsx`: the tab bar became a side menu (from tablet width up; on phones it sits on top and wraps). Order: Profile, Appearance, Tours, Trash, Categories, People (People for admins only). Still the WAI-ARIA tabs pattern; arrow keys up / down and left / right, Home / End.
+- `components/Settings/SettingsNavIcon.jsx` (new): one icon per item; colours in `index.css` (`.settings-icon-*`, outside `@layer` because the class names are built at run time), darker shades in light mode for contrast.
+- Categories and People show "Shared with everyone in the workspace." above their panel, in place of the group titles.
+- Texts: `settings.page.subtitleAdmin` / `subtitleMember` and `settings.groups.*` removed, `settings.page.sharedNote` added (en and pt-BR); `SETTINGS_GROUPS` removed (the `group` field stays, used for the shared note).
+
+**Verification.** `npm test` 39, build OK; `ux-check` (Settings tabs, unsaved-text guard when switching, trash) as expected; `text-snapshot` against Phase 3: only the removed titles and subtitle, the menu label and the shared note; `tour-walk` 250/0 in both languages; responsive audit 300 runs, 0 overflow, extras 0 issues; the light-mode capture checked; real data (app browser): dark mode at desktop width and the phone layout, no sideways scroll.
+- A slip: the first build showed grey icons, because Tailwind dropped the colour classes that were inside `@layer components`. Moved outside the layer and checked again.
+- From now on, at the user's request (2026-12-14), checks cover only what changed, lightly; a full run only when asked.

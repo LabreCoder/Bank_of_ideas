@@ -10,7 +10,8 @@ import UsersPanel from "../components/Settings/UsersPanel";
 
 import ToursPanel from "../components/Settings/ToursPanel";
 import TrashPanel from "../components/Settings/TrashPanel";
-import { DEFAULT_SETTINGS_TAB, SETTINGS_GROUPS, SETTINGS_TABS, SETTINGS_TAB_ALIASES } from "../router/settingsTabs";
+import SettingsNavIcon from "../components/Settings/SettingsNavIcon";
+import { DEFAULT_SETTINGS_TAB, SETTINGS_TABS, SETTINGS_TAB_ALIASES } from "../router/settingsTabs";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { useUnsavedChangesGuard } from "../hooks/useUnsavedChangesGuard";
 import ConfirmDialog from "../components/Default/ConfirmDialog";
@@ -45,12 +46,13 @@ export default function Settings() {
   const [pendingTab, setPendingTab] = useState(null);
 
   const goToTab = (id, extra = {}) => setSearchParams({ tab: id, ...extra }, { replace: true });
-  // Arrow keys move between the tabs (both groups, in order); Home / End go to the first / last.
+  // Arrow keys move between the items (up / down in the side menu, left / right when it sits on
+  // top on phones); Home / End go to the first / last.
   const onTabKeyDown = (e) => {
-    const keys = { ArrowRight: 1, ArrowLeft: -1, Home: "first", End: "last" };
+    const keys = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: "first", End: "last" };
     if (!(e.key in keys)) return;
     e.preventDefault();
-    const order = SETTINGS_GROUPS.flatMap((g) => tabs.filter((tab) => tab.group === g.id));
+    const order = tabs;
     const index = order.findIndex((tab) => tab.id === activeTab);
     const step = keys[e.key];
     const next =
@@ -66,54 +68,53 @@ export default function Settings() {
     goToTab(id, extra);
   };
 
+  const activeGroup = tabs.find((tab) => tab.id === activeTab)?.group;
+
   return (
     <div className="animate-fade-in">
-      <div className="mb-6">
-        <h1 className="text-xl font-semibold text-ui-text-primary">{t("settings.page.title")}</h1>
-        <p className="mt-1 text-sm text-ui-text-secondary">
-          {isAdmin ? t("settings.page.subtitleAdmin") : t("settings.page.subtitleMember")}
-        </p>
-      </div>
+      <h1 className="mb-6 text-xl font-semibold text-ui-text-primary">{t("settings.page.title")}</h1>
 
-      {/* UX review: tabs in two groups, "Personal" and "Workspace" (Phase 2). UX-27: the WAI-ARIA
-          tabs pattern (aria-controls, tabpanel, arrow keys move between tabs). */}
-      <div className="tablist-scroll mb-4 flex items-end gap-6" data-tour="settings-tabs">
-        {SETTINGS_GROUPS.map((group) => {
-          const groupTabs = tabs.filter((tab) => tab.group === group.id);
-          if (groupTabs.length === 0) return null;
-          return (
-            // On phones the tab bar wraps (index.css, .tablist-scroll): the groups wrap too.
-            <div key={group.id} className="flex min-w-0 flex-wrap items-end gap-1">
-              <span aria-hidden="true" className="shrink-0 pb-2.5 pr-1 text-[11px] font-semibold uppercase tracking-wide text-ui-text-muted">
-                {t(group.labelKey)}
-              </span>
-              <div role="tablist" aria-label={t(group.labelKey)} className="flex flex-wrap items-end gap-1" onKeyDown={onTabKeyDown}>
-                {groupTabs.map((tab) => (
-                  <button
-                    key={tab.id}
-                    id={`settings-tab-${tab.id}`}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === tab.id}
-                    aria-controls="settings-tabpanel"
-                    tabIndex={activeTab === tab.id ? 0 : -1}
-                    onClick={() => openTab(tab.id)}
-                    className={`shrink-0 whitespace-nowrap text-sm font-medium px-4 py-2 border-b-2 transition-colors ${
-                      activeTab === tab.id
-                        ? "border-accent-600 text-ui-accent-strong"
-                        : "border-transparent text-ui-text-muted hover:text-ui-text-primary"
-                    }`}
-                  >
-                    {t(tab.labelKey)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {/* UX review, chosen by the user on 2026-12-14: a side menu with colored icons replaced the
+          tab bar with "Personal" / "Workspace" group titles (they looked like tabs and the page
+          subtitle repeated them). On phones the menu sits on top and wraps. Still the WAI-ARIA tabs
+          pattern (UX-27): aria-controls, tabpanel, arrow keys. */}
+      <div className="flex flex-col gap-5 md:flex-row md:items-start md:gap-8">
+        <div
+          role="tablist"
+          aria-label={t("settings.page.tabsLabel")}
+          aria-orientation="vertical"
+          onKeyDown={onTabKeyDown}
+          data-tour="settings-tabs"
+          className="flex shrink-0 flex-wrap gap-1 md:sticky md:top-4 md:w-52 md:flex-col md:flex-nowrap"
+        >
+          {tabs.map((tab) => {
+            const on = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                id={`settings-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                aria-controls="settings-tabpanel"
+                tabIndex={on ? 0 : -1}
+                onClick={() => openTab(tab.id)}
+                className={`flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 ${
+                  on
+                    ? "bg-ui-surface-2 text-ui-text-primary shadow-[inset_2px_0_0_rgb(var(--color-accent-600))]"
+                    : "text-ui-text-muted hover:bg-ui-surface-2 hover:text-ui-text-primary"
+                }`}
+              >
+                <SettingsNavIcon id={tab.id} />
+                {t(tab.labelKey)}
+              </button>
+            );
+          })}
+        </div>
 
-      <div id="settings-tabpanel" role="tabpanel" aria-labelledby={`settings-tab-${activeTab}`}>
+      <div id="settings-tabpanel" role="tabpanel" aria-labelledby={`settings-tab-${activeTab}`} className="min-w-0 flex-1">
+        {/* Categories and People are shared by everyone: said here, where it matters. */}
+        {activeGroup === "workspace" && <p className="mb-3 text-sm text-ui-text-muted">{t("settings.page.sharedNote")}</p>}
         {activeTab === "profile" && <ProfilePanel onDirtyChange={reportDirty("profile")} />}
         {activeTab === "categories" && <CategoriesPanel onDirtyChange={reportDirty("categories")} />}
         {/* D-9: one "People" tab: the accounts first, then the owners (people who own ideas). */}
@@ -133,6 +134,7 @@ export default function Settings() {
         {activeTab === "appearance" && <ThemePanel />}
         {activeTab === "tours" && <ToursPanel />}
         {activeTab === "trash" && <TrashPanel />}
+      </div>
       </div>
 
       <ConfirmDialog

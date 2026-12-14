@@ -3,9 +3,8 @@
 export default {
   page: {
     title: "Configurações",
-    subtitleAdmin: "Pessoal: seu perfil, a aparência do app, os tours e a lixeira. Compartilhado: categorias e pessoas, para todos.",
-    subtitleMember: "Pessoal: seu perfil, a aparência do app, os tours e a lixeira. Compartilhado: as categorias, para todos.",
     tabsLabel: "Seções de configurações",
+    sharedNote: "Compartilhado com todos do espaço de trabalho.",
   },
   tabs: {
     profile: "Perfil",
@@ -16,10 +15,6 @@ export default {
     tours: "Tours",
     trash: "Lixeira",
     people: "Pessoas",
-  },
-  groups: {
-    personal: "Pessoal",
-    workspace: "Compartilhado",
   },
   fields: {
     name: "Nome",

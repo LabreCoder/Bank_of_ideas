@@ -4,9 +4,9 @@
 export default {
   page: {
     title: "Settings",
-    subtitleAdmin: "Personal: your profile, how the app looks, the tours and the trash. Workspace: categories and people, shared by everyone.",
-    subtitleMember: "Personal: your profile, how the app looks, the tours and the trash. Workspace: the categories, shared by everyone.",
     tabsLabel: "Settings sections",
+    // Side menu (2026-12-14): the shared tabs say so above their panel.
+    sharedNote: "Shared with everyone in the workspace.",
   },
   // Tab names (router/settingsTabs.js); also the titles of their panels.
   tabs: {
@@ -19,11 +19,6 @@ export default {
     trash: "Trash",
     // UX review D-9: accounts and owners in one tab.
     people: "People",
-  },
-  // UX review: the two groups of tabs.
-  groups: {
-    personal: "Personal",
-    workspace: "Workspace",
   },
   // Field names used by several panels.
   fields: {
