@@ -19,6 +19,9 @@ export default {
     activeIdeas_one: "{{count}} active idea",
     activeIdeas_other: "{{count}} active ideas",
     dueThisWeek: "{{due}} due this week",
+    // UX review (UX-49): only shown when something is late.
+    late_one: "{{count}} late",
+    late_other: "{{count}} late",
   },
   funnel: {
     title: "From draft to shipped",

@@ -219,7 +219,8 @@ export default {
       "A planning you can't see can't be edited by you: pick different dates, or remove the plannings you can't see from this cycle.",
     unsaved: "Unsaved changes",
     allSaved: "All changes saved",
-    deleteConfirm: "Delete this cycle? The plannings stay; only the grouping is removed.",
+    deleteTitle: "Delete cycle?",
+    deleteConfirm: "The plannings stay; only the grouping is removed.",
     deleteHidden_one:
       "This cycle also has {{count}} planning you can't see. They will be removed from the cycle, not deleted.",
     deleteHidden_other:
@@ -237,5 +238,12 @@ export default {
     discardMessage: "Your unsaved changes to this cycle will be lost.",
     discard: "Discard",
     keepEditing: "Keep editing",
+  },
+  // Toasts (UX review Phase 1).
+  toast: {
+    created: "Cycle created",
+    deleted: "Cycle deleted",
+    bound: "Added to this cycle",
+    unbound: "Removed from this cycle",
   },
 };

@@ -28,7 +28,10 @@ export default {
     total_zero: "0 plannings",
     total_one: "{{count}} planning",
     total_other: "{{count}} plannings",
-    totalNextDue: "{{total}} · next due: {{idea}}, {{date}}",
+    // UX review (UX-49): "next due" is only a future date; late ones are counted apart.
+    nextDue: "next due: {{idea}}, {{date}}",
+    late_one: "{{count}} late",
+    late_other: "{{count}} late",
     newButton: "+ New planning",
     cycleFilter: "Cycle: {{name}}",
     removeCycleFilter: "Remove cycle filter",
@@ -106,16 +109,17 @@ export default {
     goToCycles: "Go to Cycles",
     oneIdeaNote:
       "Each planning belongs to one idea and can't be moved to another. To plan a different idea, create a new planning from it.",
-    confirmDeleteLabel: "Confirm planning deletion",
+    deleteTitle: "Delete planning?",
     // <name/> is the idea name (what people typed), shown in bold.
     deleteConfirm:
       "Delete the planning for <name/>? Its checklist goes with it. It also leaves any cycle it belongs to. The idea stays and returns to Draft. This cannot be undone.",
-    deleting: "Deleting…",
     deletePlanning: "Delete planning",
-    removeItemTitle: "Delete checklist item?",
-    // <name/> is the item description, shown in bold.
-    removeItemMessage: "<name/> will be deleted from the checklist. This cannot be undone.",
-    removeItemConfirm: "Delete item",
     leaveMessage: "Your changes to status, dates or details (and any item typed but not added) will be lost.",
+  },
+  // Toasts (UX review Phase 1).
+  toast: {
+    created: "Planning created",
+    deleted: "Planning deleted",
+    itemDeleted: "Checklist item deleted",
   },
 };

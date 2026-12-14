@@ -18,6 +18,8 @@ export default {
     activeIdeas_one: "{{count}} ideia ativa",
     activeIdeas_other: "{{count}} ideias ativas",
     dueThisWeek: "{{due}} com prazo nesta semana",
+    late_one: "{{count}} atrasado",
+    late_other: "{{count}} atrasados",
   },
   funnel: {
     title: "Do rascunho à entrega",

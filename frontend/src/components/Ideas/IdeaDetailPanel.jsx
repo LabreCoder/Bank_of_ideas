@@ -127,10 +127,13 @@ export default function IdeaDetail({
 
   useEffect(() => () => clearTimeout(savedTimer.current), []);
 
-  // Esc closes the drawer.
+  // Esc closes the drawer. UX review (UX-18): a field being typed in saves on blur, but the
+  // drawer used to unmount first and the text was lost. Blurring it first runs that save.
   const onKeyDown = (e) => {
     if (e.key === "Escape") {
       e.stopPropagation();
+      const active = document.activeElement;
+      if (active && e.currentTarget.contains(active) && typeof active.blur === "function") active.blur();
       onClose();
       return;
     }
@@ -238,16 +241,21 @@ export default function IdeaDetail({
     saveField(snapshot);
   };
 
+  // UX review (UX-28, UX-03): an error shows here, in the drawer (the page banner was hidden
+  // behind it). "Deactivated" / "Activated" now come as a toast with "Undo"; the drawer only
+  // explains when the idea will disappear from the list.
   const handleToggle = async () => {
     const wasActive = idea.is_active;
     setNotice(null);
-    const updated = await onToggleActive(idea);
-    if (!updated) return;
-    if (wasActive && !showInactive) {
-      setNotice(t("ideas.detail.deactivatedHidden"));
-    } else {
-      setNotice(wasActive ? t("ideas.detail.deactivated") : t("ideas.detail.activated"));
+    setError(null);
+    let updated;
+    try {
+      updated = await onToggleActive(idea);
+    } catch (err) {
+      setError(err.message || t("ideas.page.toggleError"));
+      return;
     }
+    if (updated && wasActive && !showInactive) setNotice(t("ideas.detail.deactivatedHidden"));
   };
 
   const items = planning?.checklist_items || [];

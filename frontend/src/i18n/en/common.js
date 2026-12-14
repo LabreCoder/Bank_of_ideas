@@ -37,4 +37,12 @@ export default {
     title: "Leave without saving?",
     message: "You have unsaved changes. Leave without saving?",
   },
+  // Toasts (context/ToastContext.jsx, UX review Phase 1).
+  toast: {
+    region: "Notifications",
+    dismiss: "Dismiss notification",
+    undo: "Undo",
+    open: "Open",
+    tryAgain: "Try again",
+  },
 };

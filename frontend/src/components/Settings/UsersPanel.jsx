@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useReportDirty } from "../../hooks/useReportDirty";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import OneTimeLink from "./OneTimeLink";
 import SecurityLog from "./SecurityLog";
@@ -9,6 +10,7 @@ import { useList, useListsStatus } from "../../services/queries";
 import { accountStatusLabel } from "../../utils/labels";
 import { Badge, Button, Input, Label, Select } from "../ui";
 import { ACCOUNT_STATUS_TONES, formatDateTime, roleLabel } from "./accountFormat";
+import { useToast } from "../../context/ToastContext";
 
 // Settings → "Users", admin only (UC-02, UC-11, UC-12, UC-13, UC-14, UC-20;
 // F7 in docs/accounts-and-login/04-phases-1b-1c-execution-log.md). The locks (last admin, your own
@@ -75,8 +77,9 @@ function confirmConfig(kind, user, t) {
   }
 }
 
-export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
+export default function UsersPanel({ inviteOwnerId = null, onInviteOpened, onDirtyChange }) {
   const { t } = useTranslation();
+  const { notify } = useToast();
   const { user: me, refresh } = useAuth();
 
   // Cached lists (services/queries.js). Every action here already marks the lists
@@ -104,6 +107,20 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
   const [editDraft, setEditDraft] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [rowError, setRowError] = useState(null); // { id, message }
+  // UX review (UX-18): an invite being filled in, or a user edit with changes, is unsaved.
+  const editingUser = users.find((u) => u.id === editingId);
+  useReportDirty(
+    onDirtyChange,
+    (inviteOpen && Boolean(inviteDraft.email.trim() || inviteDraft.ownerName.trim())) ||
+      Boolean(
+        editingUser &&
+          editDraft &&
+          (editDraft.name !== (editingUser.name || "") ||
+            editDraft.email !== editingUser.email ||
+            editDraft.role !== editingUser.role ||
+            editDraft.ownerId !== String(editingUser.owner_id))
+      )
+  );
   const [busyId, setBusyId] = useState(null);
   const [pending, setPending] = useState(null); // { kind, user }
   const [pendingBusy, setPendingBusy] = useState(false);
@@ -196,6 +213,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
       const updated = await usersApi.update(user.id, payload);
       replaceUser(updated);
       cancelEditing();
+      notify({ message: t("settings.toast.userSaved") });
       reloadOwners();
       if (isSelf) refresh().catch(() => {});
     } catch (err) {
@@ -274,7 +292,8 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
       setRowError(null);
       setPending({ kind, user });
     };
-    // [id, label, onClick, shown]
+    // [id, label, onClick, shown]. UX review (UX-19): "Delete" is disabled for an account with
+    // data (ideas or cycles), which the server would refuse after the confirmation.
     const actions = [
       ["edit", t("common.actions.edit"), () => startEditing(user), true],
       ["reset", t("settings.users.actions.reset"), () => ask("reset"), !isSelf && !invited && !deactivated],
@@ -295,8 +314,13 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
               variant="secondary"
               size="xs"
               onClick={onClick}
-              disabled={busy}
-              aria-label={t("settings.users.actionFor", { action: label, name: displayName(user, t) })}
+              disabled={busy || (id === "delete" && user.has_data)}
+              title={id === "delete" && user.has_data ? t("settings.users.hasDataDelete") : undefined}
+              aria-label={
+                id === "delete" && user.has_data
+                  ? `${t("settings.users.actionFor", { action: label, name: displayName(user, t) })}. ${t("settings.users.hasDataDelete")}`
+                  : t("settings.users.actionFor", { action: label, name: displayName(user, t) })
+              }
             >
               {label}
             </Button>
@@ -399,11 +423,12 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
           </p>
         )}
         <div className="flex flex-wrap gap-2 sm:col-span-2">
-          <Button type="submit" variant="primary" size="xs" disabled={!canSave}>
-            {savingEdit ? t("common.actions.saving") : t("common.actions.save")}
-          </Button>
+          {/* UX review (UX-08): Cancel first, the action last, as in every other form. */}
           <Button variant="muted" size="xs" onClick={cancelEditing} disabled={savingEdit}>
             {t("common.actions.cancel")}
+          </Button>
+          <Button type="submit" variant="primary" size="xs" disabled={!canSave}>
+            {savingEdit ? t("common.actions.saving") : t("common.actions.save")}
           </Button>
         </div>
       </form>

@@ -9,8 +9,10 @@ import { PLANNING_STATUS_OPTIONS } from "../../utils/planningStatus";
 import { planningStatusLabel } from "../../utils/labels";
 import { stageFromPlanningStatus } from "../../utils/stage";
 import ConfirmDialog from "../Default/ConfirmDialog";
+import { useToast } from "../../context/ToastContext";
 import {
   Button,
+  DateInput,
   IconButton,
   Input,
   InactiveTag,
@@ -58,6 +60,10 @@ export default function PlanningDetailPanel({
   const { t } = useTranslation();
   const fieldId = useId(); // D10: links <label htmlFor> to the fields
   const [checklistItems, setChecklistItems] = useState(planning.checklist_items || []);
+  // Latest list, for actions started by an older render (the toast's "Undo").
+  const checklistRef = useRef(checklistItems);
+  checklistRef.current = checklistItems;
+  const { notify } = useToast();
   const tempIdCounter = useRef(0);
   // Only the response of the most recent operation replaces the local list; late
   // responses from earlier clicks don't "undo" a newer click.
@@ -124,15 +130,23 @@ export default function PlanningDetailPanel({
     (dueDate || null) !== (planning.due_date || null);
   const pendingNewItem = newItem.description.trim() !== "";
   const dirty = fieldsDirty || pendingNewItem;
+  // UX review (UX-18): a checklist item open for editing, with changes, is not lost either.
+  // It only feeds the leave warning (the Plan panel's "Unsaved changes" stays about the plan).
+  const editingItem = editingItemId != null ? checklistItems.find((i) => i.id === editingItemId) : null;
+  const pendingItemEdit = Boolean(
+    editingItem &&
+      (editItem.description.trim() !== editingItem.description ||
+        (editItem.due_date || null) !== (editingItem.due_date || null))
+  );
 
   // Back/close navigate (D02); the confirmation for pending changes comes from the guard.
-  const { allowNextNavigation, leaveDialog } = useUnsavedChangesGuard(dirty);
+  const { allowNextNavigation, leaveDialog } = useUnsavedChangesGuard(dirty || pendingItemEdit);
   const handleClose = onClose;
 
   // Runs a checklist action: applies the optimistic state, calls the API and
   // uses the response (full planning) as the truth; on error, goes back to the previous one.
   const runChecklistOp = async (optimisticUpdate, request, errorMessage) => {
-    const previous = checklistItems;
+    const previous = checklistRef.current;
     const seq = ++checklistOpSeq.current;
     setError(null);
     setChecklistItems(optimisticUpdate(previous));
@@ -151,10 +165,13 @@ export default function PlanningDetailPanel({
     }
   };
 
+  // UX review (UX-17): an end before the start is caught here, next to the field.
+  const dateError = startDate && dueDate && dueDate < startDate ? t("validation.endBeforeStart") : null;
+
   const handleSave = async () => {
     setError(null);
     setSavedSuccess(false);
-    if (!dirty) return;
+    if (!dirty || dateError) return;
 
     setSaving(true);
     try {
@@ -213,15 +230,46 @@ export default function PlanningDetailPanel({
     );
   };
 
-  // Deletions go through a ConfirmDialog (D03): { type: "item", item } | { type: "planning" }.
+  // Deleting the planning goes through a ConfirmDialog (D03): { type: "planning" }.
   const [pendingDelete, setPendingDelete] = useState(null);
 
-  const handleDeleteItem = (itemId) => {
-    if (isTempId(itemId)) return;
-    runChecklistOp(
-      (items) => items.filter((item) => item.id !== itemId),
-      () => checklistApi.deleteChecklistItem(planning.id, itemId),
+  // UX review (UX-08): a checklist item is deleted at once, and the toast offers "Undo", which
+  // puts it back in the same place (and ticked again if it was done). It used to ask first,
+  // with no way back.
+  const handleDeleteItem = async (item) => {
+    if (isTempId(item.id)) return;
+    const index = checklistRef.current.findIndex((i) => i.id === item.id);
+    const ok = await runChecklistOp(
+      (items) => items.filter((i) => i.id !== item.id),
+      () => checklistApi.deleteChecklistItem(planning.id, item.id),
       t("planning.detail.removeItemError")
+    );
+    if (!ok) return;
+    notify({
+      message: t("planning.toast.itemDeleted"),
+      action: { label: t("common.toast.undo"), onClick: () => restoreItem(item, Math.max(index, 0)) },
+    });
+  };
+
+  const restoreItem = (item, index) => {
+    const tempItem = { ...item, id: nextTempId() };
+    return runChecklistOp(
+      (items) => [...items.slice(0, index), tempItem, ...items.slice(index)],
+      async () => {
+        let updated = await checklistApi.addChecklistItem(planning.id, {
+          description: item.description,
+          due_date: item.due_date || null,
+          position: index,
+        });
+        if (item.is_done) {
+          const created = (updated.checklist_items || []).find(
+            (i) => i.position === index && i.description === item.description && !i.is_done
+          );
+          if (created) updated = await checklistApi.toggleChecklistItem(planning.id, created.id);
+        }
+        return updated;
+      },
+      t("planning.detail.addItemError")
     );
   };
 
@@ -270,14 +318,6 @@ export default function PlanningDetailPanel({
     }
   };
 
-  const confirmPendingDelete = () => {
-    if (pendingDelete?.type === "planning") {
-      handleDeletePlanning();
-    } else if (pendingDelete?.type === "item") {
-      handleDeleteItem(pendingDelete.item.id);
-      setPendingDelete(null);
-    }
-  };
 
 
   const { done, total } = checklistProgress(checklistItems);
@@ -388,8 +428,7 @@ export default function PlanningDetailPanel({
                           fullWidth={false}
                           className="min-w-[10rem] flex-1"
                         />
-                        <Input
-                          type="date"
+                        <DateInput
                           value={editItem.due_date}
                           aria-label={t("planning.detail.itemDueDate")}
                           onChange={(e) => setEditItem((prev) => ({ ...prev, due_date: e.target.value }))}
@@ -445,7 +484,7 @@ export default function PlanningDetailPanel({
                             label={t("planning.removeItemLabel", { name: item.description })}
                             tone="danger"
                             size="sm"
-                            onClick={() => setPendingDelete({ type: "item", item })}
+                            onClick={() => handleDeleteItem(item)}
                           >
                             <TrashIcon />
                           </IconButton>
@@ -476,9 +515,8 @@ export default function PlanningDetailPanel({
               </div>
               <div>
                 <Label size="sm" htmlFor={`${fieldId}-due-2`}>{t("planning.detail.dueOptional")}</Label>
-                <Input
+                <DateInput
                   id={`${fieldId}-due-2`}
-                  type="date"
                   value={newItem.due_date}
                   onChange={(e) => setNewItem((prev) => ({ ...prev, due_date: e.target.value }))}
                   fullWidth={false}
@@ -517,11 +555,17 @@ export default function PlanningDetailPanel({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor={`${fieldId}-start`}>{t("planning.fields.start")}</Label>
-                <Input id={`${fieldId}-start`} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                <DateInput id={`${fieldId}-start`} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
               </div>
               <div>
                 <Label htmlFor={`${fieldId}-due`}>{t("planning.fields.due")}</Label>
-                <Input id={`${fieldId}-due`} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                <DateInput
+                  id={`${fieldId}-due`}
+                  value={dueDate}
+                  min={startDate || undefined}
+                  error={dateError}
+                  onChange={(e) => setDueDate(e.target.value)}
+                />
               </div>
             </div>
 
@@ -542,7 +586,7 @@ export default function PlanningDetailPanel({
             )}
 
             <div className="flex items-center justify-end gap-3">
-              <Button onClick={handleSave} disabled={saving || !dirty}>
+              <Button onClick={handleSave} disabled={saving || !dirty || Boolean(dateError)}>
                 {saving ? t("common.actions.saving") : t("common.actions.save")}
               </Button>
             </div>
@@ -578,47 +622,31 @@ export default function PlanningDetailPanel({
             </p>
 
             <div className="border-t border-ui-border pt-4">
-              {pendingDelete?.type === "planning" ? (
-                <div role="alertdialog" aria-label={t("planning.detail.confirmDeleteLabel")} className="rounded-md border border-status-red-border bg-status-red-bg p-3">
-                  <p className="text-sm text-status-red-fg">
-                    {/* The idea name is a component, not a {{value}}: what people typed is never parsed as markup. */}
-                    <Trans i18nKey="planning.detail.deleteConfirm" components={{ name: <strong>{idea.name}</strong> }} />
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Button variant="danger" size="sm" onClick={handleDeletePlanning} disabled={saving}>
-                      {saving ? t("planning.detail.deleting") : t("planning.detail.deletePlanning")}
-                    </Button>
-                    <Button variant="muted" size="sm" onClick={() => setPendingDelete(null)} disabled={saving}>
-                      {t("common.actions.cancel")}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <Button
-                  variant="danger-text"
-                  size="inline"
-                  onClick={() => setPendingDelete({ type: "planning" })}
-                  disabled={saving}
-                >
-                  {t("planning.detail.deletePlanning")}
-                </Button>
-              )}
+              {/* UX review (UX-08): confirmed in the shared ConfirmDialog (below), like every
+                  deletion that cannot be undone; Cancel on the left. */}
+              <Button
+                variant="danger-text"
+                size="inline"
+                onClick={() => setPendingDelete({ type: "planning" })}
+                disabled={saving}
+              >
+                {t("planning.detail.deletePlanning")}
+              </Button>
             </div>
           </div>
         </section>
       </div>
 
       <ConfirmDialog
-        open={pendingDelete?.type === "item"}
-        title={t("planning.detail.removeItemTitle")}
+        open={pendingDelete?.type === "planning"}
+        title={t("planning.detail.deleteTitle")}
         message={
-          <Trans
-            i18nKey="planning.detail.removeItemMessage"
-            components={{ name: <strong>{pendingDelete?.item?.description}</strong> }}
-          />
+          // The idea name is a component, not a {{value}}: what people typed is never parsed as markup.
+          <Trans i18nKey="planning.detail.deleteConfirm" components={{ name: <strong>{idea?.name}</strong> }} />
         }
-        confirmLabel={t("planning.detail.removeItemConfirm")}
-        onConfirm={confirmPendingDelete}
+        confirmLabel={t("planning.detail.deletePlanning")}
+        busy={saving}
+        onConfirm={handleDeletePlanning}
         onCancel={() => setPendingDelete(null)}
       />
       <ConfirmDialog

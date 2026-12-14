@@ -38,3 +38,10 @@ class CategoryResponse(BaseModel):
     description: Optional[str] = None
     color: Optional[str] = None
     id: int
+
+
+class CategoryListItem(CategoryResponse):
+    """Category list (GET /category/). UX review (UX-19): how many ideas use the category, so
+    Settings can disable "Delete" up front with the reason. Admins only (as the owners' count):
+    None for members."""
+    idea_count: Optional[int] = None

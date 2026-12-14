@@ -32,6 +32,8 @@ export default {
     ideaCount_zero: "nenhuma ideia",
     ideaCount_one: "1 ideia",
     ideaCount_other: "{{count}} ideias",
+    inUseDelete_one: "Excluir {{name}} (em uso por {{count}} ideia; mova antes)",
+    inUseDelete_other: "Excluir {{name}} (em uso por {{count}} ideias; mova antes)",
     inUseCategory:
       "A categoria <name/> é usada por ideias, então ainda não pode ser excluída. Mova essas ideias para outra categoria primeiro.",
     inUseOwner:
@@ -149,6 +151,7 @@ export default {
     editSelfNote:
       "Altere seu próprio e-mail em Perfil, com sua senha atual. Para alterar sua própria função, peça a outro administrador.",
     actionFor: "{{action}} — {{name}}",
+    hasDataDelete: "Esta conta tem ideias ou ciclos, então não pode ser excluída. Desative ou anonimize.",
     actions: {
       reset: "Criar link de redefinição",
       inviteLink: "Criar novo link de convite",
@@ -259,5 +262,14 @@ export default {
     resume: "Retomar",
     start: "Iniciar",
     startOver: "Recomeçar",
+  },
+  toast: {
+    categoryAdded: "Categoria adicionada",
+    categorySaved: "Categoria salva",
+    categoryDeleted: "Categoria excluída",
+    ownerAdded: "Responsável adicionado",
+    ownerSaved: "Responsável salvo",
+    ownerDeleted: "Responsável excluído",
+    userSaved: "Usuário salvo",
   },
 };

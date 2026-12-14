@@ -220,7 +220,8 @@ export default {
       "Você não pode editar um planejamento que não vê: escolha outras datas ou remova deste ciclo os planejamentos que você não pode ver.",
     unsaved: "Alterações não salvas",
     allSaved: "Todas as alterações salvas",
-    deleteConfirm: "Excluir este ciclo? Os planejamentos continuam; só o agrupamento é removido.",
+    deleteTitle: "Excluir ciclo?",
+    deleteConfirm: "Os planejamentos continuam; só o agrupamento é removido.",
     deleteHidden_one:
       "Este ciclo também tem {{count}} planejamento que você não pode ver. Ele será removido do ciclo, não excluído.",
     deleteHidden_other:
@@ -238,5 +239,11 @@ export default {
     discardMessage: "Suas alterações não salvas neste ciclo serão perdidas.",
     discard: "Descartar",
     keepEditing: "Continuar editando",
+  },
+  toast: {
+    created: "Ciclo criado",
+    deleted: "Ciclo excluído",
+    bound: "Adicionado a este ciclo",
+    unbound: "Removido deste ciclo",
   },
 };

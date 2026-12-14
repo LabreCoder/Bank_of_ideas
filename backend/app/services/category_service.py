@@ -4,13 +4,28 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from i18n import tr
+from sqlalchemy import func
+
 from models.category import Category
-from schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse
+from models.idea import Idea
+from schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse, CategoryListItem
 
 
-def list_categories(db: Session) -> List[CategoryResponse]:
+def list_categories(db: Session, include_counts: bool = False) -> List[CategoryListItem]:
     categories = db.query(Category).order_by(Category.id).all()
-    return [CategoryResponse.model_validate(c) for c in categories]
+    # Count only for admins (they are the only ones who can delete), as in list_owners.
+    counts = (
+        dict(db.query(Idea.category_id, func.count(Idea.id)).group_by(Idea.category_id).all())
+        if include_counts
+        else {}
+    )
+    return [
+        CategoryListItem(
+            **CategoryResponse.model_validate(c).model_dump(),
+            idea_count=counts.get(c.id, 0) if include_counts else None,
+        )
+        for c in categories
+    ]
 
 
 def get_category(db: Session, category_id: int) -> CategoryResponse:

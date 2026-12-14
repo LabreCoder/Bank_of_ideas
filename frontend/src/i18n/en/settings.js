@@ -36,6 +36,9 @@ export default {
     ideaCount_zero: "0 ideas",
     ideaCount_one: "1 idea",
     ideaCount_other: "{{count}} ideas",
+    // UX review (UX-19): the trash icon is disabled while ideas use the item; its name says why.
+    inUseDelete_one: "Delete {{name}} (used by {{count}} idea: move it first)",
+    inUseDelete_other: "Delete {{name}} (used by {{count}} ideas: move them first)",
     // The name of the item is the <name/> tag (user data, never parsed as markup).
     inUseCategory: "<name/> is used by ideas, so it can't be deleted yet. Move them to another category first.",
     inUseOwner: "<name/> is used by ideas, so it can't be deleted yet. Move them to another owner first.",
@@ -152,6 +155,8 @@ export default {
     editSelfNote: "Change your own email in Profile, with your current password. To change your own role, ask another admin.",
     // Accessible name of a row action: "Edit — Ana".
     actionFor: "{{action}} — {{name}}",
+    // UX review (UX-19): "Delete" is disabled for an account with data, which the server refuses.
+    hasDataDelete: "This account has ideas or cycles, so it can't be deleted. Deactivate or anonymize it instead.",
     actions: {
       reset: "Create reset link",
       inviteLink: "Create new invitation link",
@@ -266,5 +271,15 @@ export default {
     start: "Start",
     startOver: "Start over",
     // The words for the tour statuses are shared: onboarding.tourStatus.*
+  },
+  // Toasts (UX review Phase 1).
+  toast: {
+    categoryAdded: "Category added",
+    categorySaved: "Category saved",
+    categoryDeleted: "Category deleted",
+    ownerAdded: "Owner added",
+    ownerSaved: "Owner saved",
+    ownerDeleted: "Owner deleted",
+    userSaved: "User saved",
   },
 };

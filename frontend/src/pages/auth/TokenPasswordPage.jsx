@@ -69,6 +69,11 @@ export default function TokenPasswordPage({ purpose }) {
     };
   }, [purpose]);
 
+  // UX review (UX-38): the rule and the match are checked as the person types, not only after
+  // "Create account" / "Save new password". 12 is the server's minimum (SEC-02).
+  const tooShort = password.length > 0 && password.length < 12;
+  const mismatch = confirm.length > 0 && password !== confirm;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
@@ -139,6 +144,8 @@ export default function TokenPasswordPage({ purpose }) {
           onChange={setPassword}
           autoComplete="new-password"
           autoFocus
+          describedBy="token-rules"
+          invalid={tooShort}
         />
         <PasswordField
           id="token-confirm"
@@ -146,9 +153,18 @@ export default function TokenPasswordPage({ purpose }) {
           value={confirm}
           onChange={setConfirm}
           autoComplete="new-password"
+          describedBy={mismatch ? "token-mismatch" : undefined}
+          invalid={mismatch}
         />
-        <p className="text-xs text-ui-text-muted">{t("auth.token.rules")}</p>
-        <Button type="submit" className="w-full" disabled={busy || !password || !confirm}>
+        {mismatch && (
+          <p id="token-mismatch" className="-mt-2 text-xs text-status-red-fg">
+            {t("auth.token.mismatch")}
+          </p>
+        )}
+        <p id="token-rules" className={`text-xs ${tooShort ? "text-status-red-fg" : "text-ui-text-muted"}`}>
+          {t("auth.token.rules")}
+        </p>
+        <Button type="submit" className="w-full" disabled={busy || !password || !confirm || tooShort || mismatch}>
           {t(busy ? copy.busy : copy.submit)}
         </Button>
       </form>

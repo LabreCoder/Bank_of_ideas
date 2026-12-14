@@ -257,15 +257,15 @@ These need an answer before Phase 2. Phase 0 does not depend on any of them; Pha
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| D-1 | What is an idea that has stopped called? | (a) "Archive / Archived ideas", with the cancelled planning's stage renamed "Cancelled"; (b) keep "Deactivate / Inactive" and rename the stage "Cancelled" | **(a)**: "Archive" is the word people look for (T3). The cancelled planning becomes "Cancelled" |
-| D-2 | How many statuses show on a card? | (a) stage only on cards and lists, the planning status only on the planning page; (b) both, as today, plus a HelpTip | **(a)**, with a HelpTip on the stage tabs |
-| D-3 | Saving model in detail views | (a) autosave + "Saved" everywhere (as the idea drawer does); (b) a "Save" button everywhere | **(a)**: matches the checklist and the drawer; explicit submit only when creating |
-| D-4 | Detail pattern | (a) side panel over the list for idea, planning and cycle; (b) a page for all three | **(a)** for idea and planning; the cycle stays a page (it is a work screen), but its creation leads to it |
+| D-1 | What is an idea that has stopped called? | (a) "Archive / Archived ideas", with the cancelled planning's stage renamed "Cancelled"; (b) keep "Deactivate / Inactive" and rename the stage "Cancelled" | **(a)**: "Archive" is the word people look for (T3). The cancelled planning becomes "Cancelled" **Approved by the user on 2026-12-14 (recommendation).** |
+| D-2 | How many statuses show on a card? | (a) stage only on cards and lists, the planning status only on the planning page; (b) both, as today, plus a HelpTip | **(a)**, with a HelpTip on the stage tabs **Approved by the user on 2026-12-14 (recommendation).** |
+| D-3 | Saving model in detail views | (a) autosave + "Saved" everywhere (as the idea drawer does); (b) a "Save" button everywhere | **(a)**: matches the checklist and the drawer; explicit submit only when creating **Approved by the user on 2026-12-14 (recommendation).** |
+| D-4 | Detail pattern | (a) side panel over the list for idea, planning and cycle; (b) a page for all three | **(a)** for idea and planning; the cycle stays a page (it is a work screen), but its creation leads to it **Approved by the user on 2026-12-14 (recommendation).** |
 | D-5 | Global create | (a) a "+ New" menu in the top bar (Idea / Planning / Cycle) + the "N" key; (b) only "+ New idea" back in the top bar | **(a)**, freeing space with D-6 |
-| D-6 | Top bar | (a) sound and language move into a "Preferences" menu; (b) everything stays | **(a)** |
-| D-7 | New visual pieces | A toast, a "More" menu and a trash need a new component (handoff rule: no new style without a request) | Approve the **toast** in Phase 1; the trash in Phase 3 | **Approved by the user on 2026-12-14 (toast).**
-| D-8 | Date fields (UX-48) | (a) our own small date picker in the app's format; (b) keep the native field and show the chosen date in the app's format next to it | **(b)** first (cheap, no new component); (a) only if the team asks for it | **Approved by the user on 2026-12-14: (b).**
-| D-9 | People (UX-51) | (a) one "People" tab (owners and accounts together); (b) keep two tabs, with links between them | **(a)**, in Phase 2 together with the Personal / Workspace split |
+| D-6 | Top bar | (a) sound and language move into a "Preferences" menu; (b) everything stays | **(a)** **Approved by the user on 2026-12-14 (recommendation).** |
+| D-7 | New visual pieces | A toast, a "More" menu and a trash need a new component (handoff rule: no new style without a request) | Approve the **toast** in Phase 1; the trash in Phase 3 **Approved by the user on 2026-12-14 (toast).** |
+| D-8 | Date fields (UX-48) | (a) our own small date picker in the app's format; (b) keep the native field and show the chosen date in the app's format next to it | **(b)** first (cheap, no new component); (a) only if the team asks for it **Approved by the user on 2026-12-14: (b).** |
+| D-9 | People (UX-51) | (a) one "People" tab (owners and accounts together); (b) keep two tabs, with links between them | **(a)**, in Phase 2 together with the Personal / Workspace split **Approved by the user on 2026-12-14 (recommendation).** |
 
 ## 2. Phases
 
@@ -425,3 +425,71 @@ The tours quote the new labels ("+ New planning", "+ New cycle"); their versions
 ### Left for the next phases
 
 Everything else in Part 2 stays as planned: the toast and undo (Phase 1), vocabulary and save model (Phase 2, decisions D-1 to D-9). The status "In Progress" of a cycle whose end date has passed (UX-46, rest) still needs the "Ended · N plannings unfinished" display and the offer to close it (Phase 2).
+
+## Phase 1: feedback and control (2026-12-14)
+
+Started the same day, after the user approved D-7 (the toast) and D-8 (b) (keep the native date field and show the date in the app's format). Phase 0 was committed first (`4855f20`), at the user's request, so each phase is its own commit. Same branch, `ux/review`. No migration.
+
+### What changed
+
+| Finding | Change | Where |
+|---|---|---|
+| UX-03 | **Toasts.** One provider for every page. A toast confirms what just happened, with an optional action, and the region is `aria-live`. A toast with an action stays 10 s, a plain one 5 s; hovering or focusing it pauses the timer; at most 3 show at once. Above the phone's bottom bar, under dialogs. | `context/ToastContext.jsx` (new), `layouts/MainLayout.jsx` |
+| UX-03 | **Ideas:** "Idea created" with "Open", and the new card is ringed and scrolled into view for 4 s. "Idea deactivated" / "Idea activated" with "Undo" (the drawer's own "Deactivated." / "Activated." lines were removed; it still explains when the idea will leave the list). | `pages/Ideas.jsx`, `IdeaCard.jsx`, `IdeaDetailPanel.jsx` |
+| UX-03 | **Planning:** after "+ Create planning" the new planning's page opens (also from the idea drawer, which used to land back on the idea), with "Planning created". "Planning deleted" after a delete. | `pages/Planning.jsx` |
+| UX-03 | **Cycles:** "Cycle created" (the page opens, Phase 0), "Added to this cycle", "Removed from this cycle" (with "Undo"), "Cycle deleted". | `pages/Cycles.jsx`, `CycleDetailPage.jsx` |
+| UX-03 | **Settings:** toasts for category added / saved / deleted, owner added / saved / deleted, user saved. Profile keeps its inline "Profile saved." next to the form. | `CategoriesPanel.jsx`, `OwnersPanel.jsx`, `UsersPanel.jsx` |
+| UX-08 | **Undo instead of a confirmation.** Deleting a checklist item is immediate; "Undo" puts it back in the same position, ticked again if it was done (a new item with the same text and date: the API accepts a position). "Unbind" is immediate; "Undo" binds the planning again, accepting the date the cycle proposes. | `PlanningDetailPanel.jsx`, `CycleDetailPage.jsx` |
+| UX-08 | **One confirmation pattern.** "Delete planning" and "Delete cycle" moved from inline red boxes to the shared `ConfirmDialog` (title, message, Cancel on the left, the action on the right). Users edit is now Cancel → Save. | same files, `UsersPanel.jsx` |
+| UX-16, UX-28, UX-45 | **Errors.** A shared `ErrorBanner` with `role="alert"` and "Try again" (it refetches the lists) on Dashboard, Ideas, Planning and Cycles. While it shows, the cards, filters, tab counts and subtitle are hidden, so a failed load no longer reads "No ideas yet" or "0 active ideas". The subtitles also stay empty while loading. An error when deactivating shows inside the drawer. | `components/Default/ErrorBanner.jsx` (new), the four pages, `IdeaDetailPanel.jsx` |
+| UX-18 | **No lost text.** Each Settings panel (Profile, Categories, Owners, Users) reports unsaved text with `hooks/useReportDirty.js` (new). Settings then asks "Leave without saving?" before switching tabs (the guard ignored `?tab=` changes) and before leaving. Esc in the idea drawer first blurs the field, so its save on blur runs. An open checklist-item edit with changes counts for the leave warning, without turning on the Plan panel's "Unsaved changes". | `pages/Settings.jsx`, the panels, `IdeaDetailPanel.jsx`, `PlanningDetailPanel.jsx` |
+| UX-17, UX-48 | **Dates.** A shared `DateInput`: the native field plus the chosen date in the app's format below it ("Dec 10, 2026"), and an optional error under the field (`aria-invalid`, `aria-describedby`). Used in New planning, the planning page (start, due, checklist due dates), the cycle modal and the cycle page. An end before the start shows "The end date can't be before the start date." and disables Create / Save; the end field gets `min`. | `components/ui/DateInput.jsx` (new) and those screens |
+| UX-17 | **Required fields** are marked: `Label required` adds a red "*" and "(Required)" for screen readers. Used for the idea name and owner, the planning's idea, and the cycle name and start date. New idea: "The idea must have a name." shows under the field, which gets the focus. | `components/ui/Field.jsx`, `IdeaFormPanel.jsx`, `PlanningFormPanel.jsx`, `CycleFormModal.jsx`, `CycleDetailPage.jsx` |
+| UX-38 | **Invite / reset password:** the 12-character rule turns red and the field is `aria-invalid` while it is too short. "Passwords don't match." shows under the confirmation as soon as both differ. The button stays off until both are fine. | `pages/auth/TokenPasswordPage.jsx`, `PasswordField` in `AuthShell.jsx` |
+| UX-19 | **Deleting what is in use is disabled up front.** The API now gives admins the number of ideas per category (`idea_count`, `CategoryListItem`) and tells whether an account has ideas or cycles (`has_data` on users). Categories show "N ideas"; the trash icon of a category or owner in use is disabled, and its name says why ("Delete Video (used by 2 ideas: move them first)"). A user's "Delete" is disabled when the account has data, with the reason. Members get `idea_count: null`, as for owners. | `backend/app/schemas/category.py`, `services/category_service.py`, `routes/category.py`, `schemas/auth.py`, `services/user_service.py`; the three panels |
+| UX-49 | **Late work in the summaries.** Dashboard: "Monday, Dec 14 · 4 active ideas · 1 late · 0 due this week" (the "late" part only when something is late). Planning: "1 planning · 1 late", and "next due" only for a future date. | `utils/dashboardMetrics.js`, `pages/Planning.jsx` |
+
+**Texts** (en and pt-BR):
+- the toast messages and their region;
+- "Delete planning?" / "Delete cycle?" titles (the cycle message no longer repeats the question);
+- the date rule, "(Required)", the in-use reasons and the "late" counts.
+
+Removed because they were no longer used: the checklist-item confirmation texts, the inline planning-delete label, and the drawer's "Deactivated." / "Activated.".
+
+### Deviations from the plan
+
+- **Unbind does not offer to revert a due date** the bind had applied. The server does not keep the earlier date, so there is nothing to go back to. "Undo" binds the planning again instead. Left for Phase 2, if wanted, with a server change.
+- **A planning created from the list also opens its page**, not only one created from the idea drawer, so both behave the same.
+- **Two mistakes of mine, fixed before verification:**
+  - A scripted edit wrote a literal `$1` in 9 files, replacing an import line or a function header in each. The lines were restored and every removed line was checked against the Phase 0 commit before the tests.
+  - A new text key (`validation.required`) collided with an existing one; it was renamed to `requiredMark`.
+
+### Verification
+
+- **Backend** `pytest`: 220 passed (217 + 3 new in `backend/tests/test_ux_review_2026_12_14.py`):
+  - categories give admins `idea_count` and members `null`;
+  - users say `has_data`, which matches the server's own delete rule.
+- **Frontend** `npm test`: 39 of 39 (new: the Dashboard subtitle counts late plannings). Build OK.
+- **`ux-check.js`**, extended with the Phase 1 checks:
+  - toast after creating an idea ("Idea created · Open"), after deactivating ("Idea deactivated · Undo"), after creating a cycle, and after "Unbind" ("Removed from this cycle · Undo");
+  - delete confirmations now read "Cancel" → "Delete cycle" / "Delete planning";
+  - checklist delete with no dialog, then "Undo" restores the same order with the ticks;
+  - Settings asks "Leave without saving?" on a tab switch and keeps the text after "Stay";
+  - New planning with the end before the start shows the error and disables "Create", with "Dec 10, 2026" / "Dec 01, 2026" under the fields;
+  - required labels read "Idea * (Required)";
+  - a failed load shows the alert with "Try again" and no "No ideas yet", and "Try again" brings the 11 cards back;
+  - the invite page shows the mismatch, marks the short password invalid and keeps the button off.
+- **`text-snapshot.js`** against Phase 0: 51 differences in each language, all planned. That is the "Notifications" region on each page, "*" and "(Required)" on the required labels, and the dates under the date fields. (This run still had the key collision; it was fixed and the labels re-checked with `ux-check.js`.)
+- **`tour-walk.js`**: 250 checks, 0 failed, in en and pt-BR.
+- **Responsive audit**: 300 runs with no sideways scroll; extras: 12 groups, 0 issues.
+- **Real data** (app browser, signed in with the user's account at their request, read only):
+  - Dashboard "Monday, Dec 14 · 4 active ideas · 1 late · 0 due this week"; Planning "1 planning · 1 late";
+  - the planning page shows "Jul 10, 2026" / "Jul 15, 2026" under the date fields (the browser draws "10/07/2026");
+  - Settings → Categories shows "2 ideas" and "Delete Cibersegurança (used by 2 ideas: move them first)", disabled; Owners: "Delete Maria Souza (used by 1 idea: move it first)", disabled.
+- **Not checked on screen:** the user-delete button with real accounts. There is only one account, the user's own, which never shows "Delete". It is covered by the backend test.
+
+### Left for the next phases
+
+- **Phase 2:** waits on decisions D-1 to D-6 and D-9.
+- **Phase 3:** optional.
+- **Phase 4:** the real first-click test with people, using the 13 tasks.

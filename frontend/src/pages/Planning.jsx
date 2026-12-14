@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { planningApi } from "../services/planning";
 import { useList, useListsStatus } from "../services/queries";
+import ErrorBanner from "../components/Default/ErrorBanner";
 import PlanningCard from "../components/Planning/PlanningCard";
 import PlanningFormPanel from "../components/Planning/PlanningFormPanel";
 import PlanningDetailPanel from "../components/Planning/PlanningDetailPanel";
@@ -13,9 +14,11 @@ import { Button, ButtonLink, Card } from "../components/ui";
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
 import { useGoBack } from "../hooks/useGoBack";
 import { usePageTitle } from "../hooks/usePageTitle";
+import { useToast } from "../context/ToastContext";
 import { matchesIdeaFilters } from "../utils/ideaFilters";
 
 import { TERMINAL_PLANNING_STATUSES } from "../utils/planningStatus";
+import { localDateToKey } from "../utils/calendar";
 import { stageFromPlanningStatus } from "../utils/stage";
 import { stageLabel } from "../utils/labels";
 import { formatMediumDate } from "../utils/dateFormat";
@@ -55,7 +58,7 @@ export default function Planning() {
   // Cycles only enrich the screen (links and filter): if they fail, the list still works
   // (that's why they are not part of the error below).
   const [cycles, , cyclesQuery] = useList("cycle");
-  const { loading: listsLoading, loadError } = useListsStatus(
+  const { loading: listsLoading, loadError, refetch } = useListsStatus(
     [planningsQuery, ideasQuery, categoriesQuery, ownersQuery],
     t("planning.page.loadError")
   );
@@ -76,6 +79,7 @@ export default function Planning() {
   const detailPlanning =
     listedPlanning ?? (fetchedPlanning?.id === detailId ? fetchedPlanning : null);
   usePageTitle(isCreate ? t("planning.form.title") : detailPlanning?.idea?.name || t("planning.page.title"));
+  const { notify } = useToast();
 
   useEffect(() => {
     setNotFound(false);
@@ -145,16 +149,19 @@ export default function Planning() {
   // Live subtitle: total and the next due date among the open plannings.
   const subtitle = useMemo(() => {
     const total = t("planning.page.total", { count: plannings.length });
-    const upcoming = plannings
-      .filter((p) => p.due_date && !TERMINAL_PLANNING_STATUSES.has(p.status))
+    // UX review (UX-49): a planning past its due date is "late", not the "next due".
+    const todayKey = localDateToKey(new Date());
+    const open = plannings.filter((p) => p.due_date && !TERMINAL_PLANNING_STATUSES.has(p.status));
+    const late = open.filter((p) => p.due_date < todayKey).length;
+    const upcoming = open
+      .filter((p) => p.due_date >= todayKey)
       .sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
-    return upcoming
-      ? t("planning.page.totalNextDue", {
-          total,
-          idea: upcoming.idea.name,
-          date: formatMediumDate(upcoming.due_date),
-        })
-      : total;
+    const parts = [total];
+    if (late > 0) parts.push(t("planning.page.late", { count: late }));
+    if (upcoming) {
+      parts.push(t("planning.page.nextDue", { idea: upcoming.idea.name, date: formatMediumDate(upcoming.due_date) }));
+    }
+    return parts.join(" · ");
   }, [plannings, t]);
 
   const availableIdeas = useMemo(
@@ -170,7 +177,11 @@ export default function Planning() {
         idea.id === created.idea?.id ? { ...idea, execution_status: "In Planning" } : idea
       )
     );
-    goBack();
+    // UX review (UX-03): the new planning opens, so its checklist and dates are right there;
+    // this also covers a planning started from the idea drawer, which used to land back on the
+    // idea. "replace" keeps the form out of the history.
+    notify({ message: t("planning.toast.created") });
+    navigate(`/planning/${created.id}`, { replace: true });
   };
 
   const handleUpdated = (updated) => {
@@ -189,6 +200,7 @@ export default function Planning() {
         )
       );
     }
+    notify({ message: t("planning.toast.deleted") });
     goBack();
   };
 
@@ -240,7 +252,7 @@ export default function Planning() {
         <header className="min-w-0">
           <h1 className="text-xl font-semibold text-ui-text-primary">{t("planning.page.title")}</h1>
           <p className="num mt-1 text-sm text-ui-text-muted [overflow-wrap:anywhere]" aria-live="polite">
-            {loading ? t("planning.page.loadingList") : subtitle}
+            {loading ? t("planning.page.loadingList") : loadError ? null : subtitle}
           </p>
         </header>
         {/* On narrow screens the selector (admin only) and the button drop to the next line. */}
@@ -276,7 +288,7 @@ export default function Planning() {
         </div>
       )}
 
-      <div role="group" aria-label={t("planning.page.stageFilter")}className="mb-3 flex flex-wrap gap-2" data-tour="planning-stages">
+      <div role="group" aria-label={t("planning.page.stageFilter")} className={`mb-3 flex-wrap gap-2 ${loadError ? "hidden" : "flex"}`} data-tour="planning-stages">
         {STAGE_FILTERS.map((f) => {
           const active = activeTab === f.value;
           return (
@@ -298,6 +310,8 @@ export default function Planning() {
         })}
       </div>
 
+      {/* UX review (UX-45): after a failed load the filters (and their zero counts) are hidden. */}
+      <div hidden={Boolean(loadError)}>
       <IdeaFilterBar
         categories={categories}
         owners={owners}
@@ -306,12 +320,9 @@ export default function Planning() {
         onClear={clearAllFilters}
         activeCount={activeCount + (activeTab !== "All" ? 1 : 0)}
       />
+      </div>
 
-      {error && (
-        <div className="bg-status-red-bg border border-status-red-border text-status-red-fg text-sm rounded-md p-3 mb-4">
-          {error}
-        </div>
-      )}
+      <ErrorBanner message={error} onRetry={loadError ? refetch : undefined} />
 
       {/* data-tour: tour target (docs/tours-and-help/04-plan-and-execution.md §9). */}
       <div data-tour="planning-list">
@@ -319,7 +330,7 @@ export default function Planning() {
         <Card className="h-96 flex items-center justify-center text-ui-text-muted">
           {t("planning.page.loadingList")}
         </Card>
-      ) : filteredPlannings.length === 0 && plannings.length === 0 && !hasFilters ? (
+      ) : loadError ? null : filteredPlannings.length === 0 && plannings.length === 0 && !hasFilters ? (
         // M4 — empty state that teaches (docs/tours-and-help/02-specification.md §2.4).
         <Card className="h-96 flex flex-col items-center justify-center text-center text-ui-text-muted">
           <p className="font-medium text-ui-text-secondary">{t("planning.page.emptyTitle")}</p>

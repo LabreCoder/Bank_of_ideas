@@ -123,6 +123,9 @@ class UserResponse(BaseModel):
     owner_id: int
     created_at: datetime
     last_login_at: Optional[datetime] = None
+    # UX review (UX-19): the account has ideas or cycles, so it can't be deleted (only
+    # deactivated or anonymized). Settings disables "Delete" up front with the reason.
+    has_data: bool = False
 
 
 class InviteResponse(BaseModel):

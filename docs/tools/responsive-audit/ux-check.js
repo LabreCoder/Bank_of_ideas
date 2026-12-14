@@ -18,7 +18,30 @@ const onboardingOff = { ...fx.onboarding, welcome_seen: true, active: false, cur
 
 function api(url, method, body, opt) {
   const p = new URL(url).pathname.replace(/^\/api/, "");
-  if (opt.fail && opt.fail.test(p) && method === "GET") return { status: 500, body: { detail: "Server error (simulated)." } };
+  // opt.fail: a regex, or a function (path) => boolean, for GETs that answer 500.
+  const failing = typeof opt.fail === "function" ? opt.fail(p) : Boolean(opt.fail && opt.fail.test(p));
+  if (failing && method === "GET") return { status: 500, body: { detail: "Server error (simulated)." } };
+  // opt.anonymous: a visitor without a session (invite / reset screens).
+  if (opt.anonymous && p === "/auth/me") return { status: 401, body: { detail: "Not signed in." } };
+  if (p === "/auth/token/check") return { body: { email: fx.me.email, name: fx.me.name } };
+  // opt.planning: a planning kept in memory, so checklist add / delete / toggle answer like the API.
+  if (opt.planning && p.startsWith(`/planning/${opt.planning.id}`)) {
+    const pl = opt.planning;
+    const items = pl.checklist_items;
+    let m;
+    if (method === "POST" && p.endsWith("/checklist")) {
+      const data = JSON.parse(body || "{}");
+      const at = data.position ?? items.length;
+      items.splice(at, 0, { id: 900 + items.length + Math.floor(Math.random() * 1000), description: data.description, due_date: data.due_date || null, is_done: false, position: at });
+    } else if (method === "DELETE" && (m = p.match(/\/checklist\/(\d+)$/))) {
+      pl.checklist_items = items.filter((i) => String(i.id) !== m[1]);
+    } else if (method === "PATCH" && (m = p.match(/\/checklist\/(\d+)\/toggle$/))) {
+      const it = items.find((i) => String(i.id) === m[1]);
+      if (it) it.is_done = !it.is_done;
+    }
+    pl.checklist_items.forEach((i, n) => { i.position = n; });
+    return { body: pl };
+  }
   if (opt.expire && opt.expire() && !p.startsWith("/auth")) return { status: 401, body: { detail: "Not signed in." } };
   if (p === "/auth/me/onboarding") return { body: onboardingOff };
   if (method === "GET") {
@@ -31,6 +54,11 @@ function api(url, method, body, opt) {
     if ((m = p.match(/^\/planning\/(\d+)$/))) return { body: fx.plannings.find((x) => x.id == m[1]) };
     if ((m = p.match(/^\/cycle\/(\d+)$/))) return { body: fx.cycles.find((x) => x.id == m[1]) };
     return { body: [] };
+  }
+  let m2;
+  if ((m2 = p.match(/^\/ideas\/(\d+)\/(toggle|toggle-active|active)$/))) {
+    const idea = fx.ideas.find((x) => x.id == m2[1]);
+    return { body: { ...idea, is_active: !idea.is_active } };
   }
   let b = {};
   try { b = JSON.parse(body || "{}"); } catch {}
@@ -269,6 +297,94 @@ const safe = async (name, fn) => { try { await fn(); } catch (e) { note(name, "E
   await safe("mobile", async () => {
     const { ctx, page } = await open(browser, "/dashboard", { w: 375 });
     await shot(page, "mobile-dashboard", false);
+    await ctx.close();
+  });
+
+  // ---------- Phase 1 checks (docs/ux-review/01-analysis-plan-and-execution.md, Part 3) ----------
+
+  // UX-08: deleting a checklist item is immediate, and "Undo" puts it back in the same place, ticked.
+  await safe("UX-08-checklist-undo", async () => {
+    const planning = JSON.parse(JSON.stringify(fx.plannings[0]));
+    const { ctx, page } = await open(browser, `/planning/${planning.id}`, { planning });
+    const before = planning.checklist_items.map((i) => `${i.description}${i.is_done ? " ✓" : ""}`);
+    await page.getByRole("button", { name: new RegExp(`^Delete ${planning.checklist_items[0].description}`) }).click();
+    await page.waitForTimeout(500);
+    const dialog = await page.locator("[role=dialog]").count();
+    const toast = (await page.locator("[role=status][aria-live]").last().innerText()).replace(/\s+/g, " ");
+    const afterDelete = planning.checklist_items.length;
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.waitForTimeout(800);
+    const after = planning.checklist_items.map((i) => `${i.description}${i.is_done ? " ✓" : ""}`);
+    note("UX-08:checklist-undo", { confirmDialog: dialog > 0, toast, itemsAfterDelete: afterDelete, restoredSameOrder: JSON.stringify(after) === JSON.stringify(before), after });
+    await ctx.close();
+  });
+
+  // UX-18: Settings asks before switching tabs with text typed and not saved.
+  await safe("UX-18-settings", async () => {
+    const { ctx, page } = await open(browser, "/settings?tab=categories");
+    await page.getByPlaceholder(/Category name/).fill("Half typed");
+    await page.getByRole("tab", { name: "Owners" }).click();
+    await page.waitForTimeout(400);
+    const dialog = await page.locator("[role=alertdialog], [role=dialog]").first().innerText().catch(() => null);
+    await page.getByRole("button", { name: "Stay" }).click();
+    await page.waitForTimeout(300);
+    const kept = await page.getByPlaceholder(/Category name/).inputValue();
+    note("UX-18:settings-tab-switch", { dialog: dialog && dialog.replace(/\s+/g, " "), textKeptAfterStay: kept });
+    await ctx.close();
+  });
+
+  // UX-17 / UX-48: an end date before the start shows an error next to the field and blocks "Create";
+  // the chosen date also shows in the app's format.
+  await safe("UX-17-dates", async () => {
+    const { ctx, page } = await open(browser, "/planning/new");
+    const dates = page.locator('input[type="date"]');
+    await dates.nth(0).fill("2026-12-10");
+    await dates.nth(1).fill("2026-12-01");
+    await page.waitForTimeout(300);
+    const err = await page.getByText("The end date can't be before the start date.").count();
+    const submitDisabled = await page.getByRole("button", { name: /Create planning/ }).isDisabled();
+    const hints = await page.locator("span.num.text-xs").allInnerTexts();
+    const required = await page.locator("label").filter({ hasText: "Idea" }).first().innerText();
+    await shot(page, "phase1-date-error");
+    note("UX-17:dates", { errorShown: err > 0, submitDisabled, formattedHints: hints.slice(0, 3), ideaLabel: required.replace(/\s+/g, " ") });
+    await ctx.close();
+  });
+
+  // UX-16: "Try again" reloads after a failed load, without the false empty state.
+  await safe("UX-16-retry", async () => {
+    let failures = 6;
+    const { ctx, page } = await open(browser, "/ideas", { fail: (p) => p === "/ideas/" && failures-- > 0 });
+    await page.waitForTimeout(7000);
+    const alert = await page.locator("[role=alert]").innerText().catch(() => null);
+    const falseEmpty = await page.getByText("No ideas yet").count();
+    failures = 0;
+    await page.getByRole("button", { name: "Try again" }).click();
+    await page.waitForTimeout(1500);
+    const cards = await page.locator('[data-tour="ideas-list"] button').count();
+    note("UX-16:retry", { alert, falseEmptyStateShown: falseEmpty > 0, cardsAfterTryAgain: cards });
+    await ctx.close();
+  });
+
+  // UX-38: the password rule and the match are checked while typing.
+  await safe("UX-38-password", async () => {
+    const { ctx, page } = await open(browser, "/accept-invite#token=audit-token", { anonymous: true });
+    await page.locator("#token-password").fill("short");
+    await page.locator("#token-confirm").fill("shorter");
+    await page.waitForTimeout(200);
+    const mismatch = await page.getByText("Passwords don't match.").count();
+    const submitDisabled = await page.locator('button[type="submit"]').isDisabled();
+    const invalid = await page.locator("#token-password").getAttribute("aria-invalid");
+    note("UX-38:password", { mismatchShown: mismatch > 0, submitDisabled, passwordAriaInvalid: invalid });
+    await ctx.close();
+  });
+
+  // UX-03: deactivating an idea shows a toast with "Undo".
+  await safe("UX-03-deactivate", async () => {
+    const { ctx, page } = await open(browser, "/ideas/1");
+    await page.getByRole("button", { name: "Deactivate" }).click();
+    await page.waitForTimeout(500);
+    const toast = (await page.locator("[role=status][aria-live]").last().innerText()).replace(/\s+/g, " ");
+    note("UX-03:deactivate-toast", { toast });
     await ctx.close();
   });
 

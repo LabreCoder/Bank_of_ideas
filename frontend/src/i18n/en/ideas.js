@@ -70,8 +70,6 @@ export default {
     activateToPlan: "Activate the idea to create a planning for it.",
     deactivatedHidden:
       'Deactivated. It is now hidden from Ideas and the Dashboard — turn on "Show inactive" to find it again.',
-    deactivated: "Deactivated.",
-    activated: "Activated.",
     sessionExpired: "Not saved: your session expired. Sign in again, then leave the field to save.",
     updateError: "Couldn't update the idea.",
     nameEmpty: "The name can't be empty — the previous name was restored.",
@@ -101,5 +99,11 @@ export default {
     groupLabel: "Filter",
     clear: "Clear filters",
     removeChip: "Remove filter {{label}}",
+  },
+  // Toasts (UX review Phase 1).
+  toast: {
+    created: "Idea created",
+    deactivated: "Idea deactivated",
+    activated: "Idea activated",
   },
 };

@@ -287,10 +287,16 @@ export function buildSubtitle(activeCount, plannings, today = new Date()) {
   const dueThisWeek = plannings.filter(
     (p) => isOpenPlanning(p) && p.due_date && p.due_date >= startKey && p.due_date <= endKey
   ).length;
+  // UX review (UX-49): open plannings already past their due date are said, not hidden
+  // behind "0 due this week".
+  const late = plannings.filter((p) => isOpenPlanning(p) && p.due_date && p.due_date < startKey).length;
   const locale = appLocale();
   const date = todayStart.toLocaleDateString(locale, { weekday: "long", month: "short", day: "numeric" });
   // The line starts with the date: capital first letter (Portuguese weekdays are lowercase).
   const day = date.charAt(0).toLocaleUpperCase(locale) + date.slice(1);
   const ideas = tx("dashboard.subtitle.activeIdeas", { count: activeCount });
-  return [day, ideas, tx("dashboard.subtitle.dueThisWeek", { due: dueThisWeek })].join(" \u00b7 ");
+  const parts = [day, ideas];
+  if (late > 0) parts.push(tx("dashboard.subtitle.late", { count: late }));
+  parts.push(tx("dashboard.subtitle.dueThisWeek", { due: dueThisWeek }));
+  return parts.join(" \u00b7 ");
 }

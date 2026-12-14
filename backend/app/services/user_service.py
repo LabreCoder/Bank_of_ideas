@@ -90,6 +90,7 @@ def user_view(db: Session, user: AppUser) -> dict:
         "owner_id": user.owner_id,
         "created_at": user.created_at,
         "last_login_at": user.last_login_at,
+        "has_data": _has_data(db, user),
     }
 
 

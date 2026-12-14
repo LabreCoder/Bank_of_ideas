@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useList, useListsStatus } from "../services/queries";
+import ErrorBanner from "../components/Default/ErrorBanner";
 import CalendarGrid from "../components/Calendar/CalendarGrid";
 import CalendarLegend from "../components/Calendar/CalendarLegend";
 import DayIdeasModal from "../components/Dashboard/DayIdeasModal";
@@ -52,7 +53,7 @@ export default function Dashboard() {
   const [categories, , categoriesQuery] = useList("category");
   const [cycles, , cyclesQuery] = useList("cycle");
   const [cycleFilter, setCycleFilter] = useState(CYCLE_FILTER_ALL);
-  const { loading, loadError: error } = useListsStatus(
+  const { loading, loadError: error, refetch } = useListsStatus(
     [planningsQuery, ideasQuery, categoriesQuery, cyclesQuery],
     t("dashboard.page.loadError")
   );
@@ -121,20 +122,19 @@ export default function Dashboard() {
         cycles={cycles}
         cycleFilter={cycleFilter}
         onCycleFilterChange={setCycleFilter}
-        subtitle={subtitle}
+        // UX review (UX-45): no "0 active ideas" while loading or after a failed load.
+        subtitle={loading || error ? null : subtitle}
       />
 
-      {error && (
-        <div className="bg-status-red-bg border border-status-red-border text-status-red-fg text-sm rounded-md p-3">
-          {error}
-        </div>
-      )}
+      {/* UX review (UX-16): role="alert" and "Try again"; the cards are hidden while it shows,
+          so a failed load no longer looks like an empty account. */}
+      <ErrorBanner message={error} onRetry={refetch} />
 
       {loading ? (
         <div className="panel h-96 flex items-center justify-center text-ui-text-muted">
           {t("dashboard.page.loading")}
         </div>
-      ) : (
+      ) : error ? null : (
         <>
           {/* Prototype order: funnel → energy + next deliveries → intensity + empty week.
               The KPI strip was removed (the funnel already shows the counts); table and full calendar go to the end. */}

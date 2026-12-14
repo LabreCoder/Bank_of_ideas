@@ -37,4 +37,11 @@ export default {
     title: "Sair sem salvar?",
     message: "Você tem alterações não salvas. Sair sem salvar?",
   },
+  toast: {
+    region: "Avisos",
+    dismiss: "Fechar aviso",
+    undo: "Desfazer",
+    open: "Abrir",
+    tryAgain: "Tentar de novo",
+  },
 };

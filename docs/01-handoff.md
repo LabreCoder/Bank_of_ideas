@@ -4,7 +4,7 @@
 
 > Handoff file between Claude Code sessions (VS Code ⇄ Claude Desktop).
 > **Whoever takes over: read this whole file and `docs/visual-redesign/01-plan-and-stage1-execution.md` before any action.**
-> Last updated: 2026-12-14 — Claude Code session (UX review: analysis, plan and Phase 0 done; Phase 1 is next). **Start with the "Current work" section right after the rules.**
+> Last updated: 2026-12-14 — Claude Code session (UX review: analysis, plan, Phase 0 and Phase 1 done; Phase 2 waits on the user's decisions). **Start with the "Current work" section right after the rules.**
 
 ---
 
@@ -36,7 +36,7 @@ This section summarises the plan so the next session can carry on without readin
 - Because it starts from `arch/i18n`, which is not in `main` yet, a PR from `ux/review` to `main` also carries the tour upgrade and the translation, unless those PRs are merged first.
 - No database migration so far: the local database stays at `0010_user_language`.
 
-**Where it stands.** Phase 0 (quick wins) is **done, verified and committed** on `ux/review` (commit "UX review: analysis, plan and Phase 0 quick wins", local, not pushed). On 2026-12-14 the user approved D-7 (the toast) and D-8 (date fields: keep the native field and show the date in the app's format next to it), so **Phase 1 is in progress**.
+**Where it stands.** Phase 0 (quick wins) is **done, verified and committed** on `ux/review` (`4855f20`, local, not pushed). On 2026-12-14 the user approved D-7 (the toast) and D-8 (date fields: keep the native field and show the date in the app's format next to it), and **Phase 1 is done, verified and committed** too (its own commit, local). What it did and how it was checked is in Part 3 of the review document. On 2026-12-14 the user accepted the recommendations for D-1 to D-4, D-6 and D-9, so **Phase 2 is in progress** (in three blocks: A vocabulary and small fixes, B top bar and Settings, C autosave and the planning side panel). D-5 (global "+ New") stays with Phase 3.
 
 **The plan, phase by phase:**
 
@@ -53,7 +53,7 @@ This section summarises the plan so the next session can carry on without readin
     - each screen has its own browser tab title and one `<h1>`;
     - texts in both languages: sentence case, "Delete" vs "Remove", one error voice, "…" instead of "...", real plurals.
   - The full list and the checks are in Part 3 of the document.
-- **Phase 1 — feedback and control (next).** The app gets a way to say what just happened, and to undo it:
+- **Phase 1 — feedback and control (done, verified, committed).** The app gets a way to say what just happened, and to undo it:
   - **The toast.** A toast component (with `aria-live`) confirms creates, saves, deletes, deactivations, binds and unbinds, with "Undo" where the action can be reversed and "Open" after a create. The new item is highlighted and scrolled to. A planning created from the idea drawer leads to that planning.
   - **Undo instead of confirmation.** Unbinding a planning and removing a checklist item become immediate with "Undo". Unbinding also offers to revert a due date it had applied.
   - **One confirmation pattern.** Everything that cannot be undone uses the same `ConfirmDialog`, always with Cancel on the left. Today it is inline boxes in some places and dialogs in others, with the button order flipped.
@@ -65,7 +65,7 @@ This section summarises the plan so the next session can carry on without readin
   - **Both answers Phase 1 needed were given by the user on 2026-12-14 (approved):**
     - **D-7:** approve the toast, a new visual component (rule 4: no new style without a request). Approved.
     - **D-8:** how to handle date fields, which show the browser's format ("dd/mm/aaaa") even with the interface in English. Recommended: keep the native field and show the chosen date in the app's format next to it. Approved.
-- **Phase 2 — vocabulary and consistency.** It depends on the decisions D-1 to D-6 and D-9, all still open:
+- **Phase 2 — vocabulary and consistency (in progress).** The decisions below were accepted by the user on 2026-12-14 (the recommendations), except D-5, which belongs to Phase 3:
   - **D-1:** what a stopped idea is called. Today it is "Deactivate" / "Show inactive" while "Archived" means a cancelled planning. Recommended: "Archive" for ideas and "Cancelled" for plannings.
   - **D-2:** show only the stage on cards. Today cards read "In progress · In Development".
   - **D-3:** one way of saving in detail views. Recommended: autosave with "Saved", as the idea drawer already does.
@@ -97,6 +97,8 @@ This section summarises the plan so the next session can carry on without readin
 - `tour-walk.js` in both languages (250 checks each today).
 - The responsive audit `audit.js` + `extras.js` (300 runs today).
 - `docs/tools/responsive-audit/ux-check.js`, a script made for this review. It takes plain screenshots of every screen and reproduces the findings that show on screen; each finding fixed flips in its `log.json`. All these tools run as in §4.1.
+
+**Testing with the real data (local app).** The user's local admin account can be used for read-only checks in the app browser. **Its password is never written in the repository** (this file goes to GitHub). On 2026-12-14 the user signed it in through Claude with "Keep me signed in" ticked, so the app browser usually still has the session. If it has signed out, ask the user to sign in, or to give the password again in the chat. A dedicated local test account was offered; the user chose to keep using their own account (2026-12-14).
 
 **Rules for this work:**
 - Every new text goes in `frontend/src/i18n/en/` and `pt-BR/`.
@@ -476,3 +478,23 @@ When the user validates the last stage you did, **update this file** before clos
   - **Committed** at the user's request, before Phase 1, so each phase is one commit ("UX review: analysis, plan and Phase 0 quick wins"; local, not pushed).
   - **Next:** Phase 1. The user approved D-7 (toast) and D-8 (date fields) the same day. Phase 2 waits on D-1 to D-6 and D-9.
   - **Another machine:** nothing to run beyond pulling; no new dependency and no migration.
+- **2026-12-14 (later) — Claude Code (UX review, Phase 1):** Phase 0 committed at the user's request (`4855f20`), then Phase 1 done on `ux/review`, after the user approved D-7 (toast) and D-8 (b) (native date field plus the date in the app's format).
+  - **Built:**
+    - toasts (`context/ToastContext.jsx`) on every create / delete / bind / unbind / deactivate and on Settings saves, with "Undo" on deactivate, unbind and checklist-item delete, and "Open" on a new idea;
+    - one confirmation dialog for deletions (Cancel on the left);
+    - `ErrorBanner` with "Try again", with no false empty states;
+    - Settings asks before switching tabs or leaving with unsaved text (`hooks/useReportDirty.js`);
+    - `DateInput` with the date in the app's format and the end-after-start rule;
+    - required fields marked;
+    - live password checks;
+    - deleting what is in use disabled with the reason (API: `idea_count` on categories, `has_data` on users; admins only);
+    - "N late" in the Dashboard and Planning subtitles.
+  - **Verified:**
+    - backend pytest 220 (3 new); frontend `npm test` 39, build OK;
+    - `ux-check.js` (extended with the Phase 1 checks) all as expected;
+    - `text-snapshot.js` only planned differences;
+    - `tour-walk.js` 250/0 in both languages;
+    - responsive audit 300 runs, 0 sideways scroll; extras 0 issues.
+  - **Not committed.** Waits for the user's word; it will be a commit of its own.
+  - **Next:** Phase 2, after decisions D-1 to D-6 and D-9.
+  - **Another machine:** `docker compose restart api` (the category and user lists changed); no migration, no new dependency.

@@ -5,11 +5,12 @@ import { cycleApi } from "../../services/cycle";
 import { useList } from "../../services/queries";
 import { useAuth } from "../../context/AuthContext";
 import ConfirmDialog from "../Default/ConfirmDialog";
+import { useToast } from "../../context/ToastContext";
 import CycleProgressRing from "./CycleProgressRing";
 import CycleRuler from "./CycleRuler";
 import HelpTip from "../onboarding/HelpTip";
 import { cycleOwnerLabel, hiddenPlanningsLabel, readOnlyCycleMessage } from "./cycleOwner";
-import { Badge, Button, Input, Label, Select, StageGlyph, Textarea } from "../ui";
+import { Badge, Button, DateInput, Input, Label, Select, StageGlyph, Textarea } from "../ui";
 import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 import { TERMINAL_PLANNING_STATUSES } from "../../utils/planningStatus";
 import { stageFromPlanningStatus } from "../../utils/stage";
@@ -99,6 +100,8 @@ export default function CycleDetailPage({
   const [description, setDescription] = useState(cycle.description || "");
   const [startDate, setStartDate] = useState(cycle.start_date || "");
   const [dueDate, setDueDate] = useState(cycle.due_date || "");
+  // UX review (UX-17): an end before the start is caught next to the field, before "Save".
+  const dateError = startDate && dueDate && dueDate < startDate ? t("validation.endBeforeStart") : null;
   // Admin: "Cycle owner" ("" = Unassigned).
   const [ownerId, setOwnerId] = useState(cycle.owner_user_id == null ? "" : String(cycle.owner_user_id));
   // Accounts for the "Cycle owner" selector (admin only): the same cached list that
@@ -118,6 +121,7 @@ export default function CycleDetailPage({
   const [bindConflict, setBindConflict] = useState(null);
   const [conflictPrompt, setConflictPrompt] = useState(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const { notify } = useToast();
   const [savedRecently, setSavedRecently] = useState(false);
   const [removingMine, setRemovingMine] = useState(null); // planning to remove (someone else's cycle)
   const [confirmingRemoveHidden, setConfirmingRemoveHidden] = useState(false);
@@ -181,6 +185,7 @@ export default function CycleDetailPage({
   // D09: a single "Save" sends name, description, start and end (and the owner, if the
   // admin changed it). The backend validates everything together and saves nothing on conflict (409).
   const handleSave = async () => {
+    if (dateError) return;
     if (!name.trim()) {
       setError(t("cycles.detail.nameRequired"));
       return;
@@ -230,6 +235,7 @@ export default function CycleDetailPage({
       const updated = await cycleApi.bindPlanning(cycle.id, selectedPlanningId, confirmCandidate);
       onUpdated(updated);
       setSelectedPlanningId("");
+      notify({ message: t("cycles.toast.bound") });
     } catch (err) {
       if (err.status === 422 && err.detail?.requires_confirmation) {
         setConfirmationPrompt(err.detail);
@@ -249,12 +255,25 @@ export default function CycleDetailPage({
     }
   };
 
+  // UX review (UX-08): "Unbind" acts at once and the toast offers "Undo", which binds the
+  // planning again (accepting the date the cycle proposes, as the planning was already in it).
   const handleUnbind = async (planningId) => {
     setSaving(true);
     setError(null);
     try {
       const updated = await cycleApi.unbindPlanning(cycle.id, planningId);
       onUpdated(updated);
+      notify({
+        message: t("cycles.toast.unbound"),
+        action: {
+          label: t("common.toast.undo"),
+          onClick: () =>
+            cycleApi
+              .bindPlanning(cycle.id, planningId, true)
+              .then(onUpdated)
+              .catch((err) => notify({ tone: "error", message: err.message || t("cycles.detail.bindError") })),
+        },
+      });
     } catch (err) {
       setError(err.message || t("cycles.detail.unbindError"));
     } finally {
@@ -307,6 +326,7 @@ export default function CycleDetailPage({
       // Unsaved changes no longer make sense: release navigation.
       allowNextNavigation();
       onDeleted(cycle.id);
+      notify({ message: t("cycles.toast.deleted") });
       navigate("/cycle", { replace: true });
     } catch (err) {
       setError(err.message || t("cycles.detail.deleteError"));
@@ -619,12 +639,18 @@ export default function CycleDetailPage({
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 <div>
-                  <Label htmlFor={`${fieldId}-start`}>{t("cycles.detail.start")}</Label>
-                  <Input id={`${fieldId}-start`} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                  <Label required htmlFor={`${fieldId}-start`}>{t("cycles.detail.start")}</Label>
+                  <DateInput id={`${fieldId}-start`} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
                 </div>
                 <div>
                   <Label htmlFor={`${fieldId}-end`}>{t("cycles.detail.endOptional")}</Label>
-                  <Input id={`${fieldId}-end`} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                  <DateInput
+                    id={`${fieldId}-end`}
+                    value={dueDate}
+                    min={startDate || undefined}
+                    error={dateError}
+                    onChange={(e) => setDueDate(e.target.value)}
+                  />
                 </div>
               </div>
               <div>
@@ -707,40 +733,36 @@ export default function CycleDetailPage({
                 >
                   {dirty ? t("cycles.detail.unsaved") : savedRecently ? t("common.states.saved") : t("cycles.detail.allSaved")}
                 </span>
-                <Button onClick={handleSave} disabled={saving || !dirty}>
+                <Button onClick={handleSave} disabled={saving || !dirty || Boolean(dateError)}>
                   {saving ? t("common.actions.saving") : t("common.actions.save")}
                 </Button>
               </div>
 
               <div className="border-t border-ui-border pt-3">
-                {confirmingDelete ? (
-                  <div className="flex flex-col gap-2 rounded-md border border-status-red-border bg-status-red-bg p-3 text-sm text-status-red-fg">
-                    <span>{t("cycles.detail.deleteConfirm")}</span>
-                    {hiddenCount > 0 && (
-                      <span>
-                        {t("cycles.detail.deleteHidden", { count: hiddenCount })}
-                      </span>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="secondary" size="xs" onClick={() => setConfirmingDelete(false)} disabled={saving}>
-                        {t("common.actions.cancel")}
-                      </Button>
-                      <Button variant="danger" size="xs" onClick={handleDelete} disabled={saving}>
-                        {t("cycles.detail.deleteCycle")}
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <Button variant="danger-text" size="inline" onClick={() => setConfirmingDelete(true)}>
-                    {t("cycles.detail.deleteCycle")}
-                  </Button>
-                )}
+                {/* UX review (UX-08): confirmed in the shared ConfirmDialog (below). */}
+                <Button variant="danger-text" size="inline" onClick={() => setConfirmingDelete(true)}>
+                  {t("cycles.detail.deleteCycle")}
+                </Button>
               </div>
             </div>
           </aside>
         )}
       </div>
 
+      <ConfirmDialog
+        open={confirmingDelete}
+        title={t("cycles.detail.deleteTitle")}
+        message={
+          <>
+            <p>{t("cycles.detail.deleteConfirm")}</p>
+            {hiddenCount > 0 && <p className="mt-2">{t("cycles.detail.deleteHidden", { count: hiddenCount })}</p>}
+          </>
+        }
+        confirmLabel={t("cycles.detail.deleteCycle")}
+        busy={saving}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmingDelete(false)}
+      />
       <ConfirmDialog
         open={Boolean(removingMine)}
         title={t("cycles.detail.removeMineTitle")}

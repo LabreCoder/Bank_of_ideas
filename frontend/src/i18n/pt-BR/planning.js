@@ -28,7 +28,9 @@ export default {
     total_zero: "Nenhum planejamento",
     total_one: "{{count}} planejamento",
     total_other: "{{count}} planejamentos",
-    totalNextDue: "{{total}} · próximo prazo: {{idea}}, {{date}}",
+    nextDue: "próximo prazo: {{idea}}, {{date}}",
+    late_one: "{{count}} atrasado",
+    late_other: "{{count}} atrasados",
     newButton: "+ Novo planejamento",
     cycleFilter: "Ciclo: {{name}}",
     removeCycleFilter: "Remover filtro de ciclo",
@@ -107,16 +109,16 @@ export default {
     goToCycles: "Ir para Ciclos",
     oneIdeaNote:
       "Cada planejamento pertence a uma ideia e não pode ser movido para outra. Para planejar outra ideia, crie um novo planejamento a partir dela.",
-    confirmDeleteLabel: "Confirmar exclusão do planejamento",
+    deleteTitle: "Excluir planejamento?",
     // <name/> is the idea name (what people typed), shown in bold.
     deleteConfirm:
       "Excluir o planejamento de <name/>? O checklist vai junto. Ele também sai dos ciclos a que pertence. A ideia continua e volta para Rascunho. Isso não pode ser desfeito.",
-    deleting: "Excluindo…",
     deletePlanning: "Excluir planejamento",
-    removeItemTitle: "Excluir item do checklist?",
-    // <name/> is the item description, shown in bold.
-    removeItemMessage: "<name/> será excluído do checklist. Isso não pode ser desfeito.",
-    removeItemConfirm: "Excluir item",
     leaveMessage: "Suas alterações de status, datas ou detalhes (e qualquer item digitado e não adicionado) serão perdidas.",
+  },
+  toast: {
+    created: "Planejamento criado",
+    deleted: "Planejamento excluído",
+    itemDeleted: "Item do checklist excluído",
   },
 };

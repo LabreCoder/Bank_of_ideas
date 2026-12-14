@@ -103,3 +103,13 @@ test("intensity weeks and first empty future week", () => {
 test("subtitle is live", () => {
   assert.equal(buildSubtitle(1, [planning(10, activeIdea, [])], today), "Saturday, Nov 7 \u00b7 1 active idea \u00b7 1 due this week");
 });
+
+// UX review (UX-49): late plannings are counted in the subtitle, not hidden behind "0 due".
+test("subtitle counts late plannings", () => {
+  const late = { ...planning(11, activeIdea, []), due_date: "2026-11-05" };
+  const done = { ...planning(12, activeIdea, []), due_date: "2026-11-01", status: "Completed" };
+  assert.equal(
+    buildSubtitle(1, [late, done], today),
+    "Saturday, Nov 7 \u00b7 1 active idea \u00b7 1 late \u00b7 0 due this week"
+  );
+});

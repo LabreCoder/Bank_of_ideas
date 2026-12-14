@@ -70,8 +70,6 @@ export default {
     activateToPlan: "Ative a ideia para criar um planejamento para ela.",
     deactivatedHidden:
       'Desativada. Agora ela não aparece em Ideias nem no Dashboard — ative "Mostrar inativas" para encontrá-la de novo.',
-    deactivated: "Desativada.",
-    activated: "Ativada.",
     sessionExpired: "Não salvo: sua sessão expirou. Entre de novo e depois saia do campo para salvar.",
     updateError: "Não foi possível atualizar a ideia.",
     nameEmpty: "O nome não pode ficar vazio — o nome anterior foi restaurado.",
@@ -100,5 +98,10 @@ export default {
     groupLabel: "Filtro",
     clear: "Limpar filtros",
     removeChip: "Remover filtro {{label}}",
+  },
+  toast: {
+    created: "Ideia criada",
+    deactivated: "Ideia desativada",
+    activated: "Ideia ativada",
   },
 };

@@ -23,6 +23,9 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
   // An owner with a deactivated account doesn't get new ideas (the API would refuse with 400).
   const selectableOwners = owners.filter((o) => o.account_active !== false);
   const [error, setError] = useState(null);
+  // UX review (UX-17): "The idea must have a name." shows under the field, which gets the focus.
+  const [nameError, setNameError] = useState(null);
+  const nameRef = useRef(null);
   const [saving, setSaving] = useState(false);
 
   const update = (field, value) => setForm((f) => ({ ...f, [field]: value }));
@@ -39,7 +42,8 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) {
-      setError(t("ideas.form.nameRequired"));
+      setNameError(t("ideas.form.nameRequired"));
+      nameRef.current?.focus();
       return;
     }
     if (!form.owner_id) {
@@ -96,14 +100,25 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
             <h2 className="text-[15px] font-semibold text-ui-text-primary">{t("ideas.form.ideaSection")}</h2>
             
             <div data-tour="idea-name">
-              <Label htmlFor={`${fieldId}-name`}>{t("ideas.fields.name")}</Label>
+              <Label required htmlFor={`${fieldId}-name`}>{t("ideas.fields.name")}</Label>
               <Input id={`${fieldId}-name`}
+                ref={nameRef}
                 type="text"
                 value={form.name}
-                onChange={(e) => update("name", e.target.value)}
+                onChange={(e) => {
+                  update("name", e.target.value);
+                  if (nameError && e.target.value.trim()) setNameError(null);
+                }}
                 maxLength={IDEA_NAME_MAX}
+                aria-invalid={nameError ? true : undefined}
+                aria-describedby={nameError ? `${fieldId}-name-error` : undefined}
                 autoFocus
               />
+              {nameError && (
+                <p id={`${fieldId}-name-error`} className="mt-1 text-xs text-status-red-fg">
+                  {nameError}
+                </p>
+              )}
             </div>
 
             <div>
@@ -153,7 +168,7 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
             </div>
 
             <div>
-              <Label htmlFor={`${fieldId}-owner`}>{t("ideas.fields.owner")}</Label>
+              <Label required htmlFor={`${fieldId}-owner`}>{t("ideas.fields.owner")}</Label>
               <Select id={`${fieldId}-owner`}
                 value={form.owner_id}
                 onChange={(e) => update("owner_id", e.target.value)}

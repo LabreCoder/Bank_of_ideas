@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { cycleApi } from "../services/cycle";
 import { useList, useListsStatus } from "../services/queries";
+import ErrorBanner from "../components/Default/ErrorBanner";
 import { useAuth } from "../context/AuthContext";
 import CycleRow from "../components/Cycle/CycleRow";
 import CycleFormModal from "../components/Cycle/CycleFormModal";
@@ -15,6 +16,7 @@ import { applyCycleFilters } from "../utils/cycleFilters";
 import { cycleSubtitle } from "../utils/cycleStatus";
 import { Button } from "../components/ui";
 import { usePageTitle } from "../hooks/usePageTitle";
+import { useToast } from "../context/ToastContext";
 
 function assignResultMessage(t, { assigned, still_unassigned: stillUnassigned }) {
   return t("cycles.page.assignResult", { count: assigned, still: stillUnassigned });
@@ -27,7 +29,7 @@ export default function Cycles() {
   // immediately and are refreshed in the background. setCycles updates the cache.
   const [cycles, setCycles, cyclesQuery] = useList("cycle");
   const [plannings, , planningsQuery] = useList("planning");
-  const { loading, loadError } = useListsStatus([cyclesQuery, planningsQuery], t("cycles.page.loadError"));
+  const { loading, loadError, refetch } = useListsStatus([cyclesQuery, planningsQuery], t("cycles.page.loadError"));
   // Error from an action (e.g. "Assign old cycles").
   const [actionError, setError] = useState(null);
   const error = actionError || loadError;
@@ -42,6 +44,7 @@ export default function Cycles() {
   const navigate = useNavigate();
   const titleCycle = cycleId ? cycles.find((c) => String(c.id) === cycleId) : null;
   usePageTitle(titleCycle?.name || t("cycles.page.title"));
+  const { notify } = useToast();
 
   const { filters, updateFilter, resetFilters } = useCycleFilters();
 
@@ -96,6 +99,7 @@ export default function Cycles() {
   const handleCreated = (newCycle) => {
     setCycles((prev) => [newCycle, ...prev]);
     setIsCreateOpen(false);
+    notify({ message: t("cycles.toast.created") });
     if (newCycle?.id != null) navigate(`/cycle/${newCycle.id}`);
   };
 
@@ -192,7 +196,7 @@ export default function Cycles() {
             {t("cycles.page.title")}
           </h1>
           <p className="num mt-1 text-sm text-ui-text-secondary" aria-live="polite">
-            {loading ? t("cycles.page.loadingList") : cycleSubtitle(cycles)}
+            {loading ? t("cycles.page.loadingList") : loadError ? null : cycleSubtitle(cycles)}
           </p>
         </header>
         <div className="flex flex-wrap items-center gap-3">
@@ -213,11 +217,7 @@ export default function Cycles() {
         </div>
       </div>
 
-      {error && (
-        <div className="bg-status-red-bg border border-status-red-border text-status-red-fg text-sm rounded-md p-3 mb-4">
-          {error}
-        </div>
-      )}
+      <ErrorBanner message={error} onRetry={loadError ? refetch : undefined} />
 
       {assignResult && (
         <div
@@ -235,7 +235,7 @@ export default function Cycles() {
       <div data-tour="cycle-list">
       {loading ? (
         <p className="text-sm text-ui-text-muted">{t("cycles.page.loadingList")}</p>
-      ) : cycles.length === 0 ? (
+      ) : loadError ? null : cycles.length === 0 ? (
         <div className="text-center py-12 px-4 bg-ui-surface-2 rounded-lg border border-dashed border-ui-border">
           <p className="text-sm font-medium text-ui-text-secondary">{t("cycles.page.emptyTitle")}</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-ui-text-muted">
