@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { usePageTitle } from "../../hooks/usePageTitle";
 import { Card, Input, Label } from "../ui";
 import LanguageSelect from "../LanguageSelect";
 import { changeLanguage } from "../../i18n";
@@ -8,6 +9,7 @@ import { changeLanguage } from "../../i18n";
 // card and no navigation. Same tokens and components as the rest of the app.
 export function AuthShell({ title, subtitle, children, footer }) {
   const { t } = useTranslation();
+  usePageTitle(title);
   return (
     <div className="flex min-h-screen flex-col bg-ui-page text-ui-text-primary">
       {/* Same theme-colored line as the app's top bar (Topbar). */}
@@ -55,7 +57,9 @@ export function AuthMessage({ tone = "error", children }) {
 }
 
 // Password field with "Show password" (SEC-02: pasting is allowed, nothing blocks password managers).
-export function PasswordField({ label, value, onChange, autoComplete = "current-password", autoFocus = false, id }) {
+// describedBy / invalid (UX review UX-38): link the field to its rule or error text, and mark it
+// invalid while what was typed breaks the rule.
+export function PasswordField({ label, value, onChange, autoComplete = "current-password", autoFocus = false, id, describedBy, invalid = false }) {
   const { t } = useTranslation();
   const fallbackId = useId();
   const inputId = id || fallbackId;
@@ -81,6 +85,8 @@ export function PasswordField({ label, value, onChange, autoComplete = "current-
         onChange={(e) => onChange(e.target.value)}
         autoComplete={autoComplete}
         autoFocus={autoFocus}
+        aria-describedby={describedBy}
+        aria-invalid={invalid || undefined}
         required
       />
     </div>

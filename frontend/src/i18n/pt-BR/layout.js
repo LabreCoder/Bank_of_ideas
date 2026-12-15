@@ -4,7 +4,7 @@ export default {
   skipToContent: "Pular para o conteúdo",
   topbar: {
     mainNav: "Principal",
-    languageButton: "Idioma: {{language}}",
+
   },
   // Ring of the cycle in progress (components/ActiveCycleBadge.jsx).
   activeCycle: {
@@ -16,10 +16,21 @@ export default {
     daysLeft_other: "faltam {{count}} dias",
     open: "Abrir o ciclo ativo {{name}}: {{pct}}% concluído, {{when}}",
   },
+  newMenu: {
+    button: "Novo",
+    label: "Criar novo",
+    items: { idea: "Ideia", planning: "Planejamento", cycle: "Ciclo" },
+    hint: "As teclas funcionam em qualquer tela, menos enquanto você digita.",
+  },
+  preferences: {
+    title: "Preferências",
+    open: "Preferências: idioma {{language}}, som ambiente {{sound}}",
+    soundOn: "tocando",
+    soundOff: "desligado",
+  },
   sound: {
     title: "Som ambiente",
-    openPlaying: "Som ambiente: tocando. Abrir controles de som",
-    openOff: "Som ambiente: desligado. Abrir controles de som",
+
     play: "Tocar",
     pause: "Pausar",
     track: "Faixa",
@@ -59,12 +70,14 @@ export default {
     button: "Menu da conta de {{name}}",
     buttonUpdated: "Menu da conta de {{name}} (um tour que você fez foi atualizado)",
     profile: "Perfil",
-    users: "Usuários",
+    users: "Pessoas",
     resumeTour: "Retomar tour",
     resumeTourDetail: "({{tour}} · passo {{step}} de {{total}})",
     pageTour: "Tour desta página",
     allTours: "Todos os tours",
     manageTours: "Gerenciar tours em Configurações",
+    on: "ligado",
+    off: "desligado",
     signOut: "Sair",
     signOutError: "Não foi possível sair. Verifique sua conexão e tente de novo.",
   },
@@ -79,7 +92,7 @@ export default {
     dismissLabel: "Dispensar aviso",
   },
   confirm: {
-    working: "Processando...",
+    working: "Processando…",
   },
   detailModal: {
     dirtyMessage: "Você tem alterações não salvas. Fechar sem salvar?",
@@ -95,6 +108,6 @@ export default {
     ofTotal: "/ {{total}} concluídos",
   },
   stage: {
-    inactive: "Inativa",
+    inactive: "Arquivada",
   },
 };

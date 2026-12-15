@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { useReportDirty } from "../../hooks/useReportDirty";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import InUseNotice from "./InUseNotice";
 import CategoryColorPicker from "./CategoryColorPicker";
@@ -8,6 +9,7 @@ import { useList, useListsStatus } from "../../services/queries";
 import { useAuth } from "../../context/AuthContext";
 import { buildCategoryColorMap, getCategoryColor } from "../../utils/categoryColors";
 import { Button, IconButton, Input, Label } from "../ui";
+import { useToast } from "../../context/ToastContext";
 
 const EMPTY_DRAFT = { name: "", description: "", color: null };
 const DESCRIPTION_MAX = 200;
@@ -33,8 +35,9 @@ function TrashIcon() {
 
 // UC-21: categories are shared; only admin creates, edits and removes. For a
 // member the panel is read-only, with the lock explained on screen.
-export default function CategoriesPanel() {
+export default function CategoriesPanel({ onDirtyChange }) {
   const { t } = useTranslation();
+  const { notify } = useToast();
   const { isAdmin } = useAuth();
   // Cached list (services/queries.js), the same one used by Ideas and Planning.
   const [categories, setCategories, categoriesQuery] = useList("category");
@@ -49,6 +52,19 @@ export default function CategoriesPanel() {
 
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState(EMPTY_DRAFT);
+
+  // UX review (UX-18): a new category being typed, or an edit with changes, is unsaved.
+  const editingOriginal = categories.find((c) => c.id === editingId);
+  useReportDirty(
+    onDirtyChange,
+    Boolean(newDraft.name.trim() || newDraft.description.trim()) ||
+      Boolean(
+        editingOriginal &&
+          (editDraft.name !== editingOriginal.name ||
+            editDraft.description !== (editingOriginal.description || "") ||
+            (editDraft.color || null) !== (editingOriginal.color || null))
+      )
+  );
 
   // Color chosen by the user, or the automatic one (position in the full list), same as the Dashboard.
   const colorMap = useMemo(() => buildCategoryColorMap(categories), [categories]);
@@ -67,6 +83,7 @@ export default function CategoriesPanel() {
       // when the list is refreshed right after.
       setCategories((prev) => [...prev, created]);
       setNewDraft(EMPTY_DRAFT);
+      notify({ message: t("settings.toast.categoryAdded") });
     } catch (err) {
       setError(err.message || t("settings.categories.addError"));
     } finally {
@@ -95,6 +112,7 @@ export default function CategoriesPanel() {
       });
       setCategories((prev) => prev.map((c) => (c.id === id ? updated : c)));
       cancelEditing();
+      notify({ message: t("settings.toast.categorySaved") });
     } catch (err) {
       setError(err.message || t("settings.categories.updateError"));
     }
@@ -109,6 +127,7 @@ export default function CategoriesPanel() {
     try {
       await categoriesApi.delete(category.id);
       setCategories((prev) => prev.filter((c) => c.id !== category.id));
+      notify({ message: t("settings.toast.categoryDeleted") });
     } catch (err) {
       // 409: some idea still uses this category.
       if (err.status === 409) setBlocked({ id: category.id, name: category.name });
@@ -254,13 +273,27 @@ export default function CategoriesPanel() {
                       >
                         {c.description || t("settings.categories.noDescription")}
                       </p>
+                      {/* UX review (UX-19): admins see how many ideas use it (the reason the trash is off). */}
+                      {isAdmin && c.idea_count != null && (
+                        <p className="num text-xs text-ui-text-muted">{t("settings.items.ideaCount", { count: c.idea_count })}</p>
+                      )}
                     </div>
                     {isAdmin && (
                       <div className="flex shrink-0 gap-1">
                         <IconButton label={t("settings.items.edit", { name: c.name })} tone="accent" size="md" onClick={() => startEditing(c)}>
                           <PencilIcon />
                         </IconButton>
-                        <IconButton label={t("settings.items.remove", { name: c.name })} tone="danger" size="md" onClick={() => setPendingDelete(c)}>
+                        <IconButton
+                          label={
+                            c.idea_count > 0
+                              ? t("settings.items.inUseDelete", { name: c.name, count: c.idea_count })
+                              : t("settings.items.remove", { name: c.name })
+                          }
+                          tone="danger"
+                          size="md"
+                          disabled={c.idea_count > 0}
+                          onClick={() => setPendingDelete(c)}
+                        >
                           <TrashIcon />
                         </IconButton>
                       </div>

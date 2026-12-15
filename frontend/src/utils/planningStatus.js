@@ -24,3 +24,7 @@ export const STATUS_FALLBACK_STYLE = "bg-ui-surface-2 text-ui-text-secondary bor
 
 // Final statuses (mirrors the backend's TERMINAL_PLANNING_STATUSES).
 export const TERMINAL_PLANNING_STATUSES = new Set(["Completed", "Cancelled"]);
+
+// UX review (UX-55): a new planning starts open; "Completed" and "Cancelled" are chosen later,
+// on the planning page.
+export const OPENING_PLANNING_STATUS_OPTIONS = PLANNING_STATUS_OPTIONS.filter((s) => !TERMINAL_PLANNING_STATUSES.has(s));

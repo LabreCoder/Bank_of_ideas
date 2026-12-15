@@ -3,9 +3,9 @@ import { useState, useId } from "react";
 import { useTranslation } from "react-i18next";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
-import { PLANNING_STATUS_OPTIONS } from "../../utils/planningStatus";
+import { OPENING_PLANNING_STATUS_OPTIONS } from "../../utils/planningStatus";
 import { planningStatusLabel } from "../../utils/labels";
-import { Badge, Button, Input, Label, Select, Textarea } from "../ui";
+import { Badge, Button, DateInput, Input, Label, Select, Textarea } from "../ui";
 
 function ChecklistEmptyIcon() {
   return (
@@ -61,12 +61,17 @@ export default function PlanningFormPanel({
     setChecklistDraft((items) => items.filter((_, i) => i !== index));
   };
 
+  // UX review (UX-17): checked on screen before saving (the API refused it only after "Create").
+  const dateError =
+    form.start_date && form.due_date && form.due_date < form.start_date ? t("validation.endBeforeStart") : null;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.idea_id) {
       setError(t("planning.form.ideaRequired"));
       return;
     }
+    if (dateError) return;
 
     setSaving(true);
     setError(null);
@@ -119,7 +124,7 @@ export default function PlanningFormPanel({
 
               <div className="flex flex-col gap-4">
                 <div>
-                  <Label htmlFor={`${fieldId}-idea`}>{t("planning.fields.idea")}</Label>
+                  <Label required htmlFor={`${fieldId}-idea`}>{t("planning.fields.idea")}</Label>
                   <Select id={`${fieldId}-idea`}
                     value={form.idea_id}
                     onChange={(e) => updateForm("idea_id", e.target.value)}
@@ -157,17 +162,17 @@ export default function PlanningFormPanel({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label htmlFor={`${fieldId}-start`}>{t("planning.fields.start")}</Label>
-                    <Input id={`${fieldId}-start`}
-                      type="date"
+                    <DateInput id={`${fieldId}-start`}
                       value={form.start_date}
                       onChange={(e) => updateForm("start_date", e.target.value)}
                     />
                   </div>
                   <div>
                     <Label htmlFor={`${fieldId}-due`}>{t("planning.fields.due")}</Label>
-                    <Input id={`${fieldId}-due`}
-                      type="date"
+                    <DateInput id={`${fieldId}-due`}
                       value={form.due_date}
+                      min={form.start_date || undefined}
+                      error={dateError}
                       onChange={(e) => updateForm("due_date", e.target.value)}
                     />
                   </div>
@@ -179,7 +184,7 @@ export default function PlanningFormPanel({
                     value={form.status}
                     onChange={(e) => updateForm("status", e.target.value)}
                   >
-                    {PLANNING_STATUS_OPTIONS.map((s) => (
+                    {OPENING_PLANNING_STATUS_OPTIONS.map((s) => (
                       <option key={s} value={s}>
                         {planningStatusLabel(s)}
                       </option>
@@ -218,8 +223,7 @@ export default function PlanningFormPanel({
                 />
               </div>
               <div>
-                <Input
-                  type="date"
+                <DateInput
                   value={checklistItem.due_date}
                   aria-label={t("planning.form.itemDueLabel")}
                   onChange={(e) =>
@@ -280,7 +284,7 @@ export default function PlanningFormPanel({
                 <Button variant="ghost" onClick={onClose}>
                   {t("common.actions.cancel")}
                 </Button>
-                <Button type="submit" disabled={saving} data-tour="planning-save">
+                <Button type="submit" disabled={saving || Boolean(dateError)} data-tour="planning-save">
                   {saving ? t("common.actions.saving") : t("planning.form.submit")}
                 </Button>
               </div>

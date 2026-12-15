@@ -150,4 +150,10 @@ MESSAGES = {
 
     # ------------------------------------------------------------ schemas (custom validation, 422)
     "{field} cannot be null": "O campo {field} não pode ficar vazio",
+
+    # ------------------------------------------------------------ trash (UX review Phase 3)
+    "Trash item not found": "Item da lixeira não encontrado",
+    "The idea of this planning no longer exists.": "A ideia deste planejamento não existe mais.",
+    "This idea already has another planning. Delete it first to restore this one.":
+        "Esta ideia já tem outro planejamento. Exclua-o primeiro para restaurar este.",
 }

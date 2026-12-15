@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import PlanningChip, { PLANNING_DRAG_TYPE } from "./PlanningChip";
+import { TERMINAL_PLANNING_STATUSES } from "../../utils/planningStatus";
 import {
   addDays,
   getPeriodLabel,
@@ -25,6 +28,8 @@ export default function CalendarGrid({
   onAnchorDateChange,
   onDayClick,
   onOpenPlanning,
+  // UX review Phase 3: drag a planning to another day (month view) or from the "No date" tray.
+  onMovePlanning,
 }) {
   const { t } = useTranslation();
   const monthWeeks = getMonthMatrix(anchorDate.getFullYear(), anchorDate.getMonth());
@@ -79,7 +84,16 @@ export default function CalendarGrid({
       </h3>
 
       {view === "month" && (
-        <CalendarMonthView weeks={monthWeeks} anchorDate={anchorDate} dueMap={dueMap} onDayClick={onDayClick} />
+        <div className={onMovePlanning ? "md:grid md:grid-cols-[minmax(0,1fr)_13rem] md:gap-4" : ""}>
+          <CalendarMonthView
+            weeks={monthWeeks}
+            anchorDate={anchorDate}
+            dueMap={dueMap}
+            onDayClick={onDayClick}
+            onMovePlanning={onMovePlanning}
+          />
+          {onMovePlanning && <NoDateTray plannings={plannings} onOpenPlanning={onOpenPlanning} onMovePlanning={onMovePlanning} />}
+        </div>
       )}
       {view === "week" && (
         <CalendarWeekView weekDates={weekDates} plannings={plannings} onDayClick={onDayClick} />
@@ -88,5 +102,66 @@ export default function CalendarGrid({
         <CalendarDayView dayDate={dayDate} plannings={plannings} onOpenPlanning={onOpenPlanning} />
       )}
     </div>
+  );
+}
+
+// "No date" tray (UX review Phase 3, CoSchedule's "Unscheduled Bin"): open plannings without a
+// due date, to drag onto a day of the month. Dropping a chip from a day back here clears its date.
+// Desktop only (drag and drop is not a touch gesture); the date field in the planning panel is
+// the way that works everywhere, keyboard included.
+function NoDateTray({ plannings, onOpenPlanning, onMovePlanning }) {
+  const { t } = useTranslation();
+  const [over, setOver] = useState(false);
+  const undated = (plannings ?? []).filter((p) => !p.due_date && !TERMINAL_PLANNING_STATUSES.has(p.status));
+  return (
+    <aside
+      aria-labelledby="no-date-tray-title"
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes(PLANNING_DRAG_TYPE)) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOver(false);
+      }}
+      onDrop={(e) => {
+        const id = e.dataTransfer.getData(PLANNING_DRAG_TYPE);
+        setOver(false);
+        if (!id) return;
+        e.preventDefault();
+        onMovePlanning(Number(id), null);
+      }}
+      className={`hidden rounded-md border border-dashed p-2.5 md:block ${over ? "border-accent-500 bg-ui-accent-soft" : "border-ui-border"}`}
+    >
+      <h4 id="no-date-tray-title" className="text-[13px] font-semibold text-ui-text-primary">
+        {t("dashboard.calendar.noDate.title")}
+      </h4>
+      <p className="mb-2 text-[11px] text-ui-text-muted">{t("dashboard.calendar.noDate.hint")}</p>
+      {undated.length === 0 ? (
+        <p className="text-xs text-ui-text-muted">{t("dashboard.calendar.noDate.empty")}</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {undated.map((p) => (
+            <li key={p.id}>
+              {/* Draggable, and opens the planning on click / Enter (it can't be a <button>: dragging
+                  from inside one fails in some browsers). */}
+              <PlanningChip
+                planning={p}
+                draggable
+                role="button"
+                tabIndex={0}
+                onClick={() => onOpenPlanning?.(p.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onOpenPlanning?.(p.id);
+                  }
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </aside>
   );
 }

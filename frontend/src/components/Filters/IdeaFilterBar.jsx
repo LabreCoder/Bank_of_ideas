@@ -16,6 +16,8 @@ export default function IdeaFilterBar({
   onClear,
   activeCount,
   searchPlaceholder,
+  // Chips the page adds (e.g. Planning's cycle filter, UX review UX-23), shown with the others.
+  extraChips = [],
 }) {
   const { t } = useTranslation();
   const categoryOptions = [
@@ -45,6 +47,8 @@ export default function IdeaFilterBar({
     });
   }
 
+  chips.push(...extraChips);
+
   return (
     <FilterBar
       tabs={tabs}
@@ -56,6 +60,9 @@ export default function IdeaFilterBar({
       chips={chips}
       activeCount={activeCount}
       onClear={onClear}
+      // UX-56: on phones category, owner and "Show archived" fold behind "Filters".
+      collapsible
+      collapsedCount={(filters.categoryId ? 1 : 0) + (filters.ownerId ? 1 : 0) + (filters.active !== "true" ? 1 : 0)}
     >
       <FilterSelect
         label={t("ideas.filters.category")}

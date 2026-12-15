@@ -18,13 +18,32 @@ export function planningStage(planning) {
   return stageFromPlanningStatus(planning.status);
 }
 
-// Compact chip (not interactive): goes inside calendar buttons.
-export default function PlanningChip({ planning, className = "" }) {
+// MIME type of a planning being dragged on the calendar (UX review Phase 3).
+export const PLANNING_DRAG_TYPE = "application/x-boi-planning";
+
+// Compact chip. Inside a calendar day it is not a control (the day's button is); with
+// `draggable` it can be dragged to another day (the planning's id travels as PLANNING_DRAG_TYPE).
+export default function PlanningChip({ planning, className = "", draggable = false, ...rest }) {
   const { t } = useTranslation();
   const stage = planningStage(planning);
   const name = planning.idea?.name || t("dashboard.calendar.untitled");
+  const dragProps = draggable
+    ? {
+        draggable: true,
+        onDragStart: (e) => {
+          e.dataTransfer.setData(PLANNING_DRAG_TYPE, String(planning.id));
+          e.dataTransfer.effectAllowed = "move";
+        },
+      }
+    : {};
   return (
-    <span className={`${CHIP_BASE} ${CHIP_BY_STAGE[stage]} ${className}`} data-stage={stage} title={`${name} (${t(`dashboard.calendar.chipStage.${stage}`)})`}>
+    <span
+      className={`${CHIP_BASE} ${CHIP_BY_STAGE[stage]} ${draggable ? "cursor-grab active:cursor-grabbing" : ""} ${className}`}
+      data-stage={stage}
+      title={`${name} (${t(`dashboard.calendar.chipStage.${stage}`)})`}
+      {...dragProps}
+      {...rest}
+    >
       <StageGlyph stage={stage} className="h-3 w-3" />
       <span className="min-w-0 truncate">{name}</span>
     </span>

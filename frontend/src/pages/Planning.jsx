@@ -3,18 +3,25 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { planningApi } from "../services/planning";
 import { useList, useListsStatus } from "../services/queries";
+import ErrorBanner from "../components/Default/ErrorBanner";
 import PlanningCard from "../components/Planning/PlanningCard";
 import PlanningFormPanel from "../components/Planning/PlanningFormPanel";
 import PlanningDetailPanel from "../components/Planning/PlanningDetailPanel";
+import SidePanel from "../components/Default/SidePanel";
 import IdeaFilterBar from "../components/Filters/IdeaFilterBar";
 import NotFoundMessage from "../components/Default/NotFoundMessage";
 import ScopeToggle from "../components/auth/ScopeToggle";
-import { Button, ButtonLink, Card } from "../components/ui";
+import { Button, ButtonLink, Card, StageGlyph } from "../components/ui";
 import { useIdeaFilters } from "../hooks/useIdeaFilters";
 import { useGoBack } from "../hooks/useGoBack";
+import { usePageTitle } from "../hooks/usePageTitle";
+import HelpTip from "../components/onboarding/HelpTip";
+import { useToast } from "../context/ToastContext";
+import { trashApi } from "../services/trash";
 import { matchesIdeaFilters } from "../utils/ideaFilters";
 
 import { TERMINAL_PLANNING_STATUSES } from "../utils/planningStatus";
+import { localDateToKey } from "../utils/calendar";
 import { stageFromPlanningStatus } from "../utils/stage";
 import { stageLabel } from "../utils/labels";
 import { formatMediumDate } from "../utils/dateFormat";
@@ -39,7 +46,7 @@ export default function Planning() {
   const cycleParam = searchParams.get("cycle");
   const cycleFilterId = cycleParam && Number.isInteger(Number(cycleParam)) ? Number(cycleParam) : null;
   const navigate = useNavigate();
-  const { goBack, hasInternalHistory } = useGoBack("/planning");
+  const { goBack } = useGoBack("/planning");
 
   const isCreate = planningParam === "new";
   const detailId = planningParam && !isCreate ? Number(planningParam) : null;
@@ -54,7 +61,7 @@ export default function Planning() {
   // Cycles only enrich the screen (links and filter): if they fail, the list still works
   // (that's why they are not part of the error below).
   const [cycles, , cyclesQuery] = useList("cycle");
-  const { loading: listsLoading, loadError } = useListsStatus(
+  const { loading: listsLoading, loadError, refetch } = useListsStatus(
     [planningsQuery, ideasQuery, categoriesQuery, ownersQuery],
     t("planning.page.loadError")
   );
@@ -74,6 +81,8 @@ export default function Planning() {
   const listedPlanning = detailId ? plannings.find((p) => p.id === detailId) : null;
   const detailPlanning =
     listedPlanning ?? (fetchedPlanning?.id === detailId ? fetchedPlanning : null);
+  usePageTitle(isCreate ? t("planning.form.title") : detailPlanning?.idea?.name || t("planning.page.title"));
+  const { notify } = useToast();
 
   useEffect(() => {
     setNotFound(false);
@@ -133,20 +142,29 @@ export default function Planning() {
 
   // Empty state that teaches only when there are no plannings and no filters (tab, idea or ?cycle=).
   const hasFilters = activeCount > 0 || activeTab !== "All" || Boolean(cycleFilterId);
+  // UX review (UX-07): "Clear filters" (bar and empty state) also resets the stage tab, and a
+  // tab other than "All" counts as a filter. The cycle filter keeps its own ✕.
+  const clearAllFilters = () => {
+    resetFilters();
+    setActiveTab("All");
+  };
 
   // Live subtitle: total and the next due date among the open plannings.
   const subtitle = useMemo(() => {
     const total = t("planning.page.total", { count: plannings.length });
-    const upcoming = plannings
-      .filter((p) => p.due_date && !TERMINAL_PLANNING_STATUSES.has(p.status))
+    // UX review (UX-49): a planning past its due date is "late", not the "next due".
+    const todayKey = localDateToKey(new Date());
+    const open = plannings.filter((p) => p.due_date && !TERMINAL_PLANNING_STATUSES.has(p.status));
+    const late = open.filter((p) => p.due_date < todayKey).length;
+    const upcoming = open
+      .filter((p) => p.due_date >= todayKey)
       .sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
-    return upcoming
-      ? t("planning.page.totalNextDue", {
-          total,
-          idea: upcoming.idea.name,
-          date: formatMediumDate(upcoming.due_date),
-        })
-      : total;
+    const parts = [total];
+    if (late > 0) parts.push(t("planning.page.late", { count: late }));
+    if (upcoming) {
+      parts.push(t("planning.page.nextDue", { idea: upcoming.idea.name, date: formatMediumDate(upcoming.due_date) }));
+    }
+    return parts.join(" · ");
   }, [plannings, t]);
 
   const availableIdeas = useMemo(
@@ -162,7 +180,11 @@ export default function Planning() {
         idea.id === created.idea?.id ? { ...idea, execution_status: "In Planning" } : idea
       )
     );
-    goBack();
+    // UX review (UX-03): the new planning opens, so its checklist and dates are right there;
+    // this also covers a planning started from the idea drawer, which used to land back on the
+    // idea. "replace" keeps the form out of the history.
+    notify({ message: t("planning.toast.created") });
+    navigate(`/planning/${created.id}`, { replace: true });
   };
 
   const handleUpdated = (updated) => {
@@ -181,6 +203,18 @@ export default function Planning() {
         )
       );
     }
+    // UX review Phase 3: the planning went to the trash, so "Undo" restores it from there.
+    notify({
+      message: t("planning.toast.deleted"),
+      action: {
+        label: t("common.toast.undo"),
+        onClick: () =>
+          trashApi
+            .restoreLatest("planning", planningId)
+            .then(() => notify({ message: t("planning.toast.restored") }))
+            .catch((err) => notify({ tone: "error", message: err.message || t("settings.trash.restoreError") })),
+      },
+    });
     goBack();
   };
 
@@ -190,27 +224,33 @@ export default function Planning() {
     );
   }
 
-  const backLabel = hasInternalHistory ? t("common.actions.back") : t("planning.page.title");
+  // UX review (UX-54): the back link always names where it goes (it still uses the history).
+  const backLabel = t("planning.page.title");
 
-  if (detailId) {
-    if (!detailPlanning) {
-      return (
-        <div className="py-20 text-center text-ui-text-muted">
+  // UX review D-4 (approved by the user on 2026-12-14): the planning opens in a side panel over the
+  // list, which stays in place behind it (it used to replace the page). Its URL is still
+  // /planning/:id; closing goes back through the history.
+  const detailPanel = detailId ? (
+    <SidePanel onClose={goBack} labelledBy="planning-panel-title">
+      {detailPlanning ? (
+        <PlanningDetailPanel
+          key={detailPlanning.id}
+          variant="panel"
+          titleId="planning-panel-title"
+          planning={detailPlanning}
+          cycles={cycles}
+          backLabel={backLabel}
+          onClose={goBack}
+          onUpdated={handleUpdated}
+          onDeleted={handleDeleted}
+        />
+      ) : (
+        <p id="planning-panel-title" role="status" className="py-20 text-center text-ui-text-muted">
           {error || t("planning.page.loadingOne")}
-        </div>
-      );
-    }
-    return (
-      <PlanningDetailPanel
-        planning={detailPlanning}
-        cycles={cycles}
-        backLabel={backLabel}
-        onClose={goBack}
-        onUpdated={handleUpdated}
-        onDeleted={handleDeleted}
-      />
-    );
-  }
+        </p>
+      )}
+    </SidePanel>
+  ) : null;
 
   if (isCreate) {
     return (
@@ -229,9 +269,17 @@ export default function Planning() {
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <header className="min-w-0">
-          <h1 className="text-xl font-semibold text-ui-text-primary">{t("planning.page.title")}</h1>
+          {/* UX review (UX-43): what the stage on each card means (the funnel's help text). */}
+          <h1 className="flex items-center gap-2 text-xl font-semibold text-ui-text-primary">
+            {t("planning.page.title")}
+            <HelpTip label={t("dashboard.funnel.helpLabel")}>{t("dashboard.funnel.help")}</HelpTip>
+          </h1>
           <p className="num mt-1 text-sm text-ui-text-muted [overflow-wrap:anywhere]" aria-live="polite">
-            {loading ? t("planning.page.loadingList") : subtitle}
+            {loading ? t("planning.page.loadingList") : loadError ? null : subtitle}
+            {/* UX review (UX-41, UX-44): with filters on, the subtitle also says how many are shown. */}
+            {!loading && !loadError && hasFilters && (
+              <> · {t("common.showingOf", { shown: filteredPlannings.length, total: plannings.length })}</>
+            )}
           </p>
         </header>
         {/* On narrow screens the selector (admin only) and the button drop to the next line. */}
@@ -243,66 +291,47 @@ export default function Planning() {
         </div>
       </div>
 
-      {cycleFilterId && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-ui-border bg-ui-surface-2 py-1 pl-3 pr-1 text-sm text-ui-text-secondary">
-            <span className="min-w-0 [overflow-wrap:anywhere]">
-              {t("planning.page.cycleFilter", { name: cycleFilter ? cycleFilter.name : `#${cycleFilterId}` })}
-            </span>
-            <button
-              type="button"
-              onClick={clearCycleFilter}
-              aria-label={t("planning.page.removeCycleFilter")}
-              className="rounded-full px-2 text-ui-text-muted hover:text-ui-text-primary"
-            >
-              ✕
-            </button>
-          </span>
-          {/* Without the cycle (deleted or failed to load), explains the empty list. */}
-          {!loading && !cycleFilter && (
-            <span className="text-sm text-ui-text-muted">
-              {t("planning.page.cycleNotLoaded")}
-            </span>
-          )}
-        </div>
+      {/* Without the cycle (deleted or failed to load), explains the empty list. */}
+      {cycleFilterId && !loading && !cycleFilter && (
+        <p className="mb-3 text-sm text-ui-text-muted">{t("planning.page.cycleNotLoaded")}</p>
       )}
 
-      <div role="group" aria-label={t("planning.page.stageFilter")}className="mb-3 flex flex-wrap gap-2" data-tour="planning-stages">
-        {STAGE_FILTERS.map((f) => {
-          const active = activeTab === f.value;
-          return (
-            <button
-              key={f.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setActiveTab(f.value)}
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors ${
-                active
-                  ? "border-accent-600 bg-ui-surface-2 font-medium text-ui-accent-strong"
-                  : "border-ui-border text-ui-text-secondary hover:text-ui-text-primary"
-              }`}
-            >
-              {f.value === "All" ? t("planning.page.stageAll") : stageLabel(f.value)}
-              <span className="num text-xs text-ui-text-muted">{stageCounts[f.value]}</span>
-            </button>
-          );
-        })}
-      </div>
-
+      {/* UX review (UX-23): the same filter bar as Ideas: stage tabs with their glyphs, and the
+          cycle filter as one more chip with the same ✕. UX-45: hidden after a failed load.
+          data-tour stays on the wrapper (tour step "Filter by stage"). */}
+      <div hidden={Boolean(loadError)} data-tour="planning-stages">
       <IdeaFilterBar
+        tabs={{
+          items: STAGE_FILTERS.map((f) => ({
+            value: f.value,
+            label: f.value === "All" ? t("planning.page.stageAll") : stageLabel(f.value),
+            count: stageCounts[f.value],
+            icon: f.value === "All" ? undefined : <StageGlyph stage={f.value} />,
+          })),
+          active: activeTab,
+          onChange: setActiveTab,
+        }}
         categories={categories}
         owners={owners}
         filters={filters}
         onChange={updateFilter}
-        onClear={resetFilters}
-        activeCount={activeCount}
+        onClear={clearAllFilters}
+        activeCount={activeCount + (activeTab !== "All" ? 1 : 0)}
+        extraChips={
+          cycleFilterId
+            ? [
+                {
+                  key: "cycle",
+                  label: t("planning.page.cycleFilter", { name: cycleFilter ? cycleFilter.name : `#${cycleFilterId}` }),
+                  onRemove: clearCycleFilter,
+                },
+              ]
+            : []
+        }
       />
+      </div>
 
-      {error && (
-        <div className="bg-status-red-bg border border-status-red-border text-status-red-fg text-sm rounded-md p-3 mb-4">
-          {error}
-        </div>
-      )}
+      <ErrorBanner message={error} onRetry={loadError ? refetch : undefined} />
 
       {/* data-tour: tour target (docs/tours-and-help/04-plan-and-execution.md §9). */}
       <div data-tour="planning-list">
@@ -310,7 +339,7 @@ export default function Planning() {
         <Card className="h-96 flex items-center justify-center text-ui-text-muted">
           {t("planning.page.loadingList")}
         </Card>
-      ) : filteredPlannings.length === 0 && plannings.length === 0 && !hasFilters ? (
+      ) : loadError ? null : filteredPlannings.length === 0 && plannings.length === 0 && !hasFilters ? (
         // M4 — empty state that teaches (docs/tours-and-help/02-specification.md §2.4).
         <Card className="h-96 flex flex-col items-center justify-center text-center text-ui-text-muted">
           <p className="font-medium text-ui-text-secondary">{t("planning.page.emptyTitle")}</p>
@@ -320,8 +349,13 @@ export default function Planning() {
           </ButtonLink>
         </Card>
       ) : filteredPlannings.length === 0 ? (
-        <Card className="h-96 flex items-center justify-center text-ui-text-muted">
-          {t("planning.page.noMatch")}
+        <Card className="h-96 flex flex-col items-center justify-center text-ui-text-muted">
+          <p className="mb-3">{t("planning.page.noMatch")}</p>
+          {(activeCount > 0 || activeTab !== "All") && (
+            <Button variant="accent-text" size="inline" onClick={clearAllFilters}>
+              {t("ideas.filters.clear")}
+            </Button>
+          )}
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -331,6 +365,7 @@ export default function Planning() {
         </div>
       )}
       </div>
+      {detailPanel}
     </div>
   );
 }

@@ -4,6 +4,8 @@
 // The sentences avoid gender agreement with the field ("em branco", "é um campo obrigatório").
 export default {
   thisField: "Este campo",
+  endBeforeStart: "A data final não pode ser antes da data de início.",
+  requiredMark: "Obrigatório",
   fields: {
     name: "Nome",
     description: "Descrição",

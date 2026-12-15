@@ -25,7 +25,8 @@ export default function PlanningCard({ planning, "data-tour": dataTour }) {
       className={`${stageCardClass(stage, { inactive })} flex flex-col gap-3 p-4 text-left`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <StageChip stage={stage} status={planning.status} />
+        {/* UX review D-2: only the stage on cards; the planning status lives on the planning page. */}
+        <StageChip stage={stage} />
         <StageMeter stage={stage} />
       </div>
 

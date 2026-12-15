@@ -39,6 +39,7 @@ if (process.argv[2] === "--compare") {
 function apiResponse(url, method, body, pg) {
   const p = new URL(url).pathname.replace(/^\/api/, "");
   if (p === "/auth/token/check") return { email: fx.me.email, name: fx.me.name };
+  if (p === "/trash/" && method === "GET") return fx.trash;
   if (p === "/auth/me/onboarding") {
     if (pg.onboarding === "new") return fx.onboardingNew;
     if (pg.onboarding === "account") return fx.onboardingAccount;
@@ -80,16 +81,17 @@ const PAGES = [
   { name: "planning-new", url: "/planning/new" },
   { name: "planning-1", url: "/planning/1" },
   { name: "cycle", url: "/cycle" },
-  { name: "cycle-new", url: "/cycle", after: click(/New Cycle|Novo ciclo/) },
+  { name: "cycle-new", url: "/cycle", after: click(/New cycle|Novo ciclo/i) },
   { name: "cycle-detail", url: "/cycle/1" },
   { name: "settings-categories", url: "/settings?tab=categories" },
   { name: "settings-owners", url: "/settings?tab=owners" },
   { name: "settings-appearance", url: "/settings?tab=appearance" },
-  { name: "settings-sound", url: "/settings?tab=sound" },
+  { name: "settings-people", url: "/settings?tab=people" },
   { name: "settings-profile", url: "/settings?tab=profile" },
   { name: "settings-users", url: "/settings?tab=users" },
   { name: "settings-users-invite", url: "/settings?tab=users", after: click(/Invite|Convidar/) },
   { name: "settings-tours", url: "/settings?tab=tours" },
+  { name: "settings-trash", url: "/settings?tab=trash" },
   { name: "account-menu", url: "/ideas", after: click(/Account menu|Menu da conta/) },
   { name: "account-menu-tours", url: "/ideas", after: async (pg) => { await click(/Account menu|Menu da conta/)(pg); await click(/All tours|Todos os tours/)(pg); } },
   { name: "login", url: "/login", anonymous: true },

@@ -3,7 +3,7 @@
 export default {
   signIn: "Sign in",
   signingIn: "Signing in…",
-  signInError: "It was not possible to sign in.",
+  signInError: "Couldn't sign in.",
   fields: {
     email: "Email",
     password: "Password",
@@ -29,6 +29,8 @@ export default {
   sessionExpired: {
     title: "Your session has expired",
     text: "Sign in again to continue. What you typed is still here.",
+    // UX-06: leaving the dialog signs out and loses what was typed, so the button says so.
+    signOut: "Sign out",
   },
   forgot: {
     title: "Forgot password?",
@@ -62,6 +64,6 @@ export default {
     goToSignIn: "Go to sign in",
     rules: "Use at least 12 characters. Don't use your name or email.",
     mismatch: "Passwords don't match.",
-    saveError: "It was not possible to save the password.",
+    saveError: "Couldn't save the password.",
   },
 };

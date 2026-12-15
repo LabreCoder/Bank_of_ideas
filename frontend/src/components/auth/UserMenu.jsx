@@ -133,7 +133,7 @@ export default function UserMenu() {
           </Link>
           {isAdmin && (
             <Link
-              to="/settings?tab=users"
+              to="/settings?tab=people"
               onClick={() => setOpen(false)}
               className="block rounded-md px-3 py-2 text-sm text-ui-text-secondary hover:bg-ui-surface-2 hover:text-ui-text-primary"
             >
@@ -175,29 +175,55 @@ export default function UserMenu() {
                     </span>
                   )}
                 </span>
-                <span aria-hidden="true" className={`text-xs transition-transform motion-reduce:transition-none ${toursOpen ? "rotate-90" : ""}`}>
-                  ▸
-                </span>
+                {/* UX review (UX-30): the same chevron as the other disclosures (it was a "▸"). */}
+                <svg
+                  width="10"
+                  height="10"
+                  viewBox="0 0 12 12"
+                  aria-hidden="true"
+                  className={`transition-transform motion-reduce:transition-none ${toursOpen ? "rotate-180" : ""}`}
+                >
+                  <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </button>
               {toursOpen && (
                 <ul id={toursListId} className="mb-1 ml-3 border-l border-ui-border pl-1">
                   {TOURS.filter((tour) => onboarding.stepsOf(tour).length > 0).map((tour) => {
                     const status = onboarding.statusOf(tour);
+                    // UX review (UX-33): the same actions and words as Settings → Tours. A tour closed
+                    // midway resumes (it used to restart without warning); a done one says "Start over".
+                    const isCurrent = tourData?.current_tour === tour.id;
+                    const paused = isCurrent && !tourData?.active;
+                    const action = paused
+                      ? t("settings.tours.resume")
+                      : isCurrent || status === TOUR_STATUS.done
+                        ? t("settings.tours.startOver")
+                        : t("settings.tours.start");
+                    const run = () => {
+                      if (paused) {
+                        closeMenu();
+                        onboarding.resume();
+                      } else startTour(tour.id);
+                    };
                     return (
                       <li key={tour.id}>
-                        <button type="button" onClick={() => startTour(tour.id)} className={`${MENU_ITEM} flex items-center justify-between gap-2`}>
+                        <button type="button" onClick={run} className={`${MENU_ITEM} flex items-center justify-between gap-2`}>
                           <span className="min-w-0 truncate">{tour.title}</span>
-                          <span
-                            className={`shrink-0 text-xs ${
-                              status === TOUR_STATUS.updated ? "font-semibold text-accent-600" : "text-ui-text-muted"
-                            }`}
-                          >
-                            {TOUR_STATUS_KEYS[status] ? t(TOUR_STATUS_KEYS[status]) : status}
+                          <span className="shrink-0 text-xs">
+                            <span className={status === TOUR_STATUS.updated ? "font-semibold text-accent-600" : "text-ui-text-muted"}>
+                              {TOUR_STATUS_KEYS[status] ? t(TOUR_STATUS_KEYS[status]) : status}
+                            </span>
+                            <span className="text-ui-text-muted"> · {action}</span>
                           </span>
                         </button>
                       </li>
                     );
                   })}
+                  {/* UX-33: which way the tours run, so it doesn't come as a surprise. */}
+                  <li className="px-3 py-1 text-xs text-ui-text-muted">
+                    {t("settings.tours.learnByDoing")}:{" "}
+                    {onboarding.mode === "practice" ? t("layout.userMenu.on") : t("layout.userMenu.off")}
+                  </li>
                   <li>
                     <Link to="/settings?tab=tours" onClick={closeMenu} className={`${MENU_ITEM} text-xs`}>
                       {t("layout.userMenu.manageTours")}

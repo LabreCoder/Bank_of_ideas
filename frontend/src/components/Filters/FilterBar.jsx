@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ActiveChips from "./ActiveChips";
 import { FILTER_FIELD_CLASS, FILTER_PILL_CLASS, FILTER_PILL_OFF, FILTER_PILL_ON } from "./filterStyles";
@@ -34,6 +35,9 @@ function SearchIcon() {
  * - chips: [{ key, label, onRemove }] of the active filters
  * - activeCount: number of non-default filters (0 hides "Clear filters")
  * - onClear
+ * - collapsible (UX review UX-56): on phones the extra controls fold behind one "Filters"
+ *   button (with how many are on), so the list starts higher; from md up nothing changes.
+ *   collapsedCount: how many of those folded filters are on.
  */
 export default function FilterBar({
   tabs,
@@ -42,8 +46,11 @@ export default function FilterBar({
   chips = [],
   activeCount = 0,
   onClear,
+  collapsible = false,
+  collapsedCount = 0,
 }) {
   const { t } = useTranslation();
+  const [moreOpen, setMoreOpen] = useState(false);
   const showClear = activeCount > 0 && onClear;
   const showFooter = chips.length > 0 || showClear;
 
@@ -84,7 +91,22 @@ export default function FilterBar({
             />
           </div>
         )}
-        {children}
+        {collapsible && (
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((v) => !v)}
+            className={`md:hidden ${FILTER_PILL_CLASS} ${moreOpen || collapsedCount > 0 ? FILTER_PILL_ON : FILTER_PILL_OFF}`}
+          >
+            {t("ideas.filters.more")}
+            {collapsedCount > 0 && <span className="num">{collapsedCount}</span>}
+          </button>
+        )}
+        {collapsible ? (
+          <div className={`${moreOpen ? "flex" : "hidden"} w-full flex-wrap items-center gap-2 md:flex md:w-auto`}>{children}</div>
+        ) : (
+          children
+        )}
       </div>
 
       {showFooter && (

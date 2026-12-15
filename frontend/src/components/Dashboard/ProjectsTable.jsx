@@ -22,7 +22,7 @@ export default function ProjectsTable({ rows, colorMap, onOpenPlanning }) {
       <h3 id="projects-title" className="panel-title">
         {t("dashboard.projects.title")} <small>{t("dashboard.projects.subtitle")}</small>
         <Link to="/planning" className="ml-auto text-xs font-normal text-ui-accent hover:underline">
-          {t("dashboard.projects.allPlans", { total: rows.length })}
+          {t("dashboard.projects.allPlans", { count: rows.length })}
         </Link>
       </h3>
 
@@ -73,7 +73,7 @@ export default function ProjectsTable({ rows, colorMap, onOpenPlanning }) {
                       {overdue && ` · ${t("dashboard.projects.late")}`}
                     </span>
 
-                    <StageChip stage={stageFromPlanningStatus(row.planning.status)} status={row.planning.status} />
+                    <StageChip stage={stageFromPlanningStatus(row.planning.status)} />
                   </button>
                 </li>
               );

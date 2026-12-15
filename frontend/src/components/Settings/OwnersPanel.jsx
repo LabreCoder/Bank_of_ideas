@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { useReportDirty } from "../../hooks/useReportDirty";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import InUseNotice from "./InUseNotice";
 import { ownersApi } from "../../services/owners";
 import { useList, useListsStatus } from "../../services/queries";
 import { Button, IconButton, Input, Label } from "../ui";
+import { useToast } from "../../context/ToastContext";
 
 const EMPTY_DRAFT = { name: "" };
 
@@ -35,8 +37,9 @@ const IN_USE_BY_IDEAS = /one or more ideas|uma ou mais ideias/i;
 // how many ideas it has (UC-18). An owner linked to an account can't be deleted here:
 // the lock is explained on screen and, if the API refuses, its message appears.
 // onInvite(owner): "Invite as user" for owners without an account (opens Users).
-export default function OwnersPanel({ onInvite }) {
+export default function OwnersPanel({ onInvite, onDirtyChange }) {
   const { t } = useTranslation();
+  const { notify } = useToast();
   // Cached list (services/queries.js), the same one used by Ideas and Planning.
   const [owners, setOwners, ownersQuery] = useList("owner");
   const { loading, loadError } = useListsStatus([ownersQuery], t("settings.owners.loadError"));
@@ -50,6 +53,13 @@ export default function OwnersPanel({ onInvite }) {
 
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState(EMPTY_DRAFT);
+
+  // UX review (UX-18): a new owner being typed, or a renamed one not saved yet, is unsaved.
+  const editingOriginal = owners.find((o) => o.id === editingId);
+  useReportDirty(
+    onDirtyChange,
+    Boolean(newDraft.name.trim()) || Boolean(editingOriginal && editDraft.name !== (editingOriginal.name || ""))
+  );
 
   const handleAdd = async () => {
     if (!newDraft.name.trim()) return;
@@ -66,6 +76,7 @@ export default function OwnersPanel({ onInvite }) {
         )
       );
       setNewDraft(EMPTY_DRAFT);
+      notify({ message: t("settings.toast.ownerAdded") });
     } catch (err) {
       setError(err.message || t("settings.owners.addError"));
     } finally {
@@ -92,6 +103,7 @@ export default function OwnersPanel({ onInvite }) {
       });
       setOwners((prev) => prev.map((o) => (o.id === id ? { ...o, ...updated } : o)));
       cancelEditing();
+      notify({ message: t("settings.toast.ownerSaved") });
     } catch (err) {
       setError(err.message || t("settings.owners.updateError"));
     }
@@ -106,6 +118,7 @@ export default function OwnersPanel({ onInvite }) {
     try {
       await ownersApi.delete(owner.id);
       setOwners((prev) => prev.filter((o) => o.id !== owner.id));
+      notify({ message: t("settings.toast.ownerDeleted") });
     } catch (err) {
       // 409 "…still linked to one or more ideas": notice with a shortcut to the ideas.
       // Another 409 (owner linked to an account, UC-21): the API message explains.
@@ -228,7 +241,17 @@ export default function OwnersPanel({ onInvite }) {
                         <PencilIcon />
                       </IconButton>
                       {!o.has_account && (
-                        <IconButton label={t("settings.items.remove", { name: o.name })} tone="danger" size="md" onClick={() => setPendingDelete(o)}>
+                        <IconButton
+                          label={
+                            o.idea_count > 0
+                              ? t("settings.items.inUseDelete", { name: o.name, count: o.idea_count })
+                              : t("settings.items.remove", { name: o.name })
+                          }
+                          tone="danger"
+                          size="md"
+                          disabled={o.idea_count > 0}
+                          onClick={() => setPendingDelete(o)}
+                        >
                           <TrashIcon />
                         </IconButton>
                       )}

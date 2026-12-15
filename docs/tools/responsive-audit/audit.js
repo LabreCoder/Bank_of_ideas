@@ -21,6 +21,7 @@ function apiResponse(url, method, body, pg = {}) {
     return fx.onboarding;
   }
   if (method === "GET") {
+    if (p === "/trash/") return fx.trash;
     if (p === "/auth/me") return { ...fx.me, language: LANG };
     if (p === "/auth/status") return { admin_exists: true };
     if (p === "/users/") return fx.users;
@@ -53,9 +54,11 @@ const PAGES = [
   { name: "cycle", url: "/cycle" },
   { name: "cycle-detail", url: "/cycle/1" },
   { name: "settings-categories", url: "/settings" },
-  { name: "settings-owners", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /Owners|Responsáveis/ }).click() },
+
   { name: "settings-theme", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /Appearance|Theme|Aparência/ }).click() },
-  { name: "settings-sound", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /^(Sound|Som)$/ }).click() },
+  // UX review Phase 2: the Sound tab is gone (sound lives in the top bar's Preferences); People
+  // joined Owners and Users.
+  { name: "settings-people", url: "/settings", after: async (pg) => pg.getByRole("tab", { name: /^(People|Pessoas)$/ }).click() },
   // Login (phase 1C): new tabs and public screens.
   { name: "settings-profile", url: "/settings?tab=profile" },
   { name: "settings-users", url: "/settings?tab=users" },
@@ -68,6 +71,7 @@ const PAGES = [
   { name: "tour-welcome", url: "/dashboard", onboarding: "new" },
   { name: "tour-show-me-category", url: "/settings?tab=appearance" },
   { name: "settings-tours", url: "/settings?tab=tours" },
+  { name: "settings-trash", url: "/settings?tab=trash" },
   { name: "tour-account-menu", url: "/ideas", onboarding: "account" },
 ];
 
@@ -209,7 +213,7 @@ function measure() {
             results.push({ page: "dashboard-day-modal", cfg: tag, ...mm, shot: path.join(OUT, `extra__day-modal__375.png`) });
           }
           if (pg.name === "cycle") {
-            await page.getByRole("button", { name: /New Cycle|Novo ciclo/ }).click();
+            await page.getByRole("button", { name: /New cycle|Novo ciclo/i }).click();
             await page.waitForTimeout(400);
             const mm = await page.evaluate(measure);
             await page.screenshot({ path: path.join(OUT, `extra__new-cycle-modal__375.png`) });

@@ -17,10 +17,22 @@ function daysLeft(dueDate, t) {
   return t("layout.activeCycle.daysLeft", { count: n });
 }
 
+// UX review (UX-46): "active" means running today. A cycle still "In Progress" (its status
+// comes from the plannings) whose end date passed long ago is not shown up here; the
+// Cycles page still lists it as overdue.
+function coversToday(cycle) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = cycle.start_date ? new Date(`${cycle.start_date}T00:00:00`) : null;
+  const end = cycle.due_date ? new Date(`${cycle.due_date}T00:00:00`) : null;
+  return (!start || start <= today) && (!end || end >= today);
+}
+
 export default function ActiveCycleBadge() {
   const { t } = useTranslation();
   const [cycles] = useList("cycle");
-  const cycle = (Array.isArray(cycles) ? cycles : []).find((c) => c.status === "In Progress") || null;
+  const cycle =
+    (Array.isArray(cycles) ? cycles : []).find((c) => c.status === "In Progress" && coversToday(c)) || null;
 
   if (!cycle) return null;
   const pct = Math.round(cycle.progress_percentage || 0);

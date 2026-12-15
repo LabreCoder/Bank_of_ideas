@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getCategoryColor } from "../../utils/categoryColors";
 import { stageLabel } from "../../utils/labels";
@@ -56,7 +57,14 @@ export default function CategoryBalanceCard({ rows, colorMap }) {
                 <li key={row.id ?? "none"} className="grid gap-1.5">
                   <span className="flex min-w-0 items-center gap-2 text-sm text-ui-text-primary">
                     <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                    <span className="truncate">{row.name}</span>
+                    {/* UX review (UX-35): the category opens Ideas filtered by it. */}
+                    {row.id != null ? (
+                      <Link to={`/ideas?category=${row.id}`} className="truncate hover:underline">
+                        {row.name}
+                      </Link>
+                    ) : (
+                      <span className="truncate">{row.name}</span>
+                    )}
                     <span className="num shrink-0 text-xs text-ui-text-muted">
                       {row.count} &middot; {Math.round(row.pct)}%
                     </span>

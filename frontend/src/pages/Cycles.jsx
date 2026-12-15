@@ -1,8 +1,9 @@
-import { useState, useMemo } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useState, useMemo } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { cycleApi } from "../services/cycle";
 import { useList, useListsStatus } from "../services/queries";
+import ErrorBanner from "../components/Default/ErrorBanner";
 import { useAuth } from "../context/AuthContext";
 import CycleRow from "../components/Cycle/CycleRow";
 import CycleFormModal from "../components/Cycle/CycleFormModal";
@@ -14,6 +15,9 @@ import { useCycleFilters } from "../hooks/useCycleFilters";
 import { applyCycleFilters } from "../utils/cycleFilters";
 import { cycleSubtitle } from "../utils/cycleStatus";
 import { Button } from "../components/ui";
+import { usePageTitle } from "../hooks/usePageTitle";
+import HelpTip from "../components/onboarding/HelpTip";
+import { useToast } from "../context/ToastContext";
 
 function assignResultMessage(t, { assigned, still_unassigned: stillUnassigned }) {
   return t("cycles.page.assignResult", { count: assigned, still: stillUnassigned });
@@ -26,18 +30,32 @@ export default function Cycles() {
   // immediately and are refreshed in the background. setCycles updates the cache.
   const [cycles, setCycles, cyclesQuery] = useList("cycle");
   const [plannings, , planningsQuery] = useList("planning");
-  const { loading, loadError } = useListsStatus([cyclesQuery, planningsQuery], t("cycles.page.loadError"));
+  const { loading, loadError, refetch } = useListsStatus([cyclesQuery, planningsQuery], t("cycles.page.loadError"));
   // Error from an action (e.g. "Assign old cycles").
   const [actionError, setError] = useState(null);
   const error = actionError || loadError;
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // UX review D-5: "+ New → Cycle" and the C key arrive as /cycle?new=1: open the form, then drop
+  // the parameter so Back / a reload doesn't open it again.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    setIsCreateOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   // UC-18 passo 5 (admin): "Assign old cycles".
   const [confirmingAssign, setConfirmingAssign] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [assignResult, setAssignResult] = useState(null);
   // /cycle/:cycleId opens the cycle detail (a work screen, not a modal).
   const { cycleId } = useParams();
+  const navigate = useNavigate();
+  const titleCycle = cycleId ? cycles.find((c) => String(c.id) === cycleId) : null;
+  usePageTitle(titleCycle?.name || t("cycles.page.title"));
+  const { notify } = useToast();
 
   const { filters, updateFilter, resetFilters } = useCycleFilters();
 
@@ -88,9 +106,12 @@ export default function Cycles() {
     [cycles]
   );
 
+  // UX review (UX-10): adding plannings happens on the cycle page, so a new cycle opens there.
   const handleCreated = (newCycle) => {
     setCycles((prev) => [newCycle, ...prev]);
     setIsCreateOpen(false);
+    notify({ message: t("cycles.toast.created") });
+    if (newCycle?.id != null) navigate(`/cycle/${newCycle.id}`);
   };
 
   const handleUpdated = (updatedCycle) => {
@@ -182,11 +203,13 @@ export default function Cycles() {
     <div className="animate-fade-in">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <header className="min-w-0">
-          <h2 className="text-xl font-semibold text-ui-text-primary">
+          {/* UX review (UX-24): what the statuses mean, next to the title. */}
+          <h1 className="flex items-center gap-2 text-xl font-semibold text-ui-text-primary">
             {t("cycles.page.title")}
-          </h2>
+            <HelpTip label={t("cycles.page.statusHelpLabel")}>{t("cycles.page.statusHelp")}</HelpTip>
+          </h1>
           <p className="num mt-1 text-sm text-ui-text-secondary" aria-live="polite">
-            {loading ? t("cycles.page.loadingList") : cycleSubtitle(cycles)}
+            {loading ? t("cycles.page.loadingList") : loadError ? null : cycleSubtitle(cycles)}
           </p>
         </header>
         <div className="flex flex-wrap items-center gap-3">
@@ -207,11 +230,7 @@ export default function Cycles() {
         </div>
       </div>
 
-      {error && (
-        <div className="bg-status-red-bg border border-status-red-border text-status-red-fg text-sm rounded-md p-3 mb-4">
-          {error}
-        </div>
-      )}
+      <ErrorBanner message={error} onRetry={loadError ? refetch : undefined} />
 
       {assignResult && (
         <div
@@ -229,7 +248,7 @@ export default function Cycles() {
       <div data-tour="cycle-list">
       {loading ? (
         <p className="text-sm text-ui-text-muted">{t("cycles.page.loadingList")}</p>
-      ) : cycles.length === 0 ? (
+      ) : loadError ? null : cycles.length === 0 ? (
         <div className="text-center py-12 px-4 bg-ui-surface-2 rounded-lg border border-dashed border-ui-border">
           <p className="text-sm font-medium text-ui-text-secondary">{t("cycles.page.emptyTitle")}</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-ui-text-muted">
@@ -259,7 +278,9 @@ export default function Cycles() {
           ) : (
             <>
               {/* Someone who only has other people's cycles doesn't see an empty "On Course" on top. */}
+              {/* UX review (UX-24): with a status filter on, an empty "Active" box says nothing. */}
               {(ownCycles.length > 0 || othersCycles.length === 0) &&
+                !(filters.statuses.length > 0 && activeCycles.length === 0) &&
                 renderSection(t("cycles.page.onCourse"), activeCycles, t("cycles.page.onCourseEmpty"))}
 
               {/* The "Previous" section disappears when there are no finished cycles:

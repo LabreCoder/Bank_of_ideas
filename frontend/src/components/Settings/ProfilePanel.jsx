@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useReportDirty } from "../../hooks/useReportDirty";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import { PasswordField } from "../auth/AuthShell";
 import { useAuth } from "../../context/AuthContext";
@@ -28,7 +29,7 @@ function Message({ tone, children }) {
 // Name (= name of the owner linked to the account), e-mail with the current password, read-only
 // role, password change and "Sign out of all devices". Deleting your own account
 // is an explained lock: an admin does it (UC-12/UC-20).
-export default function ProfilePanel() {
+export default function ProfilePanel({ onDirtyChange }) {
   const { t } = useTranslation();
   const { user, setUser, signOut } = useAuth();
   const navigate = useNavigate();
@@ -46,6 +47,15 @@ export default function ProfilePanel() {
   const [passwordMsg, setPasswordMsg] = useState(null);
 
   // Sign out of all devices
+  // UX review (UX-18): a changed name or email, or anything typed in the password fields,
+  // makes Settings ask before switching tabs or leaving.
+  useReportDirty(
+    onDirtyChange,
+    name.trim() !== (user?.name || "") ||
+      email.trim() !== (user?.email || "") ||
+      Object.values(passwords).some(Boolean)
+  );
+
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 

@@ -9,6 +9,8 @@ import { useAuth } from "../context/AuthContext";
 import { OnboardingProvider } from "../context/OnboardingContext";
 import WelcomeDialog from "../components/onboarding/WelcomeDialog.jsx";
 import Coachmark from "../components/onboarding/Coachmark.jsx";
+import { ToastProvider } from "../context/ToastContext";
+import { useCreateShortcuts } from "../components/NewMenu.jsx";
 
 // This layout wraps every page. <Outlet /> is where React Router
 // renders whichever page component matches the current URL
@@ -17,9 +19,13 @@ export default function MainLayout() {
   // Admin switched "Everyone / Only mine": the key remounts the page and the lists are fetched again.
   const { scope, user } = useAuth();
   const { t } = useTranslation();
+  // UX review D-5: N / P / C open the idea, planning and cycle forms (never while typing).
+  useCreateShortcuts();
   return (
     // Welcome tour (v1): per-account state (key = user.id: another account, another tour).
     <OnboardingProvider key={user?.id ?? "anon"}>
+    {/* Toasts (UX review Phase 1): every page can say what just happened. */}
+    <ToastProvider>
     <div className="min-h-screen bg-ui-page text-ui-text-primary">
       {/* Accessibility: first Tab stop. Invisible until it gets focus;
           goes straight to the content without going through the top navigation. */}
@@ -49,6 +55,7 @@ export default function MainLayout() {
       <WelcomeDialog />
       <Coachmark />
     </div>
+    </ToastProvider>
     </OnboardingProvider>
   );
 }

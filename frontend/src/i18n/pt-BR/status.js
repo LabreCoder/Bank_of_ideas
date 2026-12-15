@@ -20,7 +20,7 @@ export default {
     shaping: "Em formação",
     progress: "Em andamento",
     shipped: "Entregue",
-    archived: "Arquivada",
+    archived: "Cancelada",
   },
   execution: {
     free: "Livre",

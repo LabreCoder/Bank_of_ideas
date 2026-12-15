@@ -1,4 +1,5 @@
 import { forwardRef } from "react";
+import { useTranslation } from "react-i18next";
 
 // Form fields (input/select/textarea) and label, with a single look.
 // The background and text colors come from the base layer in index.css (bg-ui-input),
@@ -39,11 +40,21 @@ const LABEL_SIZES = {
 
 // `flush`: no bottom margin (when the label shares the row with a
 // character counter, for example).
-export function Label({ size = "md", flush = false, className = "", ...props }) {
+// `required` (UX review UX-17): a red "*" after the text, and "(Required)" for screen readers.
+export function Label({ size = "md", flush = false, required = false, className = "", children, ...props }) {
+  const { t } = useTranslation();
   return (
     <label
       className={[LABEL_SIZES[size] ?? LABEL_SIZES.md, flush ? "" : "mb-1", className].filter(Boolean).join(" ")}
       {...props}
-    />
+    >
+      {children}
+      {required && (
+        <>
+          <span aria-hidden="true" className="text-status-red-fg"> *</span>
+          <span className="sr-only"> ({t("validation.requiredMark")})</span>
+        </>
+      )}
+    </label>
   );
 }

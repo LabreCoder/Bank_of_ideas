@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { weekdayInitials } from "../../utils/calendar";
 import { getCategoryColor } from "../../utils/categoryColors";
@@ -87,7 +88,14 @@ export default function NextDaysCard({ days, deliveries, ideaById, colorMap, onD
           })}
         </ul>
       )}
-      {hidden > 0 && <p className="num px-4 pb-3 text-xs text-ui-text-muted">{t("dashboard.deliveries.more", { extra: hidden })}</p>}
+      {/* UX review (UX-35): "+N more in Planning" is a link to Planning. */}
+      {hidden > 0 && (
+        <p className="num px-4 pb-3 text-xs">
+          <Link to="/planning" className="text-ui-accent hover:underline">
+            {t("dashboard.deliveries.more", { extra: hidden })}
+          </Link>
+        </p>
+      )}
     </section>
   );
 }

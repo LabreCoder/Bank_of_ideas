@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import CycleFilterPopover from "./CycleFilterPopover";
 import FilterBar from "../../Filters/FilterBar";
 import { FILTER_BUTTON_CLASS } from "../../Filters/filterStyles";
+import { formatMediumDate } from "../../../utils/dateFormat";
 import {
   CYCLE_STATUSES,
   DEADLINE_OPTIONS,
@@ -27,7 +28,8 @@ function buildChips(t, filters, onChange) {
   if (filters.rangeFrom || filters.rangeTo) {
     chips.push({
       key: "period",
-      label: `${filters.rangeFrom || "..."} - ${filters.rangeTo || "..."}`,
+      // UX-39: the dates in the app's format ("Jan 01, 2026"), not the raw ISO value.
+      label: `${filters.rangeFrom ? formatMediumDate(filters.rangeFrom) : "…"} – ${filters.rangeTo ? formatMediumDate(filters.rangeTo) : "…"}`,
       onRemove: () => {
         onChange("rangeFrom", "");
         onChange("rangeTo", "");

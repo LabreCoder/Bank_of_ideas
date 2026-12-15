@@ -8,18 +8,24 @@ import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 
 const EMPTY_FORM = { name: "", description: "", category_id: "", owner_id: "" };
 
-export default function IdeaForm({ categories, owners, onClose, onSubmit, backLabel }) {
+// initialName: a suggested name (e.g. the Dashboard's "Week of" suggestions, UX-11). It counts as
+// the starting value, so leaving without changing anything does not ask.
+export default function IdeaForm({ categories, owners, onClose, onSubmit, backLabel, initialName = "" }) {
   const { t } = useTranslation();
   const fieldId = useId(); // D10: links <label htmlFor> to the fields
   const { user, isAdmin } = useAuth();
   // UC-15: the new idea already comes with the user themself as owner.
   const [form, setForm] = useState(() => ({
     ...EMPTY_FORM,
+    name: initialName,
     owner_id: user?.owner_id ? String(user.owner_id) : "",
   }));
   // An owner with a deactivated account doesn't get new ideas (the API would refuse with 400).
   const selectableOwners = owners.filter((o) => o.account_active !== false);
   const [error, setError] = useState(null);
+  // UX review (UX-17): "The idea must have a name." shows under the field, which gets the focus.
+  const [nameError, setNameError] = useState(null);
+  const nameRef = useRef(null);
   const [saving, setSaving] = useState(false);
 
   const update = (field, value) => setForm((f) => ({ ...f, [field]: value }));
@@ -28,14 +34,16 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
   // first, as in the planning detail (review of 2026-12-06).
   const initialOwner = useRef(form.owner_id);
   const dirty =
-    Boolean(form.name.trim() || form.description.trim() || form.category_id) ||
+    form.name.trim() !== initialName.trim() ||
+    Boolean(form.description.trim() || form.category_id) ||
     form.owner_id !== initialOwner.current;
   const { allowNextNavigation, leaveDialog } = useUnsavedChangesGuard(dirty);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) {
-      setError(t("ideas.form.nameRequired"));
+      setNameError(t("ideas.form.nameRequired"));
+      nameRef.current?.focus();
       return;
     }
     if (!form.owner_id) {
@@ -74,15 +82,13 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
         <span className="text-ui-text-primary">{t("ideas.form.title")}</span>
       </div>
 
-      {/* Header */}
+      {/* Header. UX review (UX-09): no "✕ Cancel" here any more; the way out is the
+          back link above or "Cancel" next to "Save". */}
       <div className="flex justify-between items-start mb-6">
         <div>
           <h1 className="text-xl font-semibold text-ui-text-primary">{t("ideas.form.title")}</h1>
           <p className="text-ui-text-muted mt-1">{t("ideas.form.subtitle")}</p>
         </div>
-        <Button variant="text" size="inline" onClick={onClose}>
-          <span aria-hidden="true">✕</span> {t("common.actions.cancel")}
-        </Button>
       </div>
 
       {/* Main Content Box */}
@@ -94,14 +100,25 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
             <h2 className="text-[15px] font-semibold text-ui-text-primary">{t("ideas.form.ideaSection")}</h2>
             
             <div data-tour="idea-name">
-              <Label htmlFor={`${fieldId}-name`}>{t("ideas.fields.name")}</Label>
+              <Label required htmlFor={`${fieldId}-name`}>{t("ideas.fields.name")}</Label>
               <Input id={`${fieldId}-name`}
+                ref={nameRef}
                 type="text"
                 value={form.name}
-                onChange={(e) => update("name", e.target.value)}
+                onChange={(e) => {
+                  update("name", e.target.value);
+                  if (nameError && e.target.value.trim()) setNameError(null);
+                }}
                 maxLength={IDEA_NAME_MAX}
+                aria-invalid={nameError ? true : undefined}
+                aria-describedby={nameError ? `${fieldId}-name-error` : undefined}
                 autoFocus
               />
+              {nameError && (
+                <p id={`${fieldId}-name-error`} className="mt-1 text-xs text-status-red-fg">
+                  {nameError}
+                </p>
+              )}
             </div>
 
             <div>
@@ -151,7 +168,7 @@ export default function IdeaForm({ categories, owners, onClose, onSubmit, backLa
             </div>
 
             <div>
-              <Label htmlFor={`${fieldId}-owner`}>{t("ideas.fields.owner")}</Label>
+              <Label required htmlFor={`${fieldId}-owner`}>{t("ideas.fields.owner")}</Label>
               <Select id={`${fieldId}-owner`}
                 value={form.owner_id}
                 onChange={(e) => update("owner_id", e.target.value)}

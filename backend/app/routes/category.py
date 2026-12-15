@@ -4,18 +4,19 @@ from typing import List
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from auth_deps import require_admin
+from auth_deps import current_user, require_admin
 from database.connection import get_db
 from models.user import AppUser
-from schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse
+from schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse, CategoryListItem
 from services import category_service
 
 router = APIRouter(prefix="/category", tags=["Category"])
 
 
-@router.get("/", response_model=List[CategoryResponse])
-def list_category(db: Session = Depends(get_db)):
-    return category_service.list_categories(db)
+@router.get("/", response_model=List[CategoryListItem])
+def list_category(user: AppUser = Depends(current_user), db: Session = Depends(get_db)):
+    # UX review (UX-19): admins also get how many ideas use each category.
+    return category_service.list_categories(db, include_counts=user.role == "admin")
 
 
 @router.get("/{category_id}", response_model=CategoryResponse)

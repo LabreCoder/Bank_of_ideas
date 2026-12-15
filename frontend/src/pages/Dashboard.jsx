@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useList, useListsStatus } from "../services/queries";
+import ErrorBanner from "../components/Default/ErrorBanner";
 import CalendarGrid from "../components/Calendar/CalendarGrid";
 import CalendarLegend from "../components/Calendar/CalendarLegend";
 import DayIdeasModal from "../components/Dashboard/DayIdeasModal";
@@ -13,9 +14,15 @@ import NextDaysCard from "../components/Dashboard/NextDaysCard";
 import IntensityCard from "../components/Dashboard/IntensityCard";
 import EmptyWeekCard from "../components/Dashboard/EmptyWeekCard";
 import CollapsibleSection from "../components/Dashboard/CollapsibleSection";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
+import { planningApi } from "../services/planning";
+import { formatShortDate } from "../utils/dateFormat";
 import { buildCategoryColorMap } from "../utils/categoryColors";
 import {
   CYCLE_FILTER_ALL,
+  CYCLE_FILTER_NONE,
   buildCategoryStages,
   buildFunnel,
   buildIntensityWeeks,
@@ -28,6 +35,9 @@ import {
 } from "../utils/dashboardMetrics";
 
 const CALENDAR_VIEW_STORAGE_KEY = "content-planner-dashboard-calendar-view";
+// UX review (UX-22): the cycle filter is kept like the calendar view and the scope, so switching
+// "Everyone / Only mine" (which reloads the page) no longer drops it.
+const CYCLE_FILTER_STORAGE_KEY = "content-planner-dashboard-cycle";
 const CALENDAR_VIEWS = ["month", "week", "day"];
 
 function getInitialCalendarView() {
@@ -38,6 +48,7 @@ function getInitialCalendarView() {
 
 export default function Dashboard() {
   const { t, i18n } = useTranslation();
+  usePageTitle(t("dashboard.header.title"));
   // Texts built in src/utils (dashboardMetrics) follow the language: recomputed when it changes.
   const language = i18n.language;
   const navigate = useNavigate();
@@ -49,8 +60,26 @@ export default function Dashboard() {
   const [ideas, , ideasQuery] = useList("ideas");
   const [categories, , categoriesQuery] = useList("category");
   const [cycles, , cyclesQuery] = useList("cycle");
-  const [cycleFilter, setCycleFilter] = useState(CYCLE_FILTER_ALL);
-  const { loading, loadError: error } = useListsStatus(
+  const { isAdmin, scope } = useAuth();
+  const [storedCycleFilter, setCycleFilterState] = useState(
+    () => localStorage.getItem(CYCLE_FILTER_STORAGE_KEY) || CYCLE_FILTER_ALL
+  );
+  // A remembered cycle that no longer exists (deleted, or out of this scope) falls back to "All cycles".
+  const cycleFilter =
+    storedCycleFilter === CYCLE_FILTER_ALL ||
+    storedCycleFilter === CYCLE_FILTER_NONE ||
+    cycles.some((c) => String(c.id) === String(storedCycleFilter))
+      ? storedCycleFilter
+      : CYCLE_FILTER_ALL;
+  const setCycleFilter = (value) => {
+    setCycleFilterState(value);
+    try {
+      localStorage.setItem(CYCLE_FILTER_STORAGE_KEY, value);
+    } catch {
+      // Storage unavailable: the filter just isn't remembered.
+    }
+  };
+  const { loading, loadError: error, refetch } = useListsStatus(
     [planningsQuery, ideasQuery, categoriesQuery, cyclesQuery],
     t("dashboard.page.loadError")
   );
@@ -78,9 +107,13 @@ export default function Dashboard() {
   const deliveries = useMemo(() => buildNextDeliveries(scoped.plannings), [scoped.plannings]);
   const intensityWeeks = useMemo(() => buildIntensityWeeks(scoped.plannings), [scoped.plannings]);
   const emptyWeek = useMemo(() => findEmptyWeek(intensityWeeks), [intensityWeeks]);
+  // UX review (UX-22): an admin who left "Only mine" on sees it in the subtitle too.
   const subtitle = useMemo(
-    () => buildSubtitle(funnel.total, scoped.plannings),
-    [funnel.total, scoped.plannings, language] // eslint-disable-line react-hooks/exhaustive-deps
+    () =>
+      [buildSubtitle(funnel.total, scoped.plannings), isAdmin && scope === "mine" ? t("layout.scope.mine") : null]
+        .filter(Boolean)
+        .join(" \u00b7 "),
+    [funnel.total, scoped.plannings, language, isAdmin, scope] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const upcomingDays = useMemo(() => getUpcomingDays(scoped.plannings), [scoped.plannings]);
   const projectRows = useMemo(
@@ -99,9 +132,36 @@ export default function Dashboard() {
     return map;
   }, [scoped.plannings]);
 
-  const handleDayClick = (key, dayPlannings) => {
-    if (calendarView === "day") return;
-    setSelectedDay({ key, plannings: dayPlannings });
+  // UX review (UX-05): the cards ("Next deliveries", "Delivery intensity") count planning
+  // due dates, so they always open the day in "month" mode, whatever view the full
+  // calendar was left in. Only the full calendar opens the day in its own view (and in
+  // Day view the day is already on screen, so its click does nothing).
+  const handleDayClick = (key, dayPlannings, view = "month") => {
+    if (view === "day") return;
+    setSelectedDay({ key, plannings: dayPlannings, view });
+  };
+  const handleCalendarDayClick = (key, dayPlannings) => handleDayClick(key, dayPlannings, calendarView);
+
+  // UX review Phase 3: a planning dragged to another day (or to the "No date" tray: dateKey null)
+  // gets that due date. The lists refresh by themselves after any write (queryClient.js). A refusal
+  // (end before start, a cycle conflict) comes back as an error toast and nothing moves.
+  const { notify } = useToast();
+  const handleMovePlanning = async (planningId, dateKey) => {
+    const planning = plannings.find((p) => p.id === planningId);
+    if (!planning || (planning.due_date || null) === dateKey) return;
+    const previous = planning.due_date || null;
+    const fail = (err) => notify({ tone: "error", message: err.message || t("planning.detail.updateError") });
+    try {
+      await planningApi.update(planningId, { due_date: dateKey });
+    } catch (err) {
+      fail(err);
+      return;
+    }
+    notify({
+      message: dateKey ? t("dashboard.calendar.moved", { date: formatShortDate(dateKey) }) : t("dashboard.calendar.movedNoDate"),
+      // "Undo" puts the previous date back directly (the list in this closure is already old).
+      action: { label: t("common.toast.undo"), onClick: () => planningApi.update(planningId, { due_date: previous }).catch(fail) },
+    });
   };
 
   // D02: detail and creation have their own URL; the "back" of those screens uses
@@ -114,20 +174,19 @@ export default function Dashboard() {
         cycles={cycles}
         cycleFilter={cycleFilter}
         onCycleFilterChange={setCycleFilter}
-        subtitle={subtitle}
+        // UX review (UX-45): no "0 active ideas" while loading or after a failed load.
+        subtitle={loading || error ? null : subtitle}
       />
 
-      {error && (
-        <div className="bg-status-red-bg border border-status-red-border text-status-red-fg text-sm rounded-md p-3">
-          {error}
-        </div>
-      )}
+      {/* UX review (UX-16): role="alert" and "Try again"; the cards are hidden while it shows,
+          so a failed load no longer looks like an empty account. */}
+      <ErrorBanner message={error} onRetry={refetch} />
 
       {loading ? (
         <div className="panel h-96 flex items-center justify-center text-ui-text-muted">
           {t("dashboard.page.loading")}
         </div>
-      ) : (
+      ) : error ? null : (
         <>
           {/* Prototype order: funnel → energy + next deliveries → intensity + empty week.
               The KPI strip was removed (the funnel already shows the counts); table and full calendar go to the end. */}
@@ -163,7 +222,8 @@ export default function Dashboard() {
               plannings={scoped.plannings}
               dueMap={dueMap}
               onAnchorDateChange={setAnchorDate}
-              onDayClick={handleDayClick}
+              onDayClick={handleCalendarDayClick}
+              onMovePlanning={handleMovePlanning}
               onOpenPlanning={handleOpenPlanning}
             />
           </CollapsibleSection>
@@ -174,7 +234,7 @@ export default function Dashboard() {
         <DayIdeasModal
           dateKey={selectedDay.key}
           plannings={selectedDay.plannings}
-          view={calendarView}
+          view={selectedDay.view}
           onOpenPlanning={handleOpenPlanning}
           onClose={() => setSelectedDay(null)}
         />

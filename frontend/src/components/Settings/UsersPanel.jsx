@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useReportDirty } from "../../hooks/useReportDirty";
+import MoreMenu from "../ui/MoreMenu";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import OneTimeLink from "./OneTimeLink";
 import SecurityLog from "./SecurityLog";
@@ -9,6 +11,7 @@ import { useList, useListsStatus } from "../../services/queries";
 import { accountStatusLabel } from "../../utils/labels";
 import { Badge, Button, Input, Label, Select } from "../ui";
 import { ACCOUNT_STATUS_TONES, formatDateTime, roleLabel } from "./accountFormat";
+import { useToast } from "../../context/ToastContext";
 
 // Settings → "Users", admin only (UC-02, UC-11, UC-12, UC-13, UC-14, UC-20;
 // F7 in docs/accounts-and-login/04-phases-1b-1c-execution-log.md). The locks (last admin, your own
@@ -75,8 +78,9 @@ function confirmConfig(kind, user, t) {
   }
 }
 
-export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
+export default function UsersPanel({ inviteOwnerId = null, onInviteOpened, onDirtyChange }) {
   const { t } = useTranslation();
+  const { notify } = useToast();
   const { user: me, refresh } = useAuth();
 
   // Cached lists (services/queries.js). Every action here already marks the lists
@@ -104,6 +108,20 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
   const [editDraft, setEditDraft] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [rowError, setRowError] = useState(null); // { id, message }
+  // UX review (UX-18): an invite being filled in, or a user edit with changes, is unsaved.
+  const editingUser = users.find((u) => u.id === editingId);
+  useReportDirty(
+    onDirtyChange,
+    (inviteOpen && Boolean(inviteDraft.email.trim() || inviteDraft.ownerName.trim())) ||
+      Boolean(
+        editingUser &&
+          editDraft &&
+          (editDraft.name !== (editingUser.name || "") ||
+            editDraft.email !== editingUser.email ||
+            editDraft.role !== editingUser.role ||
+            editDraft.ownerId !== String(editingUser.owner_id))
+      )
+  );
   const [busyId, setBusyId] = useState(null);
   const [pending, setPending] = useState(null); // { kind, user }
   const [pendingBusy, setPendingBusy] = useState(false);
@@ -196,6 +214,7 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
       const updated = await usersApi.update(user.id, payload);
       replaceUser(updated);
       cancelEditing();
+      notify({ message: t("settings.toast.userSaved") });
       reloadOwners();
       if (isSelf) refresh().catch(() => {});
     } catch (err) {
@@ -274,33 +293,50 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
       setRowError(null);
       setPending({ kind, user });
     };
-    // [id, label, onClick, shown]
-    const actions = [
+    // [id, label, onClick, shown]. UX review (UX-19): "Delete" is disabled for an account with
+    // data (ideas or cycles), which the server would refuse after the confirmation.
+    // UX review (UX-20): "Edit" and the action the account's state calls for (unlock, reactivate,
+    // a new invitation link) stay visible; the rest goes into "More", with the destructive ones
+    // in red. A row used to show up to six identical buttons, Edit right next to Delete.
+    const visible = [
       ["edit", t("common.actions.edit"), () => startEditing(user), true],
-      ["reset", t("settings.users.actions.reset"), () => ask("reset"), !isSelf && !invited && !deactivated],
       ["invite-link", t("settings.users.actions.inviteLink"), () => ask("invite-link"), invited],
       ["unlock", t("settings.users.actions.unlock"), () => runAction("unlock", user), status === "Locked"],
-      ["deactivate", t("settings.users.actions.deactivate"), () => ask("deactivate"), !isSelf && !deactivated],
       ["reactivate", t("settings.users.actions.reactivate"), () => runAction("reactivate", user), deactivated],
-      ["delete", t("common.actions.delete"), () => ask("delete"), !isSelf],
-      ["anonymize", t("settings.users.actions.anonymize"), () => ask("anonymize"), !isSelf],
-    ];
+    ].filter(([, , , shown]) => shown);
+    const more = [
+      { id: "reset", label: t("settings.users.actions.reset"), onClick: () => ask("reset"), shown: !isSelf && !invited && !deactivated },
+      { id: "deactivate", label: t("settings.users.actions.deactivate"), onClick: () => ask("deactivate"), shown: !isSelf && !deactivated, danger: true },
+      {
+        id: "delete",
+        label: t("common.actions.delete"),
+        onClick: () => ask("delete"),
+        shown: !isSelf,
+        danger: true,
+        disabled: Boolean(user.has_data),
+        hint: user.has_data ? t("settings.users.hasDataDelete") : undefined,
+      },
+      { id: "anonymize", label: t("settings.users.actions.anonymize"), onClick: () => ask("anonymize"), shown: !isSelf, danger: true },
+    ].filter((item) => item.shown);
     return (
       <div className="mt-2 flex flex-wrap gap-1.5">
-        {actions
-          .filter(([, , , shown]) => shown)
-          .map(([id, label, onClick]) => (
-            <Button
-              key={id}
-              variant="secondary"
-              size="xs"
-              onClick={onClick}
-              disabled={busy}
-              aria-label={t("settings.users.actionFor", { action: label, name: displayName(user, t) })}
-            >
-              {label}
-            </Button>
-          ))}
+        {visible.map(([id, label, onClick]) => (
+          <Button
+            key={id}
+            variant="secondary"
+            size="xs"
+            onClick={onClick}
+            disabled={busy}
+            aria-label={t("settings.users.actionFor", { action: label, name: displayName(user, t) })}
+          >
+            {label}
+          </Button>
+        ))}
+        <MoreMenu
+          items={more}
+          disabled={busy}
+          ariaLabel={t("settings.users.moreFor", { name: displayName(user, t) })}
+        />
       </div>
     );
   };
@@ -399,11 +435,12 @@ export default function UsersPanel({ inviteOwnerId = null, onInviteOpened }) {
           </p>
         )}
         <div className="flex flex-wrap gap-2 sm:col-span-2">
-          <Button type="submit" variant="primary" size="xs" disabled={!canSave}>
-            {savingEdit ? t("common.actions.saving") : t("common.actions.save")}
-          </Button>
+          {/* UX review (UX-08): Cancel first, the action last, as in every other form. */}
           <Button variant="muted" size="xs" onClick={cancelEditing} disabled={savingEdit}>
             {t("common.actions.cancel")}
+          </Button>
+          <Button type="submit" variant="primary" size="xs" disabled={!canSave}>
+            {savingEdit ? t("common.actions.saving") : t("common.actions.save")}
           </Button>
         </div>
       </form>

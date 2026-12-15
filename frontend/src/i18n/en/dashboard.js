@@ -2,8 +2,8 @@
 // Also used by src/utils/dashboardMetrics.js through tx(). See docs/translation/01-analysis-plan-and-execution.md.
 export default {
   page: {
-    loading: "Loading dashboard...",
-    loadError: "It was not possible to load the dashboard data.",
+    loading: "Loading dashboard…",
+    loadError: "Couldn't load the dashboard data.",
     fullCalendar: "Full calendar",
     fullCalendarHint: "month, week and day views",
   },
@@ -19,11 +19,15 @@ export default {
     activeIdeas_one: "{{count}} active idea",
     activeIdeas_other: "{{count}} active ideas",
     dueThisWeek: "{{due}} due this week",
+    // UX review (UX-49): only shown when something is late.
+    late_one: "{{count}} late",
+    late_other: "{{count}} late",
   },
   funnel: {
     title: "From draft to shipped",
     helpLabel: "About the stages",
-    help: "Draft: no plan yet. Shaping: planned, not started. In progress: being produced. Shipped: done. The stage follows the planning's status — you never set it by hand.",
+    openStage: "{{stage}}: {{count}}. Open these ideas",
+    help: "Draft: no plan yet. Shaping: planned, not started. In progress: being produced. Shipped: done. Cancelled: the planning was called off. The stage follows the planning's status (on the planning page) — you never set it by hand. Archived ideas are hidden; turn on \"Show archived\" in Ideas to see them.",
     subtitle: "where each idea stands",
     explore: "Explore ideas →",
     footer: "Current stage of each active idea · <num>{{total}}</num> total",
@@ -76,11 +80,13 @@ export default {
     },
   },
   projects: {
-    title: "Projects that need you",
+    title: "Plannings that need you",
     subtitle: "closest deadlines first",
-    allPlans: "All {{total}} active plans →",
+    // UX-52 / UX-25: a real plural, and "planning" like the tab.
+    allPlans_one: "{{count}} active planning →",
+    allPlans_other: "All {{count}} active plannings →",
     empty: "No open plannings.",
-    colProject: "Project / next step",
+    colProject: "Planning / next step",
     colChecklist: "Checklist",
     colDue: "Due",
     colStage: "Stage",
@@ -108,8 +114,6 @@ export default {
   // DayIdeasModal: details of a day clicked on the calendar or on the cards.
   dayModal: {
     dayDetails: "Day details",
-    weekDayDetails: "Week day details",
-    monthDayDetails: "Month day details",
     checklistProgress: "Checklist progress: <num>{{done}}/{{total}}</num>",
     fullChecklistProgress: "Full checklist progress: <num>{{done}}/{{total}}</num>",
     dueDate: "Due date: <num>{{date}}</num>",
@@ -128,9 +132,18 @@ export default {
     today: "Today",
     legend: "Legend",
     hints: {
-      month: "Glyphs and counts show plannings with items due that day",
+      // UX-05: the month view counts each planning on its due date (dueMap), not its checklist items.
+      month: "Glyphs and counts show plannings due that day. Drag a planning to another day to change its due date.",
       week: "Each day lists plannings and their checklist items due",
       day: "Plannings with checklist items due on this day",
+    },
+    // UX review Phase 3: drag a planning to another day; the "No date" tray.
+    moved: "Due date moved to {{date}}",
+    movedNoDate: "Due date cleared",
+    noDate: {
+      title: "No date",
+      hint: "Open plannings without a due date. Drag one onto a day; drag a planning here to clear its date.",
+      empty: "Every open planning has a due date.",
     },
     monthGroup: "Month calendar",
     weekGroup: "Week calendar",
@@ -157,7 +170,7 @@ export default {
       shaping: "shaping",
       progress: "progress",
       shipped: "shipped",
-      archived: "archived",
+      archived: "cancelled",
     },
   },
 };

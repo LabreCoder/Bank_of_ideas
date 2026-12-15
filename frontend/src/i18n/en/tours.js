@@ -85,12 +85,12 @@ export default {
     "I-02": {
       title: "Find an idea",
       page: "Ideas",
-      text: "Filter by stage, search by name, or narrow by category and owner. **Show inactive** brings back ideas you deactivated.",
+      text: "Filter by stage, search by name, or narrow by category and owner. **Show archived** brings back ideas you archived.",
     },
     "I-03": {
       title: "Open an idea",
       page: "Ideas",
-      text: "Click a card to see the idea. From there you edit it, create its planning or deactivate it. Ideas are deactivated, never deleted, so nothing is lost.",
+      text: "Click a card to see the idea. From there you edit it, create its planning or archive it. Ideas are archived, never deleted, so nothing is lost.",
     },
     "I-04": {
       title: "Capture a new idea",
@@ -113,7 +113,7 @@ export default {
       title: "Save it",
       page: "New idea",
       text: "**Save** adds the idea to the list as a **Draft**. Next comes its planning, in the Planning tour.",
-      doText: "**Your turn:** press **Save**. The idea is real: you can edit or deactivate it later.",
+      doText: "**Your turn:** press **Save**. The idea is real: you can edit or archive it later.",
     },
     // Planning
     "L-01": {
@@ -124,7 +124,7 @@ export default {
     "L-02": {
       title: "Filter by stage",
       page: "Planning",
-      text: "**Shaping**: not started yet. **In progress**: being produced. **Shipped**: completed. **Archived**: cancelled. The numbers show how many are in each.",
+      text: "**Shaping**: not started yet. **In progress**: being produced. **Shipped**: completed. **Cancelled**: called off. The numbers show how many are in each.",
     },
     "L-03": {
       title: "Open a planning",
@@ -134,8 +134,8 @@ export default {
     "L-04": {
       title: "Start a planning",
       page: "Planning",
-      text: "**+ New Planning** starts one. You can also start from an idea, with **+ Create planning**.",
-      doText: "**Your turn:** click **+ New Planning**.",
+      text: "**+ New planning** starts one. You can also start from an idea, with **+ Create planning**.",
+      doText: "**Your turn:** click **+ New planning**.",
     },
     "L-05": {
       title: "Pick the idea",
@@ -168,7 +168,7 @@ export default {
     "C-02": {
       title: "Your cycles",
       page: "Cycles",
-      text: "**On Course** lists the cycles in progress, **Previous** the finished ones. **Overdue** means the end date passed before the cycle finished.",
+      text: "**Active** lists the cycles not finished yet, **Previous** the finished ones. **Overdue** means the end date passed before the cycle finished.",
     },
     "C-03": {
       title: "Find a cycle",
@@ -178,8 +178,8 @@ export default {
     "C-04": {
       title: "Create a cycle",
       page: "Cycles",
-      text: "**+ New Cycle** asks for a name, a start date and an end date.",
-      doText: "**Your turn:** click **+ New Cycle**, fill in the name and dates, and create it.",
+      text: "**+ New cycle** asks for a name, a start date and an end date.",
+      doText: "**Your turn:** click **+ New cycle**, fill in the name and dates, and create it.",
     },
     "C-05": {
       title: "Inside a cycle",
@@ -226,7 +226,7 @@ export default {
       text: "How busy the coming weeks are. A quiet week gets a suggestion to start something new.",
     },
     "D-07": {
-      title: "Projects that need you",
+      title: "Plannings that need you",
       page: "Dashboard",
       text: "Open plannings, closest deadlines first, with the next step of each. Further down, **Full calendar** shows the month, week or day.",
     },
@@ -250,16 +250,16 @@ export default {
     "S-04": {
       title: "Make it yours",
       page: "Settings · Appearance",
-      text: "Pick an accent color and a text size; **Sound** has the ambient sound. Light or dark is the sun/moon switch at the top. Saved on this device only.",
+      text: "Pick light or dark, an accent color and a text size. Language and ambient sound are in **Preferences**, at the top. Saved on this device only.",
     },
     "S-05": {
       title: "Invite people",
-      page: "Settings · Users",
+      page: "Settings · People",
       text: "Accounts are created by invitation. Invite someone and you get a link to send them; it is shown only once and expires after a few days.",
     },
     "S-06": {
       title: "Owners and accounts",
-      page: "Settings · Owners",
+      page: "Settings · People",
       text: "Owners are the people ideas belong to. Every account is an owner, and people without an account can own ideas too. **Invite as user** gives an owner an account.",
     },
     "S-07": {

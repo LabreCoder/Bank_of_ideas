@@ -1,10 +1,11 @@
 import { Link, NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { NAV_ITEMS } from "../router/navigationItems";
-import SoundToggle from "./SoundToggle";
+import PreferencesMenu from "./PreferencesMenu";
+import NewMenu from "./NewMenu";
 import ThemeModeSwitch from "./ThemeModeSwitch";
 import ActiveCycleBadge from "./ActiveCycleBadge";
-import LanguageMenu from "./LanguageMenu";
+
 import UserMenu from "./auth/UserMenu";
 
 // Top bar (Stage 2). On mobile, navigation moves to the bottom bar
@@ -26,7 +27,8 @@ export default function Topbar() {
         {/* min-w-0 + truncate: at 320px with "Extra large" text the name shrinks instead of pushing the top bar
             (in the grid, max-w-full does the same: the name shrinks before overrunning the tabs). */}
         <Link to="/dashboard" className="mr-auto min-w-0 md:mr-0 md:max-w-full md:justify-self-start">
-          <h1 className="truncate text-[15px] font-semibold text-ui-text-primary">Bank of Ideas</h1>
+          {/* UX review (UX-21): the app name is not a heading; each page has its own <h1>. */}
+          <span className="block truncate text-[15px] font-semibold text-ui-text-primary">Bank of Ideas</span>
         </Link>
 
         {/* gap-0.5 only at md: at 768px with "Extra large" text the top bar overflowed the screen by 4px. */}
@@ -75,11 +77,12 @@ export default function Topbar() {
         {/* md:min-w-[auto]: in the grid, the right column is never narrower than the icons
             (the active cycle text can shrink; see ActiveCycleBadge). */}
         <div className="flex min-w-0 items-center gap-1 sm:gap-2 md:min-w-[auto] md:justify-self-end">
+          {/* UX review D-5 (Phase 3): create an idea, planning or cycle from anywhere (keys N, P, C). */}
+          <NewMenu />
           <ActiveCycleBadge />
-          <SoundToggle />
-          {/* Language (2026-12-07): flag + code; it took the place of the "+ New idea"
-              button, which moved to the Ideas page header (like "+ New Planning"). */}
-          <LanguageMenu />
+          {/* UX review D-6: language and ambient sound share one "Preferences" button
+              (they used to be two buttons here). */}
+          <PreferencesMenu />
           <ThemeModeSwitch />
           {/* Login (1C): name, "Profile" and "Sign out". */}
           <UserMenu />

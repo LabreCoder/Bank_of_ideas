@@ -10,7 +10,8 @@ import { AuthMessage, PasswordField } from "./AuthShell";
 // UC-06: the session expired mid-use. The modal opens over the page (which
 // stays mounted, with whatever was typed). Signed in again with the same account
 // → closes and the person repeats the "Save". Signed in with another account → reloads on
-// the Dashboard (what was on screen belonged to the previous account). Closed → /login.
+// the Dashboard (what was on screen belonged to the previous account). "Sign out" → /login
+// (Esc does nothing: UX review UX-06, docs/ux-review/01-analysis-plan-and-execution.md).
 export default function SessionExpiredModal() {
   const { sessionExpired, lastEmail, user, signIn, signOut } = useAuth();
   if (!sessionExpired) return null;
@@ -70,9 +71,10 @@ function SessionExpiredContent({ lastEmail, previousUserId, signIn, signOut }) {
         aria-labelledby={titleId}
         className="w-full max-w-sm min-w-0 shadow-xl"
         onKeyDown={(e) => {
+          // UX review (UX-06): Esc does nothing here. Leaving means signing out and
+          // losing what was typed, so it only happens through the "Sign out" button.
           if (e.key === "Escape") {
             e.preventDefault();
-            close();
             return;
           }
           trapTab(e);
@@ -101,7 +103,7 @@ function SessionExpiredContent({ lastEmail, previousUserId, signIn, signOut }) {
             </div>
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="secondary" onClick={close} disabled={busy}>
-                {t("common.actions.close")}
+                {t("auth.sessionExpired.signOut")}
               </Button>
               <Button type="submit" disabled={busy || !email.trim() || !password}>
                 {busy ? t("auth.signingIn") : t("auth.signIn")}

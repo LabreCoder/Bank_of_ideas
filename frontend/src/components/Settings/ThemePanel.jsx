@@ -30,7 +30,8 @@ const PREVIEW_STAGES = STAGE_ORDER.filter((s) => s !== "archived");
 
 export default function ThemePanel() {
   const { t } = useTranslation();
-  const { theme, setTheme, availableThemes, textSize, setTextSize, textSizes } = useTheme();
+  const { theme, setTheme, availableThemes, textSize, setTextSize, textSizes, modePreference, setModePreference, modePreferences } =
+    useTheme();
 
   return (
     <section className="panel" aria-labelledby="settings-appearance-title">
@@ -39,7 +40,25 @@ export default function ThemePanel() {
       </h3>
 
       <div className="grid gap-6">
-        <p className="text-sm text-ui-text-muted">{t("settings.appearance.modeHint")}</p>
+        {/* UX review (UX-14): light / dark / system can be chosen here too, where people look for it
+            (it used to say only "use the sun/moon switch in the top bar"). Same state as that switch. */}
+        <div role="radiogroup" aria-labelledby="settings-mode-heading">
+          <h4 id="settings-mode-heading" className="text-[13px] font-medium text-ui-text-primary">
+            {t("settings.appearance.modeTitle")}
+          </h4>
+          <p className="mb-2.5 text-xs text-ui-text-muted">{t("settings.appearance.modeHint")}</p>
+          <div className="flex flex-wrap gap-2">
+            {modePreferences.map((id) => (
+              <Swatch
+                key={id}
+                name="mode"
+                checked={modePreference === id}
+                onChange={() => setModePreference(id)}
+                label={t(`settings.appearance.modes.${id}`)}
+              />
+            ))}
+          </div>
+        </div>
 
         <div role="radiogroup" aria-labelledby="settings-theme-heading" data-tour="appearance">
           <h4 id="settings-theme-heading" className="text-[13px] font-medium text-ui-text-primary">

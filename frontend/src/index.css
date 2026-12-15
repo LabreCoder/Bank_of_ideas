@@ -313,3 +313,19 @@
     padding-bottom: 50vh;
   }
 }
+
+/* Settings side menu (UX review, 2026-12-14): each icon keeps its own color; light mode uses
+   darker shades so the icons keep their contrast on the light background. Outside @layer on
+   purpose: the class names are built in SettingsNavIcon.jsx, so Tailwind would drop them. */
+.settings-icon-profile { color: #60a5fa; }
+.settings-icon-appearance { color: #a78bfa; }
+.settings-icon-tours { color: #34d399; }
+.settings-icon-trash { color: #f87171; }
+.settings-icon-categories { color: #fbbf24; }
+.settings-icon-people { color: #2dd4bf; }
+[data-mode="light"] .settings-icon-profile { color: #2563eb; }
+[data-mode="light"] .settings-icon-appearance { color: #7c3aed; }
+[data-mode="light"] .settings-icon-tours { color: #059669; }
+[data-mode="light"] .settings-icon-trash { color: #dc2626; }
+[data-mode="light"] .settings-icon-categories { color: #b45309; }
+[data-mode="light"] .settings-icon-people { color: #0d9488; }

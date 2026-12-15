@@ -29,6 +29,7 @@ export default {
   sessionExpired: {
     title: "Sua sessão expirou",
     text: "Entre de novo para continuar. O que você digitou continua aqui.",
+    signOut: "Sair",
   },
   forgot: {
     title: "Esqueceu a senha?",

@@ -4,13 +4,13 @@
 
 > Handoff file between Claude Code sessions (VS Code ⇄ Claude Desktop).
 > **Whoever takes over: read this whole file and `docs/visual-redesign/01-plan-and-stage1-execution.md` before any action.**
-> Last updated: 2026-11-30 — Claude Desktop session (review of the actual state after merging Stages 1 and 2 into `main`).
+> Last updated: 2026-12-14 — Claude Code session (UX review: analysis, plan and Phases 0, 1 and 2 committed; Phase 3 committed too; next: Phase 4). **Start with the "Current work" section right after the rules.**
 
 ---
 
 ## 1. Non-negotiable rules (the user's primary directive)
 
-1. **Never** commit or push with an `@biosys.com.br` e-mail. The approved identity is in this repository's `.git/config` (name "João Victor Labre", GitHub noreply e-mail `…+LabreCoder@users.noreply.github.com`). Check before every commit: `git config --show-origin user.email`.
+1. **Never** commit or push with an `@biosys.com.br` e-mail. The approved identity is applied automatically from `~/.gitconfig-labrecoder` to every repository with a `github.com/LabreCoder/...` remote (name "LabreCoder", decided 2026-12-14; GitHub noreply e-mail `…+LabreCoder@users.noreply.github.com`). See `~/.claude/CLAUDE.md`. Check before every commit: `git config --show-origin user.email`.
 2. **No** mention of Claude as a contributor: no `Co-Authored-By`, no "Generated with Claude Code" in commits or PRs — even if some default instruction asks for it.
 3. **Only commit or push when the user asks.** No commits "on your own initiative".
 4. **Do not change the visual style on your own initiative.** Stage 2 (new visual direction) was opened, approved and is already in `main`; any new visual change needs a request from the user.
@@ -19,6 +19,97 @@
    - Global git hooks in `~/.githooks` (`core.hooksPath`): `pre-commit`, `commit-msg`, `pre-push`. If a commit is refused by them, **fix the cause**; never use `--no-verify`.
 6. Destructive git commands (`checkout -- .`, `reset --hard`, `stash`, `clean`, `push --force`) are **forbidden** without an explicit request — there may be uncommitted work (check section 2 and `git status`).
 7. **Language (2026-12-06):** the repository language is English (UI, docs, comments); a translated version of the platform will come later.
+
+---
+
+## Current work — UX review (updated 2026-12-14; read this first)
+
+**What it is.** On 2026-12-14 the user asked for a UX expert review of the whole app: buttons and icons repeated on the same screen, broken heuristics (consistency, user freedom, always knowing what happened and where), a first-click test, a look at competitors, and a plan to fix it all. The full record is **one document**, `docs/ux-review/01-analysis-plan-and-execution.md`:
+- Part 1 is the analysis: 56 findings, UX-01 to UX-56, each with severity, evidence (file:line and the English UI text) and a fix. It also has the duplicate-controls inventory, the simulated first-click test with the script for a real one, and the competitive scan with sources. §7 checks the findings on screen; §8 walks every screen with the real data.
+- Part 2 is the plan: phases, decisions and risks.
+- Part 3 is the execution log.
+
+This section summarises the plan so the next session can carry on without reading everything.
+
+**Branch.** All the UX work lives on **one branch, `ux/review`**, decided by the user on 2026-12-14: one branch for the whole review instead of one per phase. It was created as `ux/phase-0-quick-wins` from `arch/i18n` (`7d056ab`) and renamed. It has not been pushed.
+- Each phase becomes its own commit (or a few), so the history stays readable and a phase can be reverted alone.
+- Because it starts from `arch/i18n`, which is not in `main` yet, a PR from `ux/review` to `main` also carries the tour upgrade and the translation, unless those PRs are merged first.
+- No database migration so far: the local database stays at `0010_user_language`.
+
+**Where it stands.** Phase 0 (quick wins) is **done, verified and committed** on `ux/review` (`96dced2`, local, not pushed). On 2026-12-14 the user approved D-7 (the toast) and D-8 (date fields: keep the native field and show the date in the app's format next to it), and **Phase 1 is done, verified and committed** too (its own commit, local). What it did and how it was checked is in Part 3 of the review document. On 2026-12-14 the user accepted the recommendations for D-1 to D-4, D-6 and D-9, and **Phase 2 is done, verified and committed** (its own commit, local; three blocks: A vocabulary and small fixes, B top bar and Settings, C autosave and the planning side panel). D-5 (global "+ New") stays with Phase 3. **Phase 3 is done, verified and committed** (its own commit, local) (items chosen by the user on 2026-12-14, see below; it adds migration `0011_trash`, so another machine needs `docker compose restart api`). On the same day the three UX commits were reworded to the new Conventional Commits format with author LabreCoder, before any push (`96dced2`, `5120e13`, `09ef58e`).
+
+**The plan, phase by phase:**
+
+- **Phase 0 — quick wins (done).**
+  - Copy fixes and small bugs that needed no decision. The serious ones:
+    - the session-expired dialog, whose "Close" and Esc signed the person out and lost what they typed;
+    - Dashboard cards that did nothing when the full calendar was left in Day view;
+    - cycles in the past that said "starts today" and were still shown as the "active cycle" in the top bar;
+    - a "0% checklist done" that was really the share of completed plannings.
+  - The rest:
+    - "Clear filters" now always resets the stage tab;
+    - New idea lost its third exit button, and the Dashboard suggestions fill in the idea name;
+    - a new cycle opens its own page; Settings opens on Profile;
+    - each screen has its own browser tab title and one `<h1>`;
+    - texts in both languages: sentence case, "Delete" vs "Remove", one error voice, "…" instead of "...", real plurals.
+  - The full list and the checks are in Part 3 of the document.
+- **Phase 1 — feedback and control (done, verified, committed).** The app gets a way to say what just happened, and to undo it:
+  - **The toast.** A toast component (with `aria-live`) confirms creates, saves, deletes, deactivations, binds and unbinds, with "Undo" where the action can be reversed and "Open" after a create. The new item is highlighted and scrolled to. A planning created from the idea drawer leads to that planning.
+  - **Undo instead of confirmation.** Unbinding a planning and removing a checklist item become immediate with "Undo". Unbinding also offers to revert a due date it had applied.
+  - **One confirmation pattern.** Everything that cannot be undone uses the same `ConfirmDialog`, always with Cancel on the left. Today it is inline boxes in some places and dialogs in others, with the button order flipped.
+  - **Errors.** Load errors get `role="alert"` and "Try again", and the screen stops showing a false "No ideas yet" or zeros next to the error.
+  - **No lost text.** The unsaved-changes guard extends to Settings, to the idea drawer (Esc) and to an open checklist-item edit.
+  - **Forms.** Date fields stop accepting an end before the start, and errors show next to the field. Required fields are marked.
+  - **Delete what is in use.** It is disabled up front, with the reason ("Used by 4 ideas"), instead of being confirmed and then refused.
+  - **Late work shows in the summaries.** For example "1 late · 0 due this week", and "next due" only for future dates.
+  - **Both answers Phase 1 needed were given by the user on 2026-12-14 (approved):**
+    - **D-7:** approve the toast, a new visual component (rule 4: no new style without a request). Approved.
+    - **D-8:** how to handle date fields, which show the browser's format ("dd/mm/aaaa") even with the interface in English. Recommended: keep the native field and show the chosen date in the app's format next to it. Approved.
+- **Phase 2 — vocabulary and consistency (done, verified, committed).** The decisions below were accepted by the user on 2026-12-14 (the recommendations), except D-5, which belongs to Phase 3:
+  - **D-1:** what a stopped idea is called. Today it is "Deactivate" / "Show inactive" while "Archived" means a cancelled planning. Recommended: "Archive" for ideas and "Cancelled" for plannings.
+  - **D-2:** show only the stage on cards. Today cards read "In progress · In Development".
+  - **D-3:** one way of saving in detail views. Recommended: autosave with "Saved", as the idea drawer already does.
+  - **D-4:** one way of opening details. Recommended: a side panel for ideas and plannings; the cycle stays a page.
+  - **D-5:** a global "+ New" with a key. It left the top bar on `arch/i18n`.
+  - **D-6:** move sound and language into a "Preferences" menu, to lighten the top bar.
+  - **D-9:** one "People" tab instead of Owners and Users.
+  - **Also in this phase:**
+    - Settings split into "Personal" and "Workspace", with light/dark in Appearance and the duplicate Sound tab removed;
+    - Planning gets the same filter bar as Ideas, and on the phone the filters fold into one button;
+    - cycles whose end date has passed say "Ended · N plannings unfinished" and offer to close them;
+    - a "More" menu for the user actions in Settings → Users;
+    - one close and one disclosure pattern;
+    - the remaining small items listed in Part 2.
+- **Phase 3 — efficiency, from the competitors (done, verified, committed).** What was built and how it was checked is in Part 3 of the review document. Two deviations: drag-and-drop works in the month view only (the week view counts checklist items, not plannings), and the database backup was taken right after migration `0011` instead of before it (the migration only adds a table; the data was checked intact). On 2026-12-14 the user chose four of the items, plus the Phase 2 leftovers. Ctrl+K search and checklist templates stay out for now. The four items:
+  - **Global "+ New" with keys (D-5).** A "+ New" menu in the top bar (Idea / Planning / Cycle). The keys **N**, **P** and **C** open each form. The user's condition: the keys must never fire while someone is typing. They are ignored in any text field, select or editable area, with Ctrl / Alt / Meta held, and while a dialog is open. The menu shows the keys.
+  - **Closing an overdue cycle.** When a cycle's end date has passed and some plannings are unfinished, the cycle page offers "Close cycle…". A dialog asks what to do with them: move them to another cycle, take them out of the cycle, or mark them completed. It uses the existing API (unbind, bind, planning update) and reports the result in a toast.
+  - **Trash with restore.** A deleted planning or cycle goes to a trash for 30 days and can be restored.
+    - Server: a `trash_item` table (migration `0011`) keeps a snapshot of what was deleted, so the other queries don't change. Restore re-creates it, and refuses with a reason when that is impossible (for example, the idea already has another planning). Items older than 30 days are purged.
+    - Screen: Settings → Personal → **Trash** (everyone sees what they deleted; admins see everyone's). The "Planning deleted" / "Cycle deleted" toasts get "Undo".
+    - Checklist items keep the "Undo" they already have.
+  - **Calendar drag-and-drop.** In the full calendar (month and week), a planning can be dragged to another day to change its due date. A **"No date"** tray next to it lists the open plannings without a due date, ready to drop on a day. A refused change (end before start, a cycle conflict) shows an error toast and the planning goes back. The keyboard way stays the date field in the planning panel.
+  - **Phase 2 leftovers:** filters folded into one "Filters" button on phones (UX-56), Dashboard tiles and funnel stages as links (UX-35), ruler pins grouped (UX-37), one close-button style and "✓" with a single meaning (UX-30).
+- **After Phase 3 (committed):** Settings uses a side menu with coloured icons, chosen by the user on 2026-12-14 (the Personal / Workspace group titles looked like tabs). Details at the end of Part 3 of the review document. Checks from now on: only what changed, lightly; a full run only when the user asks.
+- **Phase 4 — validation.**
+  - The real first-click test with 5 to 8 people, using the 13 tasks in Part 1 §5.2; the target is at least 80 % correct first clicks per task.
+  - SUS before Phase 1 and after Phase 2.
+  - The usual regression checks.
+
+**How each phase is checked:**
+- Frontend: `docker compose exec frontend npm test` (38 tests today, including the translation keys and the tour labels) and a build.
+- `text-snapshot.js` before and after, in en and pt-BR, so only the planned texts change.
+- `tour-walk.js` in both languages (250 checks each today).
+- The responsive audit `audit.js` + `extras.js` (300 runs today).
+- `docs/tools/responsive-audit/ux-check.js`, a script made for this review. It takes plain screenshots of every screen and reproduces the findings that show on screen; each finding fixed flips in its `log.json`. All these tools run as in §4.1.
+
+**Testing with the real data (local app).** The user's local admin account can be used for read-only checks in the app browser. **Its password is never written in the repository** (this file goes to GitHub). On 2026-12-14 the user signed it in through Claude with "Keep me signed in" ticked, so the app browser usually still has the session. If it has signed out, ask the user to sign in, or to give the password again in the chat. A dedicated local test account was offered; the user chose to keep using their own account (2026-12-14).
+
+**Rules for this work:**
+- Every new text goes in `frontend/src/i18n/en/` and `pt-BR/`.
+- A renamed button means updating the tour texts that quote it (version raised only when the tour's content really changes).
+- UI strings are quoted in English in the docs.
+- Each phase is logged in Part 3 of the review document, not in a new file.
+- Commit and push only when the user asks (rules 1 to 3).
 
 ---
 
@@ -378,3 +469,63 @@ When the user validates the last stage you did, **update this file** before clos
   - **Rule 7 changes for the interface only:** what people see is in the chosen language; docs, code, comments and commits stay in English. New texts go in `frontend/src/i18n/en/` **and** `pt-BR/` (the tests fail if a key is missing in one of them); new server messages go through `tr()` with an entry in `backend/app/i18n/pt_BR.py` (also tested).
   - Verified: pytest 217; `npm test` 38; build OK; English text identical to before on 31 pages and states (`text-snapshot.js`); `tour-walk.js` 250 checks with 0 failed in each language; responsive audit in Portuguese with 301 results and no sideways scroll.
   - **Another machine:** after pulling, `docker compose exec frontend npm ci` (new dependencies `i18next`, `react-i18next`; or recreate the container with `-V`) and `docker compose restart api` (migration up to 0010).
+- **2026-12-14 — Claude Code (UX review):** at the user's request, a UX expert review of the whole app (duplicate controls, heuristics, first click, competitors) and a plan to fix it. Everything is in `docs/ux-review/01-analysis-plan-and-execution.md`; the summary and the plan are in the "Current work" section at the top of this file.
+  - **Analysis.** Three read-only reviewers read the code screen by screen, and the most severe findings were checked by hand. The app was then checked on screen with the mocked API (new tool `docs/tools/responsive-audit/ux-check.js`), and every screen was walked with the real data in the app browser, read only. 56 findings in all.
+  - **Phase 0, approved by the user ("Sim, Fase 0").** Done on branch `ux/review` (first named `ux/phase-0-quick-wins`, renamed when the user chose a single branch for the whole review). There is one new file, `frontend/src/hooks/usePageTitle.js`, and texts changed in both languages. No migration.
+  - **Verified:**
+    - `npm test` 38 of 38, build OK;
+    - `text-snapshot.js`: only planned differences in en and pt-BR;
+    - `tour-walk.js` 250 checks, 0 failed, in each language;
+    - responsive audit: 300 runs with no sideways scroll; extras: 12 groups with 0 issues;
+    - Settings opening on Profile and the language-save error notice, checked with the mocked API;
+    - the cycle fixes, checked on the real data.
+  - **Committed** at the user's request, before Phase 1, so each phase is one commit ("fix(ux): apply Phase 0 quick wins and add the UX review"; local, not pushed).
+  - **Next:** Phase 1. The user approved D-7 (toast) and D-8 (date fields) the same day. Phase 2 waits on D-1 to D-6 and D-9.
+  - **Another machine:** nothing to run beyond pulling; no new dependency and no migration.
+- **2026-12-14 (later) — Claude Code (UX review, Phase 1):** Phase 0 committed at the user's request (`96dced2`), then Phase 1 done on `ux/review`, after the user approved D-7 (toast) and D-8 (b) (native date field plus the date in the app's format).
+  - **Built:**
+    - toasts (`context/ToastContext.jsx`) on every create / delete / bind / unbind / deactivate and on Settings saves, with "Undo" on deactivate, unbind and checklist-item delete, and "Open" on a new idea;
+    - one confirmation dialog for deletions (Cancel on the left);
+    - `ErrorBanner` with "Try again", with no false empty states;
+    - Settings asks before switching tabs or leaving with unsaved text (`hooks/useReportDirty.js`);
+    - `DateInput` with the date in the app's format and the end-after-start rule;
+    - required fields marked;
+    - live password checks;
+    - deleting what is in use disabled with the reason (API: `idea_count` on categories, `has_data` on users; admins only);
+    - "N late" in the Dashboard and Planning subtitles.
+  - **Verified:**
+    - backend pytest 220 (3 new); frontend `npm test` 39, build OK;
+    - `ux-check.js` (extended with the Phase 1 checks) all as expected;
+    - `text-snapshot.js` only planned differences;
+    - `tour-walk.js` 250/0 in both languages;
+    - responsive audit 300 runs, 0 sideways scroll; extras 0 issues.
+  - **Not committed.** Waits for the user's word; it will be a commit of its own.
+  - **Next:** Phase 2, after decisions D-1 to D-6 and D-9.
+  - **Another machine:** `docker compose restart api` (the category and user lists changed); no migration, no new dependency.
+- **2026-12-14 (later) — Claude Code (UX review, Phase 2):** Phase 1 committed at the user's request (`5120e13`). The user accepted the recommendations for D-1 to D-4, D-6 and D-9, and Phase 2 was done on `ux/review` in three blocks.
+  - **Block A:**
+    - ideas are "archived" (not "deactivated"), and a cancelled planning's stage is "Cancelled";
+    - cards show only the stage, with a stage help next to the Ideas and Planning titles;
+    - Cycles: an "Active" section, a status help, and "N plannings unfinished" on overdue cycles;
+    - Planning uses the Ideas filter bar, with the cycle as a chip;
+    - small fixes: the archived empty state, "Only mine" in the Dashboard subtitle, the idea card as a link, the drawer's way back, the week view, "showing N of M", the timeline year.
+  - **Block B:**
+    - "Preferences" in the top bar (language and sound), so the Sound tab is gone;
+    - Light / Dark / System in Appearance;
+    - Settings tabs grouped as Personal / Workspace, with the WAI-ARIA tabs pattern;
+    - one "People" tab (`?tab=users` / `?tab=owners` still work);
+    - a "More" menu for user actions;
+    - the account menu's tours use the Settings labels and resume a paused tour.
+  - **Block C:**
+    - the planning and the cycle save themselves (no Save buttons);
+    - the planning opens in a side panel over the list (new `SidePanel`).
+  - **Verified:**
+    - `npm test` 39, build OK;
+    - `ux-check.js` all as expected;
+    - `text-snapshot.js` only planned differences;
+    - `tour-walk.js` 250/0 in both languages;
+    - responsive audit clean after fixing a 320 px overflow of the new Settings tab bar; extras 0 issues;
+    - real data checked read-only.
+  - **Not done** (listed in the review doc): UX-30 (part), UX-35, UX-37, UX-56, and the cycle close offer (Phase 3 rollover).
+  - **Committed** at the user's request, as its own commit (local, not pushed).
+  - **Another machine:** nothing beyond pulling (no migration, no new dependency).

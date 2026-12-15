@@ -7,7 +7,9 @@ import { Button, Card } from "../ui";
 // Reusable confirmation in the app's visual pattern (D03). Replaces the
 // native window.confirm in deletions and in the unsaved-changes warning.
 // Focus starts on "Cancel" (the safe option); Esc also cancels.
-// Without confirmLabel / cancelLabel, the buttons say "Delete" / "Cancel" in the interface language.
+// Always pass confirmLabel (the action, e.g. "Delete category"). Without it the button says
+// "Confirm", never "Delete" (UX review UX-40: a missing label must not look destructive).
+// Without cancelLabel, the other button says "Cancel".
 export default function ConfirmDialog({
   open,
   title,
@@ -83,7 +85,7 @@ function ConfirmDialogContent({ title, message, confirmLabel, cancelLabel, tone,
             {cancelLabel ?? t("common.actions.cancel")}
           </Button>
           <Button variant={tone === "primary" ? "primary" : "danger"} size="md" onClick={onConfirm} disabled={busy}>
-            {busy ? t("layout.confirm.working") : confirmLabel ?? t("common.actions.delete")}
+            {busy ? t("layout.confirm.working") : confirmLabel ?? t("common.actions.confirm")}
           </Button>
         </div>
       </Card>

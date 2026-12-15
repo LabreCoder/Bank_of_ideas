@@ -3,6 +3,10 @@
 // shown by the English humanizer ("owner_name" -> "Owner name").
 export default {
   thisField: "This field",
+  // UX review (UX-17): checked on screen, next to the field, before saving.
+  endBeforeStart: "The end date can't be before the start date.",
+  // Read by screen readers after a required field's label ("Name *").
+  requiredMark: "Required",
   fields: {
     name: "Name",
     description: "Description",

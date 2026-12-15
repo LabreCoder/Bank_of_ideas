@@ -2,7 +2,7 @@
 export default {
   actions: {
     save: "Save",
-    saving: "Saving...",
+    saving: "Saving…",
     cancel: "Cancel",
     delete: "Delete",
     remove: "Remove",
@@ -11,19 +11,22 @@ export default {
     back: "Back",
     next: "Next",
     done: "Done",
-    retry: "Retry",
+    retry: "Try again",
     add: "Add",
     create: "Create",
     confirm: "Confirm",
     leave: "Leave",
     stay: "Stay",
+    more: "More",
   },
   states: {
-    loading: "Loading...",
+    loading: "Loading…",
     saved: "Saved",
     notSaved: "Not saved",
     never: "Never",
   },
+  // Subtitle of a filtered list (UX review UX-44).
+  showingOf: "showing {{shown}} of {{total}}",
   dates: {
     noDueDate: "No due date",
   },
@@ -36,5 +39,13 @@ export default {
   unsaved: {
     title: "Leave without saving?",
     message: "You have unsaved changes. Leave without saving?",
+  },
+  // Toasts (context/ToastContext.jsx, UX review Phase 1).
+  toast: {
+    region: "Notifications",
+    dismiss: "Dismiss notification",
+    undo: "Undo",
+    open: "Open",
+    tryAgain: "Try again",
   },
 };
