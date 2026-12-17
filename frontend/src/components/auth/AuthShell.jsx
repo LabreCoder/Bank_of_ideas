@@ -15,7 +15,7 @@ export function AuthShell({ title, subtitle, children, footer }) {
       {/* Same theme-colored line as the app's top bar (Topbar). */}
       <header className="topbar-dark border-b-2 border-accent-600 bg-ui-page/95">
         <div className="mx-auto flex w-full max-w-[1700px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-          <span className="text-[15px] font-semibold text-ui-text-primary">Bank of Ideas</span>
+          <span className="font-brand text-sm uppercase tracking-wide text-ui-text-primary">Bank of Ideas</span>
           {/* Before sign-in the language is saved in this browser only; after sign-in, the
               account's choice applies (docs/translation/01-analysis-plan-and-execution.md §2). */}
           <LanguageSelect

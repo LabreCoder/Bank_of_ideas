@@ -5,6 +5,8 @@ import { RouterProvider } from "react-router-dom";
 import "./i18n";
 import { router } from "./App.jsx";
 import "@fontsource-variable/inter";
+// App name font (SIL Open Font License), latin subset only: the name has no accents.
+import "@fontsource/bowlby-one/latin-400.css";
 import "./index.css";
 import { ThemeProvider } from "./context/ThemeContext";
 import { SoundProvider } from "./context/SoundContext";

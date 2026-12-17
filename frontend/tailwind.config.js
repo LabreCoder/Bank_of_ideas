@@ -6,6 +6,9 @@ export default {
       // Stage 2: single font (Inter, served by the app itself via @fontsource).
       fontFamily: {
         sans: ['"Inter Variable"', "Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        // App name only (Topbar, AuthShell): heavy display face, always in capitals. Single
+        // weight, so never combine with font-bold/semibold (the browser would fake it).
+        brand: ['"Bowlby One"', "Impact", "Inter", "sans-serif"],
       },
       colors: {
         // Each step reads from a CSS variable (defined in theme-variables.css)
