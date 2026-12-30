@@ -22,7 +22,7 @@ import {
   Textarea,
 } from "../ui";
 import ChecklistItemRow from "./ChecklistItemRow";
-import DetailsGuide from "./DetailsGuide";
+import DetailsGuide, { acceptGuideOnTab } from "./DetailsGuide";
 import { checklistProgress, daysLate, lateLabel, nextUndoneItem } from "./planningHelpers";
 
 // The Plan panel's autosave line (UX review D-3), same words and colors as the idea drawer.
@@ -66,7 +66,6 @@ export default function PlanningDetailPanel({
   const [startDate, setStartDate] = useState(planning.start_date || "");
   const [dueDate, setDueDate] = useState(planning.due_date || "");
   const [details, setDetails] = useState(planning.details || "");
-  const detailsRef = useRef(null);
 
   const [newItem, setNewItem] = useState({ description: "", due_date: "" });
   const [error, setError] = useState(null);
@@ -537,24 +536,16 @@ export default function PlanningDetailPanel({
               <Label htmlFor={`${fieldId}-details`}>{t("planning.fields.details")}</Label>
               <Textarea
                 id={`${fieldId}-details`}
-                ref={detailsRef}
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
                 onBlur={() => savePlan()}
+                // Tab puts the guide in the field; it is saved when the field is left, like typed text.
+                onKeyDown={acceptGuideOnTab({ value: details, guide: ideaGuide, setValue: setDetails })}
                 placeholder={ideaGuide || undefined}
                 aria-describedby={showGuide ? `${fieldId}-details-guide` : undefined}
                 rows={6}
               />
-              {showGuide && (
-                <DetailsGuide
-                  id={`${fieldId}-details-guide`}
-                  onUse={() => {
-                    // Saved when the field is left, like any typed text.
-                    setDetails(ideaGuide);
-                    detailsRef.current?.focus();
-                  }}
-                />
-              )}
+              {showGuide && <DetailsGuide id={`${fieldId}-details-guide`} text={t("planning.detailsGuide")} />}
             </div>
 
             {error && (

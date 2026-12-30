@@ -2,7 +2,7 @@ import { useState, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import ConfirmDialog from "../Default/ConfirmDialog";
 import ChecklistItemRow from "./ChecklistItemRow";
-import DetailsGuide from "./DetailsGuide";
+import DetailsGuide, { acceptGuideOnTab } from "./DetailsGuide";
 import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 import { OPENING_PLANNING_STATUS_OPTIONS } from "../../utils/planningStatus";
 import { planningStatusLabel } from "../../utils/labels";
@@ -47,8 +47,8 @@ export default function PlanningFormPanel({
 
   const updateForm = (field, value) => setForm((f) => ({ ...f, [field]: value }));
 
-  // The chosen idea's description is the faded guide of an empty "Details" field.
-  const detailsRef = useRef(null);
+  // The chosen idea's description is the faded guide of an empty "Details" field, and what is
+  // saved when the field is left empty.
   const selectedIdea = availableIdeas.find((idea) => String(idea.id) === String(form.idea_id));
   const ideaGuide = selectedIdea?.description?.trim() || "";
   const showGuide = Boolean(ideaGuide) && !form.details;
@@ -115,7 +115,8 @@ export default function PlanningFormPanel({
       allowNextNavigation();
       await onSubmit({
         idea_id: Number(form.idea_id),
-        details: form.details.trim() || null,
+        // Left empty: the idea's description is saved as the details (user decision of 2026-12-30).
+        details: form.details.trim() || ideaGuide || null,
         start_date: form.start_date || null,
         due_date: form.due_date || null,
         status: form.status,
@@ -177,21 +178,19 @@ export default function PlanningFormPanel({
                 <div>
                   <Label htmlFor={`${fieldId}-details`}>{t("planning.fields.details")}</Label>
                   <Textarea id={`${fieldId}-details`}
-                    ref={detailsRef}
                     value={form.details}
                     onChange={(e) => updateForm("details", e.target.value)}
+                    onKeyDown={acceptGuideOnTab({
+                      value: form.details,
+                      guide: ideaGuide,
+                      setValue: (text) => updateForm("details", text),
+                    })}
                     placeholder={ideaGuide || undefined}
                     aria-describedby={showGuide ? `${fieldId}-details-guide` : undefined}
                     rows={8}
                   />
                   {showGuide && (
-                    <DetailsGuide
-                      id={`${fieldId}-details-guide`}
-                      onUse={() => {
-                        updateForm("details", ideaGuide);
-                        detailsRef.current?.focus();
-                      }}
-                    />
+                    <DetailsGuide id={`${fieldId}-details-guide`} text={t("planning.detailsGuideNew")} />
                   )}
                 </div>
               </div>

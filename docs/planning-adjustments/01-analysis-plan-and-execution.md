@@ -1,7 +1,7 @@
 # Planning adjustments (2026-12-30): analysis, plan and execution
 
 > One document for this change (Part 1 the request and analysis, Part 2 the plan and decisions, Part 3 the execution log). UI strings are quoted in English; the Portuguese texts live in `frontend/src/i18n/pt-BR/`.
-> Branch: worked on `ux/review` (on top of `107953c`), not committed yet. Which branch it is committed on is the user's call.
+> Branch: **`feat/planning-adjustments`**, from `main` (`a09b8af`). Decided by the user on 2026-12-30: these are features and fixes, not UX review work, so they get their own branch. The first two commits were made on `ux/review` and moved here before any push; `ux/review` went back to `107953c`, as on GitHub.
 
 ---
 
@@ -24,6 +24,7 @@ Found while testing item 1: pressing **Enter in the checklist item's date field*
 
 - **Item 1.** One shared row component, `components/Planning/ChecklistItemRow.jsx`, used by both screens, so an item looks and edits the same before and after the planning exists. In New planning there is no checkbox (an item of a planning that doesn't exist yet can't be done). Draft items get a local id (`draft-N`) so editing and removing don't depend on the position. An item still open for editing when "+ Create planning" is clicked is saved with its new text. Enter in either date field adds or saves the item instead of submitting the form.
 - **Item 2.** The idea's description becomes the **placeholder** of the empty "Details" field, in New planning (for the chosen idea) and in the saved planning. The global `::placeholder` color (`text-ui-text-muted`) makes it faded in both themes. It is **not saved**: the planning's details stay empty until someone types. A line under the field says so ("The faded text is the idea's description, shown as a guide. Type to replace it.") and offers **"Use it as a start"**, which copies the text into the field for editing (added because a placeholder can only be replaced, not edited). Backend: `description` added to `PlanningIdeaSummary` (no migration).
+  - **Revised by the user on 2026-12-30** (side chat, quoted: "Gravar sozinho ao criar e usar Tab, tirar o botão"): (1) on "+ Create planning", an empty Details field saves the idea's description as the planning's details; (2) Tab in the empty field puts the text in the field with the cursor at the end, to edit it (only the first Tab while it is empty; Shift+Tab is never taken); (3) the "Use it as a start" button is gone. A planning that already exists keeps the guide and Tab, with no automatic saving.
 - **Item 3.** A visual change, so it waited for the user's choice (rule 4); **the user chose A on 2026-12-30**. Options shown on 2026-12-30: **A** green for done (success tokens `status-emerald-*`, border + tint + chip), recommended; **B** same accent, stronger shape (2px border, solid "✓ Shipped" pill, no tint); **C** quiet done (neutral card, green "✓ Shipped" pill). Whatever is chosen changes `.stage-card` / `.stage-chip` for `shipped`, so it applies everywhere cards show a stage (Ideas, Planning, calendar, cycle, Dashboard). Note for A: with the "green" accent theme, In progress is green too; the filled check icon and the full meter still tell them apart.
 - **Item 4.** Advice given in the chat (separate project in `C:\Users\jlabre\Projetos\`, not inside `homelab-security`); nothing built here.
 
@@ -49,4 +50,10 @@ Found while testing item 1: pressing **Enter in the checklist item's date field*
 **2026-12-30 (later) — checklist progress bar green only when complete (user request).**
 - The checklist progress bar turns green (`bg-status-emerald-fg`) when, and only when, every item is done (`total > 0 && done === total`); otherwise it keeps the accent. Applied to the three checklist bars: `PlanningCard.jsx`, `CalendarDayView.jsx`, `DayIdeasModal.jsx` (`components/Default/ProgressBar.jsx` is not used anywhere and was left alone).
 - Checked: `npm test` 39/39, build; on the Planning list only the 100 % bars are green (all five shipped plannings here are 4/4), the rest stay accent.
-- Committed at the user's request on `ux/review` (not pushed), separate from the older pending items (test data seed and the responsive audit fix), which got their own commit.
+- Committed at the user's request (not pushed), separate from the older pending items (test data seed and the responsive audit fix), which got their own commit. Both now live on `feat/planning-adjustments`.
+
+**2026-12-30 (later) — item 2 revised: save on create, Tab to accept, no button.**
+- `DetailsGuide.jsx`: the button is gone; it is now the hint line plus `acceptGuideOnTab`, the Tab handler both screens use. `PlanningFormPanel.jsx` sends `details: typed text || idea description || null`.
+- Texts: `planning.detailsGuideNew` (New planning: "If you leave it empty, the idea's description is saved. Press Tab to edit it.") and `planning.detailsGuide` (existing planning: "…shown as a guide. Press Tab to edit it."); `detailsUseGuide` removed. Portuguese in `pt-BR/planning.js`.
+- Checked: `npm test` 39/39, build. In the app, New planning: Tab puts the text in with the cursor at the end (38/38) and hides the hint, a second Tab moves to "Start"; created with Details empty, the API returned the idea's description as `details` (test planning 32, then deleted, in the Trash). The existing-planning case uses the same handler but was not exercised in the app: no planning in the test data has empty details.
+- Committed at the user's request as its own commit on `feat/planning-adjustments` (not pushed).

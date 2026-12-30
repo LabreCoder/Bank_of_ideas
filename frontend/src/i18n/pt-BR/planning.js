@@ -9,9 +9,10 @@ export default {
     due: "Prazo",
     status: "Status",
   },
-  // Empty details field: the idea's description shows faded as a guide (user request of 2026-12-30).
-  detailsGuide: "O texto apagado é a descrição da ideia, mostrada como guia. Digite para substituí-lo.",
-  detailsUseGuide: "Usar como ponto de partida",
+  // Empty details field: the idea's description shows faded as a guide; Tab puts it in the field
+  // (user decisions of 2026-12-30). New planning saves it when the field is left empty.
+  detailsGuideNew: "Se você deixar vazio, a descrição da ideia será gravada. Aperte Tab para editá-la.",
+  detailsGuide: "O texto apagado é a descrição da ideia, mostrada como guia. Aperte Tab para editá-la.",
   noCategory: "Sem categoria",
   noOwner: "Sem responsável",
   breadcrumb: "Trilha de navegação",
