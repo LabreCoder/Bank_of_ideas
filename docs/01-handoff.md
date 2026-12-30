@@ -174,7 +174,7 @@ How to run the audit again (Playwright in Docker, on the compose network; Vite b
 ```powershell
 $a = "C:\Users\jlabre\OneDrive - Grupo Biosys + Kovalent\Documentos\Claude Code\Bank_of_ideas\docs\tools\responsive-audit"
 $ip = docker inspect bank_ideas_frontend --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'
-docker run --rm --network bank_of_ideas_default -v "${a}:/work" -w /work -e BASE="http://${ip}:5173" mcr.microsoft.com/playwright:v1.49.1-jammy sh -c "npm i --no-save --no-audit --no-fund playwright@1.49.1 >/dev/null 2>&1; node audit.js; node extras.js >/dev/null"
+docker run --rm --network bank_of_ideas_default -v "${a}:/work" -w /work -e BASE="http://${ip}:5173" mcr.microsoft.com/playwright:v1.49.1-jammy sh -c "npm i --no-save --no-audit --no-fund --no-bin-links playwright@1.49.1 >/dev/null 2>&1; node audit.js; node extras.js >/dev/null"
 ```
 (`ONLY=dashboard,ideas` limits the pages; `node summarize.js results.json <cfg> <pages>` shows the culprits. Do not commit `shots/`, `node_modules/`, `package-lock.json`, `extras.json`.)
 
