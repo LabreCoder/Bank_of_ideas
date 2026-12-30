@@ -1,7 +1,8 @@
-import { formatShortDate } from "../../utils/dateFormat";
-import { useState, useId } from "react";
+import { useState, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import ConfirmDialog from "../Default/ConfirmDialog";
+import ChecklistItemRow from "./ChecklistItemRow";
+import DetailsGuide from "./DetailsGuide";
 import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 import { OPENING_PLANNING_STATUS_OPTIONS } from "../../utils/planningStatus";
 import { planningStatusLabel } from "../../utils/labels";
@@ -33,13 +34,24 @@ export default function PlanningFormPanel({
     status: "Not Started",
   });
 
+  // Items typed before the planning exists. Each one gets a local id so it can be edited
+  // or removed without depending on its position in the list.
   const [checklistDraft, setChecklistDraft] = useState([]);
   const [checklistItem, setChecklistItem] = useState({ description: "", due_date: "" });
+  const draftSeq = useRef(0);
+  const [editingDraftId, setEditingDraftId] = useState(null);
+  const [draftEdit, setDraftEdit] = useState({ description: "", due_date: "" });
 
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const updateForm = (field, value) => setForm((f) => ({ ...f, [field]: value }));
+
+  // The chosen idea's description is the faded guide of an empty "Details" field.
+  const detailsRef = useRef(null);
+  const selectedIdea = availableIdeas.find((idea) => String(idea.id) === String(form.idea_id));
+  const ideaGuide = selectedIdea?.description?.trim() || "";
+  const showGuide = Boolean(ideaGuide) && !form.details;
 
   // Something filled in and not saved: leaving (Back, top links, the tour) asks
   // first. The idea already chosen via the URL (?ideaId=) doesn't count (review of 2026-12-06).
@@ -53,12 +65,27 @@ export default function PlanningFormPanel({
 
   const handleAddChecklistItem = () => {
     if (!checklistItem.description.trim()) return;
-    setChecklistDraft((prev) => [...prev, { ...checklistItem }]);
+    draftSeq.current += 1;
+    setChecklistDraft((prev) => [...prev, { ...checklistItem, id: `draft-${draftSeq.current}` }]);
     setChecklistItem({ description: "", due_date: "" });
   };
 
-  const removeChecklistDraftItem = (index) => {
-    setChecklistDraft((items) => items.filter((_, i) => i !== index));
+  const removeChecklistDraftItem = (id) => {
+    setChecklistDraft((items) => items.filter((item) => item.id !== id));
+    if (editingDraftId === id) setEditingDraftId(null);
+  };
+
+  const startEditingDraft = (item) => {
+    setEditingDraftId(item.id);
+    setDraftEdit({ description: item.description, due_date: item.due_date || "" });
+  };
+
+  const saveDraftEdit = () => {
+    if (!draftEdit.description.trim()) return;
+    setChecklistDraft((items) =>
+      items.map((item) => (item.id === editingDraftId ? { ...item, ...draftEdit } : item))
+    );
+    setEditingDraftId(null);
   };
 
   // UX review (UX-17): checked on screen before saving (the API refused it only after "Create").
@@ -76,9 +103,13 @@ export default function PlanningFormPanel({
     setSaving(true);
     setError(null);
     try {
-      // An item typed but not yet added with "Add" is also included.
+      // An item typed but not yet added with "Add" is also included, and so is an item
+      // still open for editing (with its new text, when it has any).
       const pendingItem = checklistItem.description.trim() ? [checklistItem] : [];
-      const items = [...checklistDraft, ...pendingItem];
+      const drafts = checklistDraft.map((item) =>
+        item.id === editingDraftId && draftEdit.description.trim() ? { ...item, ...draftEdit } : item
+      );
+      const items = [...drafts, ...pendingItem];
 
       // Saved: the screen navigates back without asking.
       allowNextNavigation();
@@ -146,10 +177,22 @@ export default function PlanningFormPanel({
                 <div>
                   <Label htmlFor={`${fieldId}-details`}>{t("planning.fields.details")}</Label>
                   <Textarea id={`${fieldId}-details`}
+                    ref={detailsRef}
                     value={form.details}
                     onChange={(e) => updateForm("details", e.target.value)}
+                    placeholder={ideaGuide || undefined}
+                    aria-describedby={showGuide ? `${fieldId}-details-guide` : undefined}
                     rows={8}
                   />
+                  {showGuide && (
+                    <DetailsGuide
+                      id={`${fieldId}-details-guide`}
+                      onUse={() => {
+                        updateForm("details", ideaGuide);
+                        detailsRef.current?.focus();
+                      }}
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -229,6 +272,14 @@ export default function PlanningFormPanel({
                   onChange={(e) =>
                     setChecklistItem((prev) => ({ ...prev, due_date: e.target.value }))
                   }
+                  onKeyDown={(e) => {
+                    // Enter here adds the item, as in the text field; before, it submitted
+                    // the whole form and created the planning (found on 2026-12-30).
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddChecklistItem();
+                    }
+                  }}
                 />
               </div>
               <Button variant="secondary" onClick={handleAddChecklistItem} className="shrink-0">
@@ -249,28 +300,19 @@ export default function PlanningFormPanel({
                 </div>
               </div>
             ) : (
-              <ul className="flex flex-col gap-1">
-                {checklistDraft.map((item, index) => (
-                  <li
-                    key={index}
-                    className="flex items-center justify-between text-sm bg-ui-surface-2 rounded-md px-3 py-1.5 border border-ui-border/60"
-                  >
-                    <span className="truncate">
-                      {item.description}{" "}
-                      {item.due_date && (
-                        <span className="text-xs text-ui-text-muted">{formatShortDate(item.due_date)}</span>
-                      )}
-                    </span>
-                    <Button
-                      variant="muted-danger"
-                      size="inline-xs"
-                      onClick={() => removeChecklistDraftItem(index)}
-                      aria-label={t("planning.removeItemLabel", { name: item.description })}
-                      className="ml-2"
-                    >
-                      {t("planning.form.removeItem")}
-                    </Button>
-                  </li>
+              <ul className="flex flex-col divide-y divide-ui-border rounded-md border border-ui-border">
+                {checklistDraft.map((item) => (
+                  <ChecklistItemRow
+                    key={item.id}
+                    item={item}
+                    editing={editingDraftId === item.id}
+                    editValue={draftEdit}
+                    onEditChange={setDraftEdit}
+                    onStartEdit={() => startEditingDraft(item)}
+                    onSaveEdit={saveDraftEdit}
+                    onCancelEdit={() => setEditingDraftId(null)}
+                    onDelete={() => removeChecklistDraftItem(item.id)}
+                  />
                 ))}
               </ul>
             )}

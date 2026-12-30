@@ -64,7 +64,11 @@ export default function PlanningCard({ planning, "data-tour": dataTour }) {
           aria-valuemax={100}
           aria-valuenow={pct}
         >
-          <div className="h-full bg-accent-600" style={{ width: `${pct}%` }} />
+          {/* Green ("done", as the Shipped stage) only when every item is done (user request of 2026-12-30). */}
+          <div
+            className={`h-full ${total > 0 && done === total ? "bg-status-emerald-fg" : "bg-accent-600"}`}
+            style={{ width: `${pct}%` }}
+          />
         </div>
         {next && (
           <p className="mt-2 text-xs text-ui-text-secondary [overflow-wrap:anywhere]">

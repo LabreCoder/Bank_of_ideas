@@ -9,6 +9,9 @@ export default {
     due: "Due",
     status: "Status",
   },
+  // Empty details field: the idea's description shows faded as a guide (user request of 2026-12-30).
+  detailsGuide: "The faded text is the idea's description, shown as a guide. Type to replace it.",
+  detailsUseGuide: "Use it as a start",
   noCategory: "No category",
   noOwner: "No owner",
   breadcrumb: "Breadcrumb",
@@ -66,7 +69,6 @@ export default {
     itemDueLabel: "Checklist item due date (optional)",
     emptyTitle: "No items added",
     emptyText: "Add a first step, or create the plan without a checklist.",
-    removeItem: "Remove",
     footerHint: "Start with an idea. The rest can take shape later.",
     submit: "+ Create planning",
     ideaRequired: "Select an idea to create a planning.",

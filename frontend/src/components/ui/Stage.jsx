@@ -62,7 +62,7 @@ export function StageChip({ stage, status, className = "" }) {
 export function StageMeter({ stage, className = "" }) {
   const level = STAGES[stage]?.level ?? 0;
   return (
-    <span className={`stage-meter ${className}`} aria-hidden="true">
+    <span className={`stage-meter ${className}`} data-stage={stage} aria-hidden="true">
       {[1, 2, 3, 4].map((n) => (
         <i key={n} className={n <= level ? "on" : ""} />
       ))}
@@ -71,8 +71,8 @@ export function StageMeter({ stage, className = "" }) {
 }
 
 // Card class per stage: dashed outline (Draft), solid (Shaping),
-// accent border + light fill (In progress), stronger (Shipped),
-// faded (Archived or inactive idea).
+// accent border + light fill (In progress), "done" green border + fill (Shipped,
+// user choice of 2026-12-30), faded (Archived or inactive idea).
 export function stageCardClass(stage, { inactive = false, interactive = true } = {}) {
   return [
     "stage-card",

@@ -110,9 +110,12 @@
     border-color: rgb(var(--color-ui-accent));
     background: color-mix(in srgb, rgb(var(--color-ui-accent)) 7%, rgb(var(--color-ui-surface)));
   }
+  /* Shipped uses the "done" green of the status tokens, not the accent: with the same accent
+     and only a stronger tint it was hard to tell from In progress (user choice A, 2026-12-30).
+     The status-emerald tokens have their own light and dark values. */
   .stage-card[data-stage="shipped"] {
-    border-color: rgb(var(--color-ui-accent));
-    background: color-mix(in srgb, rgb(var(--color-ui-accent)) 16%, rgb(var(--color-ui-surface)));
+    border-color: rgb(var(--color-status-emerald-fg));
+    background: rgb(var(--color-status-emerald-bg));
   }
   .stage-card[data-stage="archived"],
   .stage-card.is-inactive {
@@ -134,9 +137,11 @@
     color: rgb(var(--color-ui-text-secondary));
     white-space: nowrap;
   }
-  .stage-chip[data-stage="progress"],
-  .stage-chip[data-stage="shipped"] {
+  .stage-chip[data-stage="progress"] {
     color: rgb(var(--color-ui-accent));
+  }
+  .stage-chip[data-stage="shipped"] {
+    color: rgb(var(--color-status-emerald-fg));
   }
 
   .stage-meter {
@@ -152,6 +157,9 @@
   }
   .stage-meter i.on {
     background: rgb(var(--color-ui-accent));
+  }
+  .stage-meter[data-stage="shipped"] i.on {
+    background: rgb(var(--color-status-emerald-fg));
   }
 
   /* Divider-style panel (basis of the Hybrid variation, as in the

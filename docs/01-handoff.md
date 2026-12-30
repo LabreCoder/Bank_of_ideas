@@ -4,7 +4,7 @@
 
 > Handoff file between Claude Code sessions (VS Code ⇄ Claude Desktop).
 > **Whoever takes over: read this whole file and `docs/visual-redesign/01-plan-and-stage1-execution.md` before any action.**
-> Last updated: 2026-12-14 — Claude Code session (UX review: analysis, plan and Phases 0, 1 and 2 committed; Phase 3 committed too; next: Phase 4). **Start with the "Current work" section right after the rules.**
+> Last updated: 2026-12-30 (state check, see the end of the session log); before that 2026-12-14 — Claude Code session (UX review: analysis, plan and Phases 0, 1 and 2 committed; Phase 3 committed too; next: Phase 4). **Start with the "Current work" section right after the rules.**
 
 ---
 
@@ -31,7 +31,8 @@
 
 This section summarises the plan so the next session can carry on without reading everything.
 
-**Branch.** All the UX work lives on **one branch, `ux/review`**, decided by the user on 2026-12-14: one branch for the whole review instead of one per phase. It was created as `ux/phase-0-quick-wins` from `arch/i18n` (`7d056ab`) and renamed. It has not been pushed.
+**Branch.** All the UX work lives on **one branch, `ux/review`**, decided by the user on 2026-12-14: one branch for the whole review instead of one per phase. It was created as `ux/phase-0-quick-wins` from `arch/i18n` (`7d056ab`) and renamed.
+- **State checked on 2026-12-30:** PRs #7 (tour upgrade), #8 (translation) and #9 (`ux/review` up to `69590bc`, Phases 0–3 + Settings side menu) are merged on GitHub: `origin/main` = `a09b8af`. `ux/review` = `107953c` (pushed) is `main` plus one commit, the app name in Bowlby One (2026-12-17), which still needs a PR to reach `main`. The local `main` was fast-forwarded to `a09b8af` on 2026-12-30.
 - Each phase becomes its own commit (or a few), so the history stays readable and a phase can be reverted alone.
 - Because it starts from `arch/i18n`, which is not in `main` yet, a PR from `ux/review` to `main` also carries the tour upgrade and the translation, unless those PRs are merged first.
 - No database migration so far: the local database stays at `0010_user_language`.
@@ -529,3 +530,18 @@ When the user validates the last stage you did, **update this file** before clos
   - **Not done** (listed in the review doc): UX-30 (part), UX-35, UX-37, UX-56, and the cycle close offer (Phase 3 rollover).
   - **Committed** at the user's request, as its own commit (local, not pushed).
   - **Another machine:** nothing beyond pulling (no migration, no new dependency).
+- **2026-12-30 — Claude Code (state check before new planning adjustments):**
+  - The project folder is still `Documentos\Claude Code\Bank_of_ideas` (company OneDrive); it is the only copy. The 2026-12-28/29 move to `C:\Users\jlabre\Projetos\` covered other projects (cofre, invest-rookie, portfolio), not this one.
+  - GitHub: `origin/main` = `a09b8af` (merge of PR #9 from `ux/review`, 2026-12-14). Current branch `ux/review` = `107953c`, equal to `origin/ux/review`, one commit ahead of `main` (Bowlby One app name). Local `main` fast-forwarded from `db8c51a` to `a09b8af` at the user's request (no checkout, working tree untouched).
+  - Uncommitted in the working tree: `backend/app/dev_seed.py` (test data seed, new) and `--no-bin-links` in the responsive audit command (this file and `.claude/agents/responsive-auditor.md`).
+  - Docker Desktop was off, so the app was not opened.
+  - **Next:** the list of adjustments the user will give ("planning").
+- **2026-12-30 (later) — Claude Code (planning adjustments, 4 requests):** full record in `docs/planning-adjustments/01-analysis-plan-and-execution.md`.
+  - **Item 1 done:** New planning checklist items use the same row as the saved planning (`ChecklistItemRow.jsx`): date on the right, pencil/trash, edit in the row. Also fixed: Enter in a checklist date field submitted the whole form.
+  - **Item 2 done:** the idea's description is the faded placeholder of an empty planning "Details" field (New planning and saved planning), not saved; "Use it as a start" copies it in. Backend sends `idea.description` in the planning (no migration).
+  - **Item 3 done:** the user chose option A: Shipped cards, stage chip, meter and calendar chips use the "done" green (status-emerald tokens) instead of the accent. Then, at the user's request, the checklist progress bar turns green when, and only when, the checklist is 100 % done.
+  - **Item 4 (Portainer / home server):** advice only here; it runs in its own session, as a separate project in `C:\Users\jlabre\Projetos\`.
+  - Checked: frontend tests 39/39 + build, backend 227 passed, the changed screens in the app (dark and light). Docker Desktop was started for this.
+  - `backend/app/dev_seed.py` now refuses to run outside development (`APP_ENV` not "development", or `UVICORN_RELOAD=false` as in the production compose), since the app is heading to a server.
+  - **Committed** at the user's request on `ux/review`, in two commits: the planning adjustments, and the older pending items (test data seed + `--no-bin-links` audit fix). Not pushed.
+  - **Next:** push / PR to `main` when the user asks (`ux/review` also carries the Bowlby One commit, not in `main` yet).

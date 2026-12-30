@@ -34,6 +34,8 @@ docs/
 │   └── 01-analysis-plan-and-execution.md
 ├── ux-review/                        ← change: UX review (heuristics, duplicates, first click, competitors) and fix plan (branch ux/review)
 │   └── 01-analysis-plan-and-execution.md
+├── planning-adjustments/             ← change: checklist editing in New planning, idea text as guide, Shipped look (2026-12-30)
+│   └── 01-analysis-plan-and-execution.md
 ├── performance/                      ← performance analyses, one per date
 │   └── 2026-12-06-page-switch-slowness-analysis.md
 ├── reviews/                          ← whole-project reviews (database, backend, frontend), one per date
