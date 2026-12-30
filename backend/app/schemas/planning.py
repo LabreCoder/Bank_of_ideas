@@ -61,6 +61,8 @@ class PlanningUpdate(BaseModel):
 class PlanningIdeaSummary(BaseModel):
     id: int
     name: str
+    # Shown as a faded guide in the planning's empty details field (user request of 2026-12-30).
+    description: Optional[str] = None
     category: Optional[CategoryResponse] = None
     owner: Optional[OwnerResponse] = None
     is_active: bool = True

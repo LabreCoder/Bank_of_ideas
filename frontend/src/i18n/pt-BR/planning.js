@@ -9,6 +9,10 @@ export default {
     due: "Prazo",
     status: "Status",
   },
+  // Empty details field: the idea's description shows faded as a guide; Tab puts it in the field
+  // (user decisions of 2026-12-30). New planning saves it when the field is left empty.
+  detailsGuideNew: "Se você deixar vazio, a descrição da ideia será gravada. Aperte Tab para editá-la.",
+  detailsGuide: "O texto apagado é a descrição da ideia, mostrada como guia. Aperte Tab para editá-la.",
   noCategory: "Sem categoria",
   noOwner: "Sem responsável",
   breadcrumb: "Trilha de navegação",
@@ -66,7 +70,6 @@ export default {
     itemDueLabel: "Prazo do item do checklist (opcional)",
     emptyTitle: "Nenhum item adicionado",
     emptyText: "Adicione um primeiro passo ou crie o plano sem checklist.",
-    removeItem: "Remover",
     footerHint: "Comece com uma ideia. O resto pode tomar forma depois.",
     submit: "+ Criar planejamento",
     ideaRequired: "Selecione uma ideia para criar um planejamento.",

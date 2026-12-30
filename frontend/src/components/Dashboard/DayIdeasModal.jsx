@@ -93,7 +93,11 @@ function PlanningCard({ planning, dateKey, variant, onOpenPlanning }) {
             aria-valuemax={100}
             aria-valuenow={pct}
           >
-            <div className="h-full bg-ui-accent" style={{ width: `${pct}%` }} />
+            {/* Green only when every item is done (user request of 2026-12-30). */}
+            <div
+              className={`h-full ${total > 0 && done === total ? "bg-status-emerald-fg" : "bg-ui-accent"}`}
+              style={{ width: `${pct}%` }}
+            />
           </div>
         </div>
       )}

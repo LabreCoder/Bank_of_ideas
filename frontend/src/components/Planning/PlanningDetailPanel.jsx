@@ -13,7 +13,6 @@ import { useToast } from "../../context/ToastContext";
 import {
   Button,
   DateInput,
-  IconButton,
   Input,
   InactiveTag,
   Label,
@@ -22,6 +21,8 @@ import {
   StageMeter,
   Textarea,
 } from "../ui";
+import ChecklistItemRow from "./ChecklistItemRow";
+import DetailsGuide, { acceptGuideOnTab } from "./DetailsGuide";
 import { checklistProgress, daysLate, lateLabel, nextUndoneItem } from "./planningHelpers";
 
 // The Plan panel's autosave line (UX review D-3), same words and colors as the idea drawer.
@@ -30,25 +31,6 @@ const PLAN_SAVE_STATE = {
   saved: { key: "common.states.saved", className: "text-status-emerald-fg" },
   error: { key: "common.states.notSaved", className: "text-status-red-fg" },
 };
-
-function PencilIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
-    </svg>
-  );
-}
-
-function TrashIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M3 6h18" />
-      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-    </svg>
-  );
-}
 
 // Items created on the client use a string id ("tmp-N") until the server returns the real id.
 const isTempId = (id) => typeof id === "string";
@@ -347,6 +329,9 @@ export default function PlanningDetailPanel({
   const idea = planning.idea;
   const inactive = idea?.is_active === false;
   const planningCycles = cycles.filter((c) => (c.plannings || []).some((p) => p.id === planning.id));
+  // Empty details: the idea's description shows faded as a guide (not saved unless used).
+  const ideaGuide = idea?.description?.trim() || "";
+  const showGuide = Boolean(ideaGuide) && !details;
   const linkClass = "font-medium text-ui-accent-strong underline-offset-2 hover:underline";
 
   return (
@@ -440,91 +425,19 @@ export default function PlanningDetailPanel({
             {checklistItems.length > 0 && (
               <ul className="flex flex-col divide-y divide-ui-border rounded-md border border-ui-border">
                 {checklistItems.map((item) => (
-                  <li key={item.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                    {editingItemId === item.id ? (
-                      <div className="flex w-full flex-wrap items-center gap-2">
-                        <Input
-                          type="text"
-                          value={editItem.description}
-                          aria-label={t("planning.detail.itemDescription")}
-                          onChange={(e) => setEditItem((prev) => ({ ...prev, description: e.target.value }))}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              handleSaveEditItem(item.id);
-                            } else if (e.key === "Escape") {
-                              cancelEditingItem();
-                            }
-                          }}
-                          autoFocus
-                          size="sm"
-                          fullWidth={false}
-                          className="min-w-[10rem] flex-1"
-                        />
-                        <DateInput
-                          value={editItem.due_date}
-                          aria-label={t("planning.detail.itemDueDate")}
-                          onChange={(e) => setEditItem((prev) => ({ ...prev, due_date: e.target.value }))}
-                          size="sm"
-                          fullWidth={false}
-                        />
-                        <Button
-                          size="xs"
-                          onClick={() => handleSaveEditItem(item.id)}
-                          disabled={!editItem.description.trim()}
-                          className="shrink-0"
-                        >
-                          {t("common.actions.save")}
-                        </Button>
-                        <Button variant="muted" size="xs" onClick={cancelEditingItem} className="shrink-0">
-                          {t("common.actions.cancel")}
-                        </Button>
-                      </div>
-                    ) : (
-                      <>
-                        <input
-                          type="checkbox"
-                          checked={item.is_done}
-                          onChange={() => handleToggleItem(item.id)}
-                          aria-label={t("planning.detail.markItemDone", { name: item.description })}
-                          disabled={isTempId(item.id)}
-                          className="accent-accent-600"
-                        />
-                        <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${item.is_done ? "text-ui-text-muted line-through" : ""}`}>
-                          {item.description}
-                        </span>
-                        {item.due_date && (
-                          <span
-                            className={`num shrink-0 text-xs ${
-                              !item.is_done && daysLate(item.due_date) > 0
-                                ? "font-medium text-status-red-fg"
-                                : "text-ui-text-muted"
-                            }`}
-                          >
-                            {formatShortDate(item.due_date)}
-                          </span>
-                        )}
-                        <div className="flex shrink-0 gap-1">
-                          <IconButton
-                            label={t("planning.detail.editItem", { name: item.description })}
-                            tone="accent"
-                            size="sm"
-                            onClick={() => startEditingItem(item)}
-                          >
-                            <PencilIcon />
-                          </IconButton>
-                          <IconButton
-                            label={t("planning.removeItemLabel", { name: item.description })}
-                            tone="danger"
-                            size="sm"
-                            onClick={() => handleDeleteItem(item)}
-                          >
-                            <TrashIcon />
-                          </IconButton>
-                        </div>
-                      </>
-                    )}
-                  </li>
+                  <ChecklistItemRow
+                    key={item.id}
+                    item={item}
+                    editing={editingItemId === item.id}
+                    editValue={editItem}
+                    onEditChange={setEditItem}
+                    onStartEdit={() => startEditingItem(item)}
+                    onSaveEdit={() => handleSaveEditItem(item.id)}
+                    onCancelEdit={cancelEditingItem}
+                    onDelete={() => handleDeleteItem(item)}
+                    onToggle={() => handleToggleItem(item.id)}
+                    toggleDisabled={isTempId(item.id)}
+                  />
                 ))}
               </ul>
             )}
@@ -626,8 +539,13 @@ export default function PlanningDetailPanel({
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
                 onBlur={() => savePlan()}
+                // Tab puts the guide in the field; it is saved when the field is left, like typed text.
+                onKeyDown={acceptGuideOnTab({ value: details, guide: ideaGuide, setValue: setDetails })}
+                placeholder={ideaGuide || undefined}
+                aria-describedby={showGuide ? `${fieldId}-details-guide` : undefined}
                 rows={6}
               />
+              {showGuide && <DetailsGuide id={`${fieldId}-details-guide`} text={t("planning.detailsGuide")} />}
             </div>
 
             {error && (

@@ -17,7 +17,9 @@ export default function CalendarLegend({ view = "month" }) {
         {LEGEND_STAGES.map((stage) => (
           <li
             key={stage}
-            className={`flex items-center gap-1 ${stage === "progress" || stage === "shipped" ? "text-ui-accent" : "text-ui-text-secondary"}`}
+            className={`flex items-center gap-1 ${
+              stage === "progress" ? "text-ui-accent" : stage === "shipped" ? "text-status-emerald-fg" : "text-ui-text-secondary"
+            }`}
           >
             <StageGlyph stage={stage} className="h-3 w-3" />
             <span>{stageLabel(stage)}</span>

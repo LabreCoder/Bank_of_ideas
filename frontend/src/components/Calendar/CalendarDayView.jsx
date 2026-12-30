@@ -51,7 +51,13 @@ export default function CalendarDayView({ dayDate, plannings, onOpenPlanning }) 
                     aria-valuemax={100}
                     aria-valuenow={progress.percent}
                   >
-                    <div className="h-full bg-ui-accent" style={{ width: `${progress.percent}%` }} />
+                    {/* Green only when every item is done (user request of 2026-12-30). */}
+                    <div
+                      className={`h-full ${
+                        progress.total > 0 && progress.done === progress.total ? "bg-status-emerald-fg" : "bg-ui-accent"
+                      }`}
+                      style={{ width: `${progress.percent}%` }}
+                    />
                   </div>
                 </div>
 
